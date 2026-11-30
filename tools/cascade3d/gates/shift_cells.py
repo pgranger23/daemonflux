@@ -33,6 +33,17 @@ Usage (after the n shifted solves; each directory holds ``tangents_b1..b4``)::
     $PY tools/cascade3d/gates/shift_cells.py OUT.npz \
         --solves DIR_00,DIR_0p4,DIR_0m4,DIR_p40,DIR_m40,DIR_44 --space quad
 
+Rotation of the local frame (``--rotate``, off by default; GATES.md, addition of
+2026-11-30 to the entry of G2.4(b)): the field of every shifted solve is read at the
+azimuth phi + delta(c, phi) in place of phi, the weights w_i(d(c, phi)) and the
+quadrature staying at phi.  delta is the bearing, at the displaced point, of the
+great circle that leaves the site at the bearing phi and reaches that point after the
+angle alpha(c), minus phi (:func:`frame_rotation_deg`, exact on the sphere, the site
+of ``boundary.SITE``; to first order alpha tan(latitude) sin phi).  The integrand is
+then no longer a trigonometric polynomial: the rule is doubled from ``n_q`` until the
+change of the cells is below 1e-6 relative.  Off, the code path and the output are
+those of the flat assembly (bit for bit).
+
 The output has the keys of ``run_solve3d.py combine`` (``phi_cut``, ``phi_cut_M8``,
 ``phi_0``, the axes, ``species``, ``tags``) plus the shifts, the space, h, n_q and the
 quadrature check.  It refuses to overwrite.
@@ -154,8 +165,51 @@ def series(dI, tangents, az_deg):
     return out
 
 
+def frame_rotation_deg(alpha, az_deg, site=None):
+    """delta [deg] (wrapped to (-180, 180]): the bearing, at the point reached from
+    the site along the great circle of initial bearing ``az_deg`` after the angle
+    ``alpha`` [deg], minus ``az_deg`` (bearings north through east; ``boundary``
+    geometry, geocentric site frame of ``boundary.SITE``)."""
+    import boundary as B
+
+    site = B.SITE if site is None else site
+    up, north, east = B.site_frame(site)
+    a, p = np.broadcast_arrays(
+        np.radians(np.asarray(alpha, float)), np.radians(np.asarray(az_deg, float))
+    )
+    t = np.cos(p)[..., None] * north + np.sin(p)[..., None] * east
+    P = np.cos(a)[..., None] * up + np.sin(a)[..., None] * t
+    tp = -np.sin(a)[..., None] * up + np.cos(a)[..., None] * t
+    _u, n2, e2 = B.local_frame(P.reshape(-1, 3))
+    tp = tp.reshape(-1, 3)
+    fwd = np.arctan2(np.sum(tp * e2, 1), np.sum(tp * n2, 1)).reshape(a.shape)
+    return np.degrees(np.angle(np.exp(1j * (fwd - p))))
+
+
+def series_phase(dI, tangents, phase):
+    """Like :func:`series` with an angle per (quadrature node, ground node):
+    ``phase`` (nq, n_mu0) [rad]; returns (nq,) + dI.shape[1:]."""
+    ph = np.asarray(phase, float)
+    out = np.zeros((ph.shape[0],) + np.shape(dI)[1:])
+    for (m, part), d in zip(tangents, dI):
+        t = np.cos(m * ph) if part == "c" else np.sin(m * ph)
+        out += t[:, None, None, :] * np.asarray(d)[None]
+    return out
+
+
 def shifted_azimuth_table(
-    I0, mu0, solves, shifts, space, az_edges, n_q=16, h_km=H_REF_KM, alpha=None, M=None
+    I0,
+    mu0,
+    solves,
+    shifts,
+    space,
+    az_edges,
+    n_q=16,
+    h_km=H_REF_KM,
+    alpha=None,
+    M=None,
+    rotate=False,
+    delta=None,
 ):
     """Ground intensity per azimuth bin (n_az, nE, nSk, n_mu0) with each direction's
     own shift.
@@ -177,6 +231,12 @@ def shifted_azimuth_table(
         ``alpha(mu0) -> deg`` (default :func:`alpha_deg` at ``h_km``); tests force 0.
     M : int or None
         Leave out orders above M (partial sums).
+    rotate : bool
+        Read the field of every solve at phi + delta(alpha, phi)
+        (:func:`frame_rotation_deg`); weights and quadrature stay at phi.
+    delta : callable or None
+        ``delta(alpha (1, n_mu0), az (nq, 1)) -> deg (nq, n_mu0)`` in place of
+        :func:`frame_rotation_deg` (tests).
     """
     nodes, qw = bin_quadrature(az_edges, n_q)  # (n_az, n_q)
     az = nodes.ravel()
@@ -187,9 +247,15 @@ def shifted_azimuth_table(
     )  # (nq, n_mu0, 2)
     w = interp_weights(shifts, space, d)  # (nq, n_mu0, n)
     acc = np.zeros((az.size,) + np.shape(I0))
+    if rotate:
+        fd = frame_rotation_deg if delta is None else delta
+        phase = p[:, None] + np.radians(fd(al[None, :], az[:, None]))
     for i, (dI, tl) in enumerate(solves):
         keep = [k for k, (m, _p) in enumerate(tl) if M is None or m <= M]
-        S = series(np.asarray(dI)[keep], [tl[k] for k in keep], az)
+        if rotate:
+            S = series_phase(np.asarray(dI)[keep], [tl[k] for k in keep], phase)
+        else:
+            S = series(np.asarray(dI)[keep], [tl[k] for k in keep], az)
         acc += w[:, None, None, :, i] * S
     acc = acc.reshape(nodes.shape + np.shape(I0))
     return np.asarray(I0)[None] + np.einsum("bq,bq...->b...", qw, acc)
@@ -247,12 +313,18 @@ def cells(
     alpha=None,
     check_meta=True,
     loaded=None,
+    rotate=False,
+    delta=None,
+    n_q_max=256,
+    tol_q=1e-6,
 ):
     """Cells (species, bands, rows, 12) of the shifted assembly, ``phi_0``, and
     the check of the azimuth quadrature (``n_q`` against ``2 n_q``).
 
     ``loaded``: list of ``run_solve3d.load_tangents`` dicts (tests); otherwise read
-    from ``solve_dirs``.  Returns a dict.
+    from ``solve_dirs``.  ``rotate``: the rotated assembly; its rule is doubled
+    from ``n_q`` (up to ``n_q_max``) until the change is below ``tol_q``.  Returns a
+    dict.
     """
     import assemble3d as A3
     import run_solve3d as RS
@@ -278,13 +350,53 @@ def cells(
             raise SystemExit(f"missing orders: {sorted(need - set(ld['tangents']))}")
     solves = [(ld["dI"], ld["tangents"]) for ld in loaded]
     out = {}
-    for nq in (n_q, 2 * n_q):
-        Iaz = shifted_azimuth_table(
-            I0, mu0, solves, shifts, space, A3.AZ_EDGES, nq, h_km, alpha, M
-        )
-        out[nq] = A3.azimuth_cells(mu0, Iaz, ks)
-    conv = float(np.max(np.abs(out[2 * n_q] - out[n_q]) / np.abs(out[2 * n_q])))
+    if not rotate:
+        for nq in (n_q, 2 * n_q):
+            Iaz = shifted_azimuth_table(
+                I0, mu0, solves, shifts, space, A3.AZ_EDGES, nq, h_km, alpha, M
+            )
+            out[nq] = A3.azimuth_cells(mu0, Iaz, ks)
+        conv = float(np.max(np.abs(out[2 * n_q] - out[n_q]) / np.abs(out[2 * n_q])))
+    else:
+        history = []
+        while True:
+            for nq in (n_q, 2 * n_q):
+                if nq not in out:
+                    Iaz = shifted_azimuth_table(
+                        I0,
+                        mu0,
+                        solves,
+                        shifts,
+                        space,
+                        A3.AZ_EDGES,
+                        nq,
+                        h_km,
+                        alpha,
+                        M,
+                        rotate=True,
+                        delta=delta,
+                    )
+                    out[nq] = A3.azimuth_cells(mu0, Iaz, ks)
+            conv = float(np.max(np.abs(out[2 * n_q] - out[n_q]) / np.abs(out[2 * n_q])))
+            history.append((n_q, conv))
+            if conv <= tol_q:
+                break
+            if 2 * n_q > n_q_max:
+                raise SystemExit(f"rotated quadrature not converged: {history}")
+            n_q *= 2
+    al_mu = alpha_deg(mu0, h_km) if alpha is None else np.asarray(alpha(mu0), float)
+    res_rot = {}
+    if rotate:
+        phi = np.arange(0.0, 360.0, 0.5)
+        fd = frame_rotation_deg if delta is None else delta
+        dl = np.asarray(fd(al_mu[None, :], phi[:, None]), float)
+        res_rot = {
+            "rotate": True,
+            "delta_max_deg_mu0": np.abs(dl).max(0),
+            "quad_history": history,
+        }
     return {
+        **res_rot,
         "phi_cut": out[n_q],
         "phi_0": A3.phi0_cells(mu0, I0, ks),
         "shifts": shifts,
@@ -294,9 +406,7 @@ def cells(
         "quad_rel_change_2nq": conv,
         "key": key,
         "ks": ks,
-        "alpha_mu0": (
-            alpha_deg(mu0, h_km) if alpha is None else np.asarray(alpha(mu0), float)
-        ),
+        "alpha_mu0": al_mu,
         "mu0": mu0,
     }
 
@@ -321,11 +431,34 @@ def main(argv=None):
     ap.add_argument("--M", type=int, default=8)
     ap.add_argument("--n-q", type=int, default=16)
     ap.add_argument("--h-km", type=float, default=H_REF_KM)
+    ap.add_argument(
+        "--rotate",
+        action="store_true",
+        help="read every solve at phi + delta (rotation of the local frame; "
+        "reported variant V_A^rot)",
+    )
     a = ap.parse_args(argv)
     if os.path.exists(a.out):
         raise SystemExit(f"{a.out} exists")
     dirs = a.solves.split(",")
-    r = cells(dirs, parse_space(a.space), a.tags.split(","), a.n_q, a.M, a.h_km)
+    r = cells(
+        dirs,
+        parse_space(a.space),
+        a.tags.split(","),
+        a.n_q,
+        a.M,
+        a.h_km,
+        rotate=a.rotate,
+    )
+    extra = {}
+    if a.rotate:
+        extra = {
+            "rotate": np.array(True),
+            "delta_max_deg_mu0": r["delta_max_deg_mu0"],
+            "delta_max_deg": float(np.max(r["delta_max_deg_mu0"])),
+            "quad_history_json": json.dumps(r["quad_history"]),
+            "site_deg": np.asarray(__import__("boundary").SITE, float),
+        }
     if r["quad_rel_change_2nq"] > 1e-6:
         raise SystemExit(
             f"azimuth quadrature not converged: " f"{r['quad_rel_change_2nq']:.2e}"
@@ -343,18 +476,25 @@ def main(argv=None):
         shifts_deg=r["shifts"],
         space=space_label(r["space"]),
         vandermonde_cond=r["cond"],
-        n_q=a.n_q,
+        n_q=r["n_q"],
         h_km=a.h_km,
         quad_rel_change_2nq=r["quad_rel_change_2nq"],
         alpha_mu0_deg=r["alpha_mu0"],
         mu0=r["mu0"],
         solve_dirs=np.array([os.path.abspath(d) for d in dirs]),
         command=" ".join(sys.argv),
+        **extra,
     )
     print(
         f"wrote {a.out}; shifts {r['shifts'].tolist()}, space "
         f"{space_label(r['space'])}, cond {r['cond']:.3g}, quadrature change "
         f"(n_q -> 2 n_q) {r['quad_rel_change_2nq']:.2e}"
+        + (
+            f"; rotated, n_q {r['n_q']}, largest delta "
+            f"{np.max(r['delta_max_deg_mu0']):.3f} deg"
+            if a.rotate
+            else ""
+        )
     )
 
 

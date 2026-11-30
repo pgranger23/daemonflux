@@ -2935,6 +2935,83 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
     failed. No solve starts before the PI has decided.
   - Blindness: the agent reports that it opened no closed file. This entry holds
     nothing of the reference and is open.
+- **2026-11-30. G2.4(b), while the six solves run: the rotated assembly, the band and
+  the chain after the solves on record before any result (code and tests, no solve).
+  What the single δ of the site leaves out at the boundary: 3.6e-03, 13% of the
+  rotation effect, 6% of the altitude effect.**
+  - Who: the solver agent of the entry above (blind as before), resumed after the
+    addition of 2026-11-30; report `c2/solver/WP_SOLVER_REPORT_F.md` (sha256
+    aec1c7b6…). The manager committed the code.
+  - `gates/shift_cells.py --rotate` (off by default; off returns the flat cells bit
+    for bit): every shifted solve is read at φ + δ(c, φ), the interpolation weights
+    and the quadrature stay at φ. δ is exact on the sphere at `boundary.SITE`:
+    largest 2.908° at the horizontal node (2.90° to first order). The azimuth rule
+    doubles from 16 nodes per bin until the cells change by less than 1e-06.
+  - `gates/g2_4b_pre.py rotation` (no solve; `c2/solver/gates/G2.4b_rot/rotation.md`,
+    sha256 93d8f086…): the cap deficit with every cap point turned by its own δ
+    against the same deficit turned once by the δ of the site, both at the exact
+    displaced positions; the measures of the stencil check, units of the no-cutoff
+    boundary; largest over the twelve azimuths per test cos Z.
+
+    | cos Z | δ site [deg] | δ over the cap [deg] | orders | sectors | rms | number |
+    |---|---|---|---|---|---|---|
+    | 0 | 2.87 | ±4.09 | 3.6e-03 | 1.1e-02 | 4.8e-04 | 3.2e-03 |
+    | 0.05 | 1.44 | ±2.05 | 1.9e-03 | 5.3e-03 | 2.4e-04 | 1.7e-03 |
+    | 0.1 | 0.87 | ±1.24 | 1.1e-03 | 3.2e-03 | 1.4e-04 | 1.0e-03 |
+    | 0.15 | 0.61 | ±0.86 | 8.0e-04 | 2.2e-03 | 1.0e-04 | 6.9e-04 |
+    | 0.25 | 0.37 | ±0.52 | 4.8e-04 | 1.3e-03 | 6.1e-05 | 4.2e-04 |
+    | 0.5 | 0.17 | ±0.24 | 2.2e-04 | 6.0e-04 | 2.7e-05 | 1.9e-04 |
+
+    At every test cos Z this is 12.6% of the rotation effect itself (2.99e-02 per
+    order at cos Z 0) and 5.6 to 5.7% of the altitude effect (0.230). The direct
+    construction on the sphere against the boundary that V_A^rot uses (flat shift,
+    one δ): 3.9e-03 per order at cos Z 0, 1.3e-02 per sector, 4.3e-03 by number.
+  - The manager's reading, per order at cos Z 0, in units of the no-cutoff boundary.
+    Against the construction on the sphere the flat boundary of V_A is off by
+    3.0e-02, that of V_A^rot by 3.9e-03. The interpolation of the six shifts adds
+    up to 8.9e-03 to either (the failed stencil check). The altitude effect is
+    0.230. So the rotation is the largest known error of the gate's V_A, and the
+    stencil that of V_A^rot. The gate's quantity stays the flat V_A, as registered;
+    V_A^rot is reported next to it.
+  - `gates/g2_4.py b`: quotes the addition; next to the verdict at λ = 1 the largest
+    move at λ = 0.9 and 1.1 and the line "inside the band" (edges 0.00455 and
+    0.00556 as written; the exact edges 0.005/1.1 and 0.005/0.9 differ in the
+    fourth digit, and the verdicts at 0.9 and 1.1 are printed next to the line).
+    `--cells-v-rot`: the reported quantities for V_A^rot, and V_A^rot against V_A.
+    The pass rule and part (a) are unchanged.
+  - `gates/g24b_states.py` (new): cells files B + λ (X − A) with the keys of
+    `combine`, X = V_A or V_A^rot, Φ_0 checked equal, λ and the hashes of the three
+    inputs in the file; `--as-is` for V_A itself. `gates/g2_3_file.py --cap10-cells`:
+    the cap-10 slot from such a file; the base checks stay those of `cap10_B`; the
+    cap-5 slot stays the frozen `cap5_B` (h_ref = 0), and the file says so
+    (`mixed_states`). With the old options the script returns the solver file of the
+    first evaluation byte for byte (sha256 9d829947…; checked by the manager against
+    the file on disk, in a scratch directory).
+  - `gates/run_g24b_post.sh` (new, started by the manager after the solves): V_A and
+    V_A^rot, `g2_4.py b` into `c2/solver/gates/G2.4b/`, then five states and their
+    solver files into `c2/solver/caps15_M8/states/`: V at λ = 1, 0.9 and 1.1, V^rot,
+    and V_A as it is. It refuses unless the six boundaries are complete, overwrites
+    nothing, stops at the first failing step. Run by the agent on stand-in solves in
+    `c2/solver/scratch/f/` only. By section 4 the states are evaluated only if (b)
+    fails.
+  - Tests: 18 passed (11 of the entry above, 7 new in `gates/test_g24b_post.py`),
+    run again by the manager. Among them: δ forced to 0 gives the flat cells bit for
+    bit; δ against the direct construction on the sphere to 1e-09° with its sign; a
+    known first harmonic read at φ + δ; the band; the arithmetic of the states.
+  - The solves and the working tree. The driver was started at 16:25 on ee7d2b1 with
+    a clean tree (`caps15_M8/s00/git_head.txt`). The agent edited four gate scripts
+    and added three files between 16:30 and 16:44, while the first process ran.
+    None of them is on the path of the solves: `run_solve3d.py run` and `combine`
+    import `assemble3d`, `boundary`, `g2_7`, `solver3d`, `kernelset`, `assemble`,
+    and through them `grid`, `rays`, `solver`; no file of that list changed. The
+    later boundaries record the commit of this entry.
+  - Under `c2/` nothing changed outside `caps15_M8/` (the driver), `gates/G2.4b_rot/`,
+    `scratch/f/`, a test log and the report (checked by file dates).
+  - Compute: the agent about 10 core-min, the manager's checks about 8. The cycle
+    without the solves: 10.9 core-h.
+  - Blindness: the agent was given the closed ranges of ee7d2b1 and told to read
+    nothing from "Decisions of the PI" on. This entry holds nothing of the reference
+    and is open.
 
 ## Decisions of the PI
 

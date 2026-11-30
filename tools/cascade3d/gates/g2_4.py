@@ -250,6 +250,56 @@ changed since. It is written before any table at 15 km and before any solve of (
   none is stored, one tangent solved again) and, from the stored tangents, its cells
   bit for bit."""
 
+#: GATES.md, the addition of 2026-11-30 to that entry (band, rotation; quoted)
+ADDITION_1130 = """\
+**Addition of 2026-11-30, after the checks of section 3 and the decision of the PI,
+before any solve.**
+- The stencil check failed (results log, 2026-11-30): 8.94e-03 for the six shifts
+  against 0.001, and no stencil of up to ten shifts meets the limit. The check
+  stays recorded as failed. Its limit is not reworded.
+- The PI was given the numbers and three options (six solves as registered; eight;
+  stop the cycle) and answered: "Go with option 1". The stencil is the six shifts
+  of the gate, (0, 0), (0, ±4), (±4, 0), (4, 4), quadratic in the shift. Section 2
+  stands as written: the pass rule, the base, the flat shift, what is reported.
+- The band. At the boundary the interpolation error of the six is at most about
+  10% of the altitude effect itself (results log: largest entry 7.9%, rms 10.1%,
+  nucleon number 7.4%; each the largest over the test directions). The variation
+  is therefore reported with a band: V_A(λ) = A + λ (V_A − A) with λ = 0.9, 1 and
+  1.1. The verdict of (b) is read at λ = 1. The largest move scales with λ: if it
+  lies between 0.00455 and 0.00556, the verdict of (b) is inside the band, and the
+  result file and the report to the PI say so.
+- The second evaluation of G2.3 (section 4) is read on V at λ = 1, as written.
+  Next to it the same script evaluates V(λ) = B + λ (V_A − A) at λ = 0.9 and 1.1.
+  If the verdict of part (a) differs inside the band, the manager goes back to the
+  PI before calling it.
+- The rotation of the local frame. The flat shift does not turn the frame of the
+  displaced point (results log: up to 4.1° at cos Z 0, 3.0e-02 per order, 13% of
+  the altitude effect at the boundary). The gate's V_A stays the flat one. Next to
+  it, reported and not gated, V_A^rot: the same assembly with the field of every
+  shifted solve read at the azimuth φ + δ(c, φ) in place of φ.
+  - δ is the bearing, at the displaced point, of the great circle that leaves the
+    site at the bearing φ and reaches that point after the angle α(c), minus φ
+    (bearings from north through east; to first order δ = α tan(latitude) sin φ).
+  - δ is taken at the site. Its spread over the points of the cap is left out; what
+    that leaves is estimated at the boundary and reported.
+  - The sign is tested against the direct construction of the flat-shift estimate
+    (`g2_4b_pre.py`). With δ forced to 0 the assembly returns V_A bit for bit.
+  - V^rot = B + (V_A^rot − A) goes to the second evaluation of G2.3 next to V and
+    is reported. If V and V^rot differ in the verdict of a part, both are reported
+    to the PI as such.
+- The solves: the six boundaries by the driver `gates/run_caps15_M8.sh` in its
+  default order, started by the manager on the code state of the commit that holds
+  this addition. Before it the manager built the six boundaries once without a
+  solve, by `run_solve3d.run_boundary` with the driver's options: 45, 48, 48, 50,
+  50 and 54 tables, weights summing to 1, all values finite.
+- Compute: the cycle stands at 10.6 core-h. Six boundaries are projected at 20.9;
+  with the evaluations about 32, the ceiling of section 5. What goes beyond goes
+  to the PI before it is spent."""
+
+#: the band of the addition: V_A(lambda) = A + lambda (V_A - A)
+BAND_LAMBDAS = (0.9, 1.0, 1.1)
+BAND_EDGES = (0.00455, 0.00556)    # as written in the addition
+
 SHA_A = "5a7fa191"                 # caps_M8/cap10_A/cells_M8.npz (the base A)
 SHA_B = "f653022c"                 # caps_M8/cap10_B/cells_M8.npz (frozen, reported)
 THRESH_B = ("1e-3", "3e-3", "5e-3", "1e-2", "2e-2", "5e-2")
@@ -326,6 +376,44 @@ def evaluate_b(pv, pa, pb, axes):
             "K_V_range": None}
 
 
+def band_b(pv, pa):
+    """Largest move |V_A(lambda) - A| / A at lambda = 0.9, 1, 1.1, the verdicts there,
+    and whether the move at lambda = 1 lies between the edges of the addition."""
+    out = {f"{lam:g}": float(np.max(np.abs(lam * (pv - pa)) / pa))
+           for lam in BAND_LAMBDAS}
+    m1 = out["1"]
+    return {"max_move": out,
+            "verdict_at": {k: "PASS" if v <= TOL else "FAIL" for k, v in out.items()},
+            "edges": list(BAND_EDGES),
+            "inside_band": bool(BAND_EDGES[0] <= m1 <= BAND_EDGES[1])}
+
+
+def rot_vs_flat(pr, pv, axes):
+    """V_A^rot against V_A: largest |V^rot - V| / V, where, and the mean and first
+    harmonic in azimuth of (V^rot - V) / V per (species, band, row)."""
+    be, ce, ae = axes
+    rel = np.abs(pr - pv) / pv
+    i = np.unravel_index(np.argmax(rel), rel.shape)
+    mean, a1, b1 = harmonic1((pr - pv) / pv, ae)
+    return {"max_rel_to_V": float(rel.max()),
+            "at": (f"{SPECIES[i[0]]}, {be[i[1]]:.3g}-{be[i[1] + 1]:.3g} GeV, cos Z "
+                   f"{ce[i[2]]:.1f}-{ce[i[2] + 1]:.1f}, azimuth {ae[i[3]]:.0f}-"
+                   f"{ae[i[3] + 1]:.0f} deg"),
+            "n_above": {t: int(np.sum(rel > float(t))) for t in THRESH_B},
+            "mean_move": mean.tolist(), "harmonic1_cos": a1.tolist(),
+            "harmonic1_sin": b1.tolist()}
+
+
+def _harmonic_table(L, mean, a1, b1, axes):
+    be, ce = axes[0], axes[1]
+    L += ["| band \\ cos Z | " + " | ".join(
+        f"{ce[j]:.1f}-{ce[j + 1]:.1f}" for j in range(10)) + " |", "|---" * 11 + "|"]
+    for b in range(10):
+        L.append(f"| {be[b]:.3g}-{be[b + 1]:.3g} | " + " | ".join(
+            f"{100 * mean[b, j]:+.3f} / {100 * a1[b, j]:+.3f} / "
+            f"{100 * b1[b, j]:+.3f}" for j in range(10)) + " |")
+
+
 def main_b(argv=None):
     import shift_cells as SC
 
@@ -337,6 +425,8 @@ def main_b(argv=None):
     ap.add_argument("--outdir", default=os.path.join(N3, "c2", "solver", "gates",
                                                      "G2.4"))
     ap.add_argument("--name", default="G2.4b")
+    ap.add_argument("--cells-v-rot", default="",
+                    help="V_A^rot (shift_cells.py --rotate): reported, not gated")
     ap.add_argument("--no-hash-check", action="store_true",
                     help="tests only: skip the sha256 prefixes of A and B")
     a = ap.parse_args(argv)
@@ -346,6 +436,8 @@ def main_b(argv=None):
         if os.path.exists(p):
             raise SystemExit(f"{p} exists; result files are never overwritten")
     hashes = {p: sha256(p) for p in (a.cells_v, a.cells_a, a.cells_b)}
+    if a.cells_v_rot:
+        hashes[a.cells_v_rot] = sha256(a.cells_v_rot)
     if not a.no_hash_check and (not hashes[a.cells_a].startswith(SHA_A)
                                 or not hashes[a.cells_b].startswith(SHA_B)):
         raise SystemExit("cells of A or B are not the files of the freeze")
@@ -372,9 +464,38 @@ def main_b(argv=None):
         raise SystemExit("cells: non-positive values")
     if not np.array_equal(cv["phi_0"], ca["phi_0"]):
         raise SystemExit("Phi_0 differs between V_A and A")
+    if "rotate" in cv.files and bool(cv["rotate"]):
+        raise SystemExit("--cells-v is a rotated assembly; the gate's V_A is flat")
     axes = (ca["e_band_edges_GeV"], ca["cosz_edges"], ca["azimuth_edges_deg"])
     res = evaluate_b(pv, pa, pb, axes)
     ok = bool(res["max_rel_to_A"] <= TOL)
+    res["band"] = band_b(pv, pa)
+    rot = None
+    if a.cells_v_rot:
+        cr = np.load(a.cells_v_rot)
+        if "rotate" not in cr.files or not bool(cr["rotate"]):
+            raise SystemExit("--cells-v-rot is not a rotated assembly")
+        if [str(d) for d in cr["solve_dirs"]] != dirs or str(cr["space"]) != str(
+                cv["space"]):
+            raise SystemExit("V_A^rot is not made from the solves of V_A")
+        for k in ("e_band_edges_GeV", "cosz_edges", "azimuth_edges_deg", "phi_0"):
+            if not np.array_equal(cr[k], ca[k]):
+                raise SystemExit(f"V_A^rot: {k} differs from A")
+        rr = SC.cells(dirs, SC.parse_space(str(cr["space"])), n_q=int(cr["n_q"]),
+                      rotate=True)
+        if not np.array_equal(rr["phi_cut"], cr["phi_cut"]):
+            raise SystemExit("V_A^rot is not the rotated assembly of its solves")
+        pr = cr["phi_cut"]
+        if pr.shape != pa.shape or np.any(pr <= 0):
+            raise SystemExit("V_A^rot cells: shape or non-positive values")
+        rot = evaluate_b(pr, pa, pb, axes)
+        rot["band"] = band_b(pr, pa)
+        rot["vs_V_A"] = rot_vs_flat(pr, pv, axes)
+        rot["delta_max_deg"] = float(cr["delta_max_deg"])
+        rot["n_q"] = int(cr["n_q"])
+        rot["quad_rel_change_2nq"] = float(cr["quad_rel_change_2nq"])
+        rot["note"] = "reported, not gated"
+        res["V_A_rot"] = rot
     K = pv / cv["phi_0"][..., None]
     res.update({"gate": "G2.4(b)", "verdict": "PASS" if ok else "FAIL",
                 "K_V_range": [float(K.min()), float(K.max())],
@@ -391,12 +512,21 @@ def main_b(argv=None):
     ce = axes[1]
     L = ["# Gate G2.4(b): reference altitude h_ref = 15 km against 0 (cap of 10 deg, "
          "grid A, M = 8)", "", "## Gate text", "", GATE, "", GATE_B_1123, "",
-         ENTRY_1130, "", f"## Result: **{res['verdict']}**", "",
+         ENTRY_1130, "", ADDITION_1130, "", f"## Result: **{res['verdict']}**",
+         "",
          f"Largest move |V_A - A| / A over the 4800 cells: "
          f"**{res['max_rel_to_A']:.3e}** (limit {TOL}) at {res['at']}. With V_A as "
          f"the denominator: {res['max_rel_to_V']:.3e} at {res['at_V']}.", "",
          "Cells above 0.1%, 0.3%, 0.5%, 1%, 2%, 5%: " + ", ".join(
              str(res["n_above"][t]) for t in THRESH_B) + ".", "",
+         "Band (addition of 2026-11-30; the verdict is read at lambda = 1): largest "
+         "move of V_A(lambda) = A + lambda (V_A - A) at lambda = 0.9, 1, 1.1: "
+         + ", ".join(f"{res['band']['max_move'][k]:.3e} ({res['band']['verdict_at'][k]})"
+                     for k in ("0.9", "1", "1.1")) + ".", "",
+         (f"**The verdict of (b) is inside the band** (largest move between "
+          f"{BAND_EDGES[0]} and {BAND_EDGES[1]})." if res["band"]["inside_band"]
+          else f"The verdict of (b) is not inside the band (largest move outside "
+          f"{BAND_EDGES[0]} to {BAND_EDGES[1]})."), "",
          "Worst cell per band (0.1 to 10 GeV, ascending):", ""]
     L += [f"- {w['value']:.3e} at {w['at']}" for w in res["worst_per_band"]]
     L += ["", "Worst cell per cos Z row (0 to 1, ascending):", ""]
@@ -426,6 +556,36 @@ def main_b(argv=None):
           f"(change to twice as many: {res['stencil']['quad_rel_change_2nq']:.1e}).",
           "", "Solves of V_A:", ""]
     L += [f"- `{d}`" for d in dirs]
+    if rot is not None:
+        vr = rot["vs_V_A"]
+        L += ["", "## V_A^rot (rotation of the local frame; reported, not gated)", "",
+              f"Largest move |V_A^rot - A| / A: {rot['max_rel_to_A']:.3e} at "
+              f"{rot['at']}; with V_A^rot as the denominator {rot['max_rel_to_V']:.3e}."
+              " Cells above 0.1% ... 5%: " + ", ".join(
+                  str(rot["n_above"][t]) for t in THRESH_B) + ". At lambda = 0.9, 1, "
+              "1.1: " + ", ".join(f"{rot['band']['max_move'][k]:.3e}"
+                                  for k in ("0.9", "1", "1.1")) + ".", "",
+              "Worst cell per band: " + "; ".join(
+                  f"{w['value']:.2e}" for w in rot["worst_per_band"]) + ".", "",
+              "Worst cell per cos Z row: " + "; ".join(
+                  f"{w['value']:.2e}" for w in rot["worst_per_row"]) + ".", "",
+              f"V_A^rot against the frozen `cap10_B`: largest "
+              f"{rot['V_vs_B']['max_rel_to_B']:.3e} at {rot['V_vs_B']['at']}.", "",
+              f"V_A^rot against V_A: largest |V_A^rot - V_A| / V_A "
+              f"{vr['max_rel_to_V']:.3e} at {vr['at']}; cells above 0.1% ... 5%: "
+              + ", ".join(str(vr["n_above"][t]) for t in THRESH_B) + ". Largest "
+              f"delta {rot['delta_max_deg']:.3f} deg; azimuth rule {rot['n_q']} "
+              f"nodes per bin (change to twice as many "
+              f"{rot['quad_rel_change_2nq']:.1e}).", "",
+              "Mean of (V_A^rot - V_A) / V_A per (band, row) over the azimuth bins "
+              "and the species, and its first harmonic (cosine / sine), in %:", ""]
+        _harmonic_table(L, np.mean(vr["mean_move"], axis=0),
+                        np.mean(vr["harmonic1_cos"], axis=0),
+                        np.mean(vr["harmonic1_sin"], axis=0), axes)
+        L += ["", "Mean of (V_A^rot - A) / A per (band, row), same layout:", ""]
+        _harmonic_table(L, np.mean(rot["mean_move"], axis=0),
+                        np.mean(rot["harmonic1_cos"], axis=0),
+                        np.mean(rot["harmonic1_sin"], axis=0), axes)
     L += ["", "Inputs (sha256):", ""]
     L += [f"- `{p}` {h}" for p, h in res["inputs"].items()]
     L += ["", f"Script sha256: {res['script_sha256']}", "", "Command:", "",

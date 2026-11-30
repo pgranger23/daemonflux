@@ -1,7 +1,7 @@
 """G2.4(b), the checks before the solves (no solve): ``GATES.md``, entry of
 2026-11-30, section 3, and the flat-shift estimate of its section 2.
 
-Two subcommands, each writing one result pair in ``OUTDIR`` (default
+Subcommands, each writing one result pair in ``OUTDIR`` (default
 ``$N3/c2/solver/gates/G2.4b_pre``) and refusing to overwrite:
 
 ``tables`` (``tables.md`` / ``.json``): the tables at h_ref = 15 km against those at
@@ -41,8 +41,13 @@ The deficit is linear in the location weights, so every compared quantity is
 ``sum_P dW_P D_P`` with the 91 location deficits D_P of the tables at 15 km
 (``assemble3d.location_deficit`` on the chains of the frozen geometry).
 
+``rotation`` (``$N3/c2/solver/gates/G2.4b_rot/rotation.md`` / ``.json``; addition of
+2026-11-30): what the single delta of the site (the rotation of V_A^rot) leaves out
+against the delta of every cap point, at the boundary (:func:`rotation_spread`).
+
 Usage::
 
+    taskset -c 12-15 $PY tools/cascade3d/gates/g2_4b_pre.py rotation
     taskset -c 12-15 $PY tools/cascade3d/gates/g2_4b_pre.py tables
     taskset -c 12-15 $PY tools/cascade3d/gates/g2_4b_pre.py stencil
 """
@@ -66,6 +71,7 @@ N3 = os.environ.get("N3", "/home/pigrange/mc3d_work/runs/native3d")
 SKY0 = os.path.join(N3, "c2", "solver", "sky")
 SKY15 = os.path.join(N3, "c2", "solver", "sky15")
 OUTDIR = os.path.join(N3, "c2", "solver", "gates", "G2.4b_pre")
+OUTDIR_ROT = os.path.join(N3, "c2", "solver", "gates", "G2.4b_rot")
 SEED = 20261123
 CAP = 10.0
 M = 8
@@ -594,6 +600,207 @@ def flat_shift(f, n_quad=100):
     return out
 
 
+def rotate_orders(F, delta):
+    """Orders (Nl, M+1, 2, nE, 2) of the field read at phi + delta [rad] (one angle):
+    c' = c cos(m delta) + s sin(m delta), s' = s cos(m delta) - c sin(m delta)."""
+    m = np.arange(F.shape[1])[None, :, None, None]
+    cm, sm = np.cos(m * delta), np.sin(m * delta)
+    c, s = F[:, :, 0], F[:, :, 1]
+    return np.stack([c * cm + s * sm, s * cm - c * sm], 2)
+
+
+def rotation_spread(f, n_quad=100):
+    """What the single delta of the site leaves out (addition of 2026-11-30): per
+    test direction, the cap deficit with the rotation of every cap point's own frame
+    (the direct construction of :func:`flat_shift`) against the same cap deficit
+    rotated once by the site's delta (``shift_cells.frame_rotation_deg``); both at
+    the exact displaced positions.  Also the full difference between the direct
+    construction and the boundary of V_A^rot (flat shift, rotated once by the site's
+    delta).  Sectors: synthesised from the orders 0..M (``boundary.synth_sectors``).
+    """
+    B = f.B
+    xg, wg = np.polynomial.legendre.leggauss(n_quad)
+    a = np.radians(f.cap) * 0.5 * (xg + 1.0)
+    wa = np.radians(f.cap) * 0.5 * wg * np.sin(a)
+    nb = 2 * n_quad
+    b = 2 * np.pi * (np.arange(nb) + 0.5) / nb
+    A_, B_ = np.meshgrid(a, b, indexing="ij")
+    WA = (np.repeat(wa[:, None], nb, axis=1) * (2 * np.pi / nb)).ravel()
+    xq = (np.degrees(A_) * np.sin(B_)).ravel()
+    yq = (np.degrees(A_) * np.cos(B_)).ravel()
+    rq = B.pos_from_xy(xq, yq)
+    up, north, east = B.local_frame(rq)
+    m = np.arange(M + 1)
+    W0 = f.W((0.0, 0.0))
+
+    def meas(Fd):
+        Dd = B.synth_sectors(Fd[:, :, 0], Fd[:, :, 1], axis=1)
+        r = f.measure(Fd, Dd)
+        r.pop("number_per_chain")
+        return r
+
+    out = []
+    for c, az, d in tests():
+        al_deg = float(SC.alpha_deg(c))
+        al = np.radians(al_deg)
+        ph = np.radians(az)
+        t = np.cos(ph) * north + np.sin(ph) * east
+        p = np.cos(al) * up + np.sin(al) * t
+        tp = -np.sin(al) * up + np.cos(al) * t
+        _u, n2, e2 = B.local_frame(p)
+        fwd = np.arctan2(np.einsum("ij,ij->i", tp, e2), np.einsum("ij,ij->i", tp, n2))
+        delta = np.angle(np.exp(1j * (fwd - ph)))
+        d_site = float(np.radians(SC.frame_rotation_deg(al_deg, az)))
+        xp, yp = B.xy_of(p)
+        idx, w, inside = f.g15.weights_xy(xp, yp)
+        if not np.all(inside):
+            raise SystemExit("displaced cap leaves the grid")
+        Wpos = np.zeros(f.g15.n)
+        np.add.at(Wpos, idx.ravel(), (w * WA[:, None]).ravel())
+        Wpos /= WA.sum()
+        cm = np.cos(m[None] * delta[:, None])
+        sm = np.sin(m[None] * delta[:, None])
+        Ac = np.zeros((f.g15.n, M + 1))
+        As = np.zeros((f.g15.n, M + 1))
+        ww = w * WA[:, None] / WA.sum()
+        for k in range(4):
+            np.add.at(Ac, idx[:, k], ww[:, k : k + 1] * cm)
+            np.add.at(As, idx[:, k], ww[:, k : k + 1] * sm)
+        Fc, Fs = f.F[:, :, :, 0], f.F[:, :, :, 1]
+        rc = np.einsum("pm,plmkx->lmkx", Ac, Fc) + np.einsum("pm,plmkx->lmkx", As, Fs)
+        rs = np.einsum("pm,plmkx->lmkx", Ac, Fs) - np.einsum("pm,plmkx->lmkx", As, Fc)
+        F_rotQ = np.stack([rc, rs], 2)
+        F_pos = f.orders_of(Wpos)
+        F_rotS = rotate_orders(F_pos, d_site)
+        F_flat = f.orders_of(f.W(d))
+        F_varot = rotate_orders(F_flat, d_site)
+        spread = meas(F_rotQ - F_rotS)
+        rot_eff = meas(F_rotQ - F_pos)
+        alt = meas(F_flat - f.orders_of(W0))
+        total = meas(F_rotQ - F_varot)
+        dq = np.degrees(delta)
+        out.append(
+            {
+                "cosz": c,
+                "az": az,
+                "d": d.tolist(),
+                "delta_site_deg": float(np.degrees(d_site)),
+                "delta_cap_deg_min_max": [float(dq.min()), float(dq.max())],
+                "delta_cap_deg_mean": float(np.sum(dq * WA) / WA.sum()),
+                "spread": spread,
+                "rotation_effect": rot_eff,
+                "altitude_effect": alt,
+                "direct_vs_VArot_boundary": total,
+                "spread_over_rotation": (
+                    spread["max"] / rot_eff["max"] if rot_eff["max"] > 0 else 0.0
+                ),
+                "spread_over_altitude": (
+                    spread["max"] / alt["max"] if alt["max"] > 0 else 0.0
+                ),
+            }
+        )
+    return out
+
+
+def cmd_rotation(a):
+    t0, c0 = time.time(), time.process_time()
+    f = Field(a.sky, a.h_ref, a.half_width, a.cap)
+    rows = rotation_spread(f)
+    res = {
+        "setting": {
+            "sky": a.sky,
+            "h_ref_km": a.h_ref,
+            "half_width_deg": a.half_width,
+            "cap_deg": a.cap,
+        },
+        "tests": rows,
+        "ks_sha256": f.ks_sha,
+        "tables_sha256": f.hashes,
+        "command": " ".join(sys.argv),
+        "script_sha256": sha256(os.path.abspath(__file__)),
+        "shift_cells_sha256": sha256(SC.__file__),
+        "cpu_s": time.process_time() - c0,
+        "wall_s": time.time() - t0,
+    }
+    keys = (
+        ("spread", "single site delta against the delta of every cap point"),
+        (
+            "direct_vs_VArot_boundary",
+            "direct construction against the boundary "
+            "of V_A^rot (flat shift, site delta)",
+        ),
+        ("rotation_effect", "rotation effect itself (per-point delta against " "none)"),
+        ("altitude_effect", "altitude effect itself (shift d against 0)"),
+    )
+    L = [
+        "# G2.4(b): what the single delta of the site leaves out (no solve)",
+        "",
+        "`GATES.md`, addition of 2026-11-30 to the entry of G2.4(b) (the rotation of "
+        "the local frame). Units: the no-cutoff boundary B0 of the bin and nucleon; "
+        "orders 0-8, cosine and sine parts, per chain, bin and nucleon (the measure "
+        "of `stencil`); sectors synthesised from the orders; rms over the entries; "
+        "number = sum_k dD_k dE_k / sum_k B0_k dE_k per chain, sector, nucleon. "
+        "Setting: " + json.dumps(res["setting"]) + ".",
+        "",
+        "Both sides at the exact displaced positions on the sphere (the direct "
+        "construction of the flat-shift estimate); one side turns the frame of every "
+        "cap point by its own delta, the other by the delta of the site "
+        "(`shift_cells.frame_rotation_deg`, the delta of V_A^rot).",
+        "",
+        "| cos Z | delta at the site, max [deg] | delta over the cap, range [deg] | "
+        "spread: orders / sectors / rms / number | spread / rotation effect | "
+        "spread / altitude effect | direct vs V_A^rot boundary: orders |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for c in TEST_C:
+        sub = [x for x in rows if x["cosz"] == c]
+        L.append(
+            f"| {c} | {max(abs(x['delta_site_deg']) for x in sub):.2f} | "
+            f"{min(x['delta_cap_deg_min_max'][0] for x in sub):.2f} to "
+            f"{max(x['delta_cap_deg_min_max'][1] for x in sub):.2f} | "
+            f"{max(x['spread']['max'] for x in sub):.2e} / "
+            f"{max(x['spread']['sector_max'] for x in sub):.2e} / "
+            f"{max(x['spread']['rms'] for x in sub):.1e} / "
+            f"{max(x['spread']['number_max'] for x in sub):.2e} | "
+            f"{max(x['spread_over_rotation'] for x in sub):.3f} | "
+            f"{max(x['spread_over_altitude'] for x in sub):.3f} | "
+            f"{max(x['direct_vs_VArot_boundary']['max'] for x in sub):.2e} |"
+        )
+    k = max(range(len(rows)), key=lambda i: rows[i]["spread"]["max"])
+    L += [
+        "",
+        "Largest over the 72 test directions (orders / sectors / rms / number):",
+        "",
+    ]
+    for key, txt in keys:
+        mx = {
+            q: max(x[key][q] for x in rows)
+            for q in ("max", "sector_max", "rms", "number_max")
+        }
+        L.append(
+            f"- {txt}: {mx['max']:.3e} / {mx['sector_max']:.3e} / "
+            f"{mx['rms']:.2e} / {mx['number_max']:.3e}"
+        )
+    L += [
+        f"- spread / rotation effect, largest over the tests: "
+        f"{max(x['spread_over_rotation'] for x in rows):.3f}; spread / altitude "
+        f"effect: {max(x['spread_over_altitude'] for x in rows):.3f}",
+        f"- largest spread at cos Z {rows[k]['cosz']}, azimuth {rows[k]['az']:.0f} "
+        f"deg: {json.dumps(rows[k]['spread']['at'])}",
+        "",
+        f"Compute: {res['cpu_s'] / 60:.1f} core-min (process), "
+        f"{res['wall_s'] / 60:.1f} min wall.",
+        "",
+        "Command: `" + res["command"] + "`",
+        "",
+        f"Script sha256: {res['script_sha256']}; shift_cells.py "
+        f"{res['shift_cells_sha256']}; kernel set {f.ks_sha}.",
+        "",
+        f"Tables used ({len(f.hashes)}; sha256 in `rotation.json`).",
+    ]
+    write_pair(a.outdir or OUTDIR_ROT, a.name or "rotation", L, res)
+
+
 def cmd_stencil(a):
     t0, c0 = time.time(), time.process_time()
     f = Field(a.sky, a.h_ref, a.half_width, a.cap)
@@ -747,9 +954,9 @@ def cmd_stencil(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("tables", "stencil"))
-    ap.add_argument("--outdir", default=OUTDIR)
-    ap.add_argument("--name", default="stencil")
+    ap.add_argument("cmd", choices=("tables", "stencil", "rotation"))
+    ap.add_argument("--outdir", default=None)
+    ap.add_argument("--name", default=None)
     ap.add_argument("--sky", default=SKY15, help="tests only: another directory")
     ap.add_argument("--h-ref", type=float, default=15.0, help="tests only")
     ap.add_argument("--half-width", type=float, default=15.0, help="tests only")
@@ -760,7 +967,12 @@ def main(argv=None):
         help="'all' or names of CANDIDATES separated by ';'",
     )
     a = ap.parse_args(argv)
-    return {"tables": cmd_tables, "stencil": cmd_stencil}[a.cmd](a)
+    if a.cmd != "rotation":
+        a.outdir = a.outdir or OUTDIR
+        a.name = a.name or "stencil"
+    return {"tables": cmd_tables, "stencil": cmd_stencil, "rotation": cmd_rotation}[
+        a.cmd
+    ](a)
 
 
 if __name__ == "__main__":

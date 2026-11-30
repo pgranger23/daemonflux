@@ -21,6 +21,14 @@ Usage::
 
     $PY tools/cascade3d/gates/g2_3_file.py --cap10 CAP10_B_DIR --cap5 CAP5_B_DIR \
         --out SOLVER.npz [--cells cells_M8.npz] [--M 8] [--straight FILE]
+
+Second evaluation after G2.4(b) (``GATES.md``, entry of 2026-11-30, section 4, and
+its addition): ``--cap10-cells STATE.npz`` takes the cells of the cap-10 slot from a
+state file of ``g24b_states.py`` (e.g. B + (V_A - A)), while the checks of the cap-10
+base (cap, grid, M, guard, kernel set) stay those of the solve ``--cap10`` (the
+frozen ``cap10_B``).  The cap-5 slot stays the frozen ``cap5_B`` (h_ref = 0).  The
+file then says so in ``info_json`` (``cap10_state``, ``mixed_states``).  Without the
+option the output is that of the frozen script.
 """
 
 import argparse
@@ -83,6 +91,8 @@ def main(argv=None):
     ap.add_argument("--cells", default="cells_M8.npz")
     ap.add_argument("--M", type=int, default=8)
     ap.add_argument("--straight", default=STRAIGHT)
+    ap.add_argument("--cap10-cells", default="",
+                    help="state file (g24b_states.py) for the cap-10 slot")
     a = ap.parse_args(argv)
     if os.path.exists(a.out):
         _stop(f"{a.out} exists")
@@ -94,7 +104,10 @@ def main(argv=None):
     keys = {cap: solve_key(g2_4.solve_meta(d), cap, a.M) for cap, d in dirs.items()}
     if keys[10.0] != keys[5.0]:
         _stop("the two solves differ in guard or kernel set")
-    cells = {cap: load_cells(os.path.join(d, a.cells), axes) for cap, d in dirs.items()}
+    paths = {cap: os.path.join(d, a.cells) for cap, d in dirs.items()}
+    if a.cap10_cells:
+        paths[10.0] = a.cap10_cells
+    cells = {cap: load_cells(p, axes) for cap, p in paths.items()}
     if not np.array_equal(cells[10.0][1], cells[5.0][1]):
         _stop("phi_0 differs between the two solves")
     shape = cells[10.0][0].shape
@@ -112,11 +125,24 @@ def main(argv=None):
         _stop("cells of the straight-ahead solve")
     straight = np.stack([s["cell_" + sp] for sp in A.G13_SPECIES])
 
-    src = {"cap10": os.path.join(a.cap10, a.cells),
-           "cap5": os.path.join(a.cap5, a.cells), "straight": a.straight}
+    src = {"cap10": paths[10.0], "cap5": paths[5.0], "straight": a.straight}
     info = {"sources": {k: [p, g2_4.sha256(p)] for k, p in src.items()}, "M": a.M,
             "spacing_deg": list(SPACING), "ks_sha256": keys[10.0][1],
             "guard": json.loads(keys[10.0][0]), "caps_not_solved_deg": [2.5, 7.5]}
+    if a.cap10_cells:
+        st = np.load(a.cap10_cells, allow_pickle=False)
+        if "kind" not in st.files or "sources_json" not in st.files:
+            _stop(f"{a.cap10_cells} is not a state file of g24b_states.py")
+        info["cap10_state"] = {"file": a.cap10_cells, "kind": str(st["kind"]),
+                               "lam": (None if np.isnan(float(st["lam"]))
+                                       else float(st["lam"])),
+                               "x_rotated": bool(st["x_rotated"]),
+                               "sources": json.loads(str(st["sources_json"])),
+                               "base_checks_from": os.path.join(a.cap10, "")}
+        info["mixed_states"] = (
+            f"cap 10 deg: state '{str(st['kind'])}' (G2.4(b) variant, h_ref = 15 km "
+            "through V_A); cap 5 deg: the frozen cap5_B (h_ref = 0); base checks of "
+            "the cap-10 slot from the solve of cap10_B")
     np.savez(a.out, phi_cut=phi_cut, phi_0=phi_0, phi_straight_0=straight,
              cap_theta_deg=np.asarray(CAPS), info_json=json.dumps(info),
              **{k: np.asarray(v) for k, v in axes.items()})
