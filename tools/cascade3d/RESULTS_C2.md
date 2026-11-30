@@ -228,7 +228,39 @@ One location solve at M = 8 is one boundary of 17 tangents: about 3.4 core-h and
 
 ## 2. Changes after the freeze
 
-None.
+No setting of the solver has been changed.
+
+G2.4(b) was run on the frozen state on 2026-11-30 and **failed**: h_ref = 15 km with
+the displaced location against h_ref = 0, cap of 10°, grid A, M = 8, moves a cell of
+Φ_cut by up to 12.6% (limit 0.5%; 786 of the 4800 cells above 0.5%, all below cos Z
+0.5; `c2/solver/gates/G2.4b/G2.4b.md`, sha256 2c9bbf66…). The stencil check before
+its solves had failed (8.9e-03 against 0.001) and stays failed; the PI released the
+six solves as registered on 2026-11-30, with a band of ±10% on the variation. The
+verdict is not inside that band. `GATES.md`, Results log, entries of 2026-11-30.
+
+By rule 4 as amended and section 4 of the entry of 2026-11-30, G2.3 is evaluated a
+second time, in full, on a state at 15 km. The frozen state and its result stay as
+they are; both results are reported.
+
+- The state: V = B + (V_A − A) cell by cell, cap of 10°. B is the frozen `cap10_B`
+  (sha256 f653022c…), A the frozen `cap10_A` (5a7fa191…), V_A the variant of G2.4(b)
+  (`c2/solver/caps15_M8/V_A/cells_M8.npz`, 58cc2faa…) from six shifted cap solves on
+  91 tables at 15 km (`c2/solver/sky15/`). Reason: the gate that failed, and nothing
+  else. The gate does not say which altitude is right.
+- Evaluated next to it and reported: V with the variation scaled by 0.9 and by 1.1;
+  V^rot = B + (V_A^rot − A) with the local frame turned; V_A as it is.
+- The slot of the cap of 5° stays the frozen `cap5_B` (h_ref = 0).
+- Files: `c2/solver/caps15_M8/states/solver_g23_<name>.npz`, hashes in
+  `products.sha256` there. Made by `gates/run_g24b_post.sh` at 1dc1bd1; evaluated by
+  `gates/g2_3.py` (unchanged since the freeze, sha256 a410685b…) with the reference
+  and the thresholds of the freeze.
+- Code changed since the freeze (954abfb): the options `--h-ref`, `--shift`,
+  `--sky-dir` and `--half-width` of the solve driver `gates/run_solve3d.py`, two
+  options of the table summary `gates/c2_skies.py`, and the gate scripts of G2.4(b).
+  No module of the solver changed. The changed driver reproduces `cap10_A` (its
+  boundary, and its cells from the stored tangents bit for bit), and
+  `gates/g2_3_file.py` with its old options returns the file of the first
+  evaluation byte for byte.
 
 ## 3. G2.3 on the frozen state
 

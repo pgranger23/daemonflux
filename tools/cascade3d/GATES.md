@@ -3012,6 +3012,91 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
   - Blindness: the agent was given the closed ranges of ee7d2b1 and told to read
     nothing from "Decisions of the PI" on. This entry holds nothing of the reference
     and is open.
+- **2026-11-30. G2.4(b): FAIL. Moving the reference altitude from 0 to 15 km moves a
+  cell of Φ_cut by up to 12.6% (limit 0.5%); 786 of the 4800 cells move by more than
+  0.5%, all of them below cos Z 0.5. The verdict is not inside the band. By section 4
+  a state at 15 km goes to a second evaluation of G2.3.**
+  - The six boundaries. Driver `gates/run_caps15_M8.sh`, started by the manager at
+    16:25, done at 23:55; 24 processes, all exit 0, one at a time on cores 0 to 3.
+    Cost (`/usr/bin/time -v`, user plus system): 208.5, 204.4, 201.9, 199.5, 192.3
+    and 190.0 core-min for the shifts (0, 0), (0, 4), (0, −4), (4, 0), (−4, 0) and
+    (4, 4): 19.94 core-h (projected 20.9). Peak 19.8 in units of 10^6 kB.
+  - Code state of the solves: (0, 0) on ee7d2b1, the other five on 1dc1bd1, clean
+    trees (`git_head.txt` in each directory). Between the two commits only gate
+    scripts and this file changed (`git diff --stat`); no file on the path of the
+    solves.
+  - The solves against the frozen `cap10_A`: the primal is the same bit for bit in
+    all six; the stored residuals of the tangents are at its level (energy residual
+    1.3e-08 in all; the residual of the passes 1.5 to 3.0 against 3.0, same units).
+    17 tangents each.
+  - After the solves the manager started `gates/run_g24b_post.sh` on 1dc1bd1, clean
+    tree (23:56, 38 s; log `c2/solver/logs/run_g24b_post_20261130.log`). It wrote
+    `caps15_M8/V_A/cells_M8.npz` (sha256 58cc2faa…), `caps15_M8/V_A_rot/cells_M8.npz`
+    (75713275…), the result files of the gate and the states (below).
+  - **The gate** (`c2/solver/gates/G2.4b/G2.4b.md`, sha256 2c9bbf66…; `.json`
+    5b2450d8…): largest |V_A − A| / A = **0.1263** at ν_e, 0.1 to 0.158 GeV, cos Z 0
+    to 0.1, azimuth 0 to 30°. Limit 0.005: **FAIL**.
+    - Cells above 0.1%, 0.3%, 0.5%, 1%, 2%, 5%: 1541, 993, 786, 534, 318, 113.
+    - Cells above 0.5% by cos Z row, from the horizon: 360, 229, 118, 56, 23, then
+      none. By band, from 0.1 GeV: 191, 157, 116, 100, 79, 58, 38, 31, 15, 1.
+    - Worst cell per row: 12.6%, 4.1%, 2.0%, 1.1%, 0.65%, 0.43%, 0.29%, 0.20%, 0.14%,
+      0.09%. Per band: 12.6%, 11.6%, 9.8%, 7.7%, 6.7%, 5.4%, 3.9%, 2.5%, 1.3%, 0.58%.
+    - The band: at λ = 0.9, 1, 1.1 the largest move is 0.1137, 0.1263, 0.1389: FAIL
+      at all three. The verdict is not inside the band.
+  - The shape of the move. It is a north–south harmonic that grows towards the
+    horizon and towards low energy. Mean of (V_A − A) / A over the species, the
+    horizon row, in %:
+
+    | band [GeV] | 0.1–0.16 | 0.16–0.25 | 0.25–0.4 | 0.4–0.63 | 0.63–1 | 1–1.6 |
+    |---|---|---|---|---|---|---|
+    | north half (270° to 90°) | +7.5 | +6.8 | +5.5 | +4.2 | +3.0 | +2.1 |
+    | south half | −6.5 | −5.9 | −5.1 | −4.2 | −3.4 | −2.5 |
+    | first harmonic, cosine part | +10.8 | +9.7 | +8.0 | +6.3 | +4.8 | +3.4 |
+    | first harmonic, sine part | −0.1 | −0.2 | −0.3 | −0.4 | −0.4 | −0.4 |
+    | mean over the azimuth | +0.5 | +0.4 | +0.2 | −0.0 | −0.2 | −0.2 |
+
+    Above 1.6 GeV the cosine part falls to 2.2, 1.2, 0.5 and 0.2%. In the rows 0.1
+    to 0.2 and 0.2 to 0.3 at the lowest band it is 3.7% and 1.8%. The mean over the
+    azimuth moves by at most 0.52% in any band and row.
+  - The altitude without the displacement (the solve of the shift (0, 0) against A)
+    moves a cell by up to 2.2%. The rest comes from the displacement.
+  - V_A against the frozen `cap10_B`: largest 0.1294.
+  - **V_A^rot (reported, not gated):** largest |V_A^rot − A| / A = 0.1243, same cell;
+    cells above 0.5%: 771. V_A^rot against V_A: largest 0.0100 (ν_e, 0.631 to 1 GeV,
+    horizon row, azimuth 120 to 150°); 47 cells above 0.5%, none above 1%. The
+    rotation changes the cosine part of the horizon row by −0.08 to −0.17 (in % of
+    the cell) and the sine part by +0.05 to +0.15. It does not bear on the verdict.
+  - What the failed stencil check means here. The interpolation error was at most
+    about 10% of the altitude effect at the boundary. The gate fails by a factor of
+    25, so the verdict does not depend on it. The size of the move does: read it
+    as 0.126 with the band 0.114 to 0.139.
+  - Verification by the manager (`c2/manager/g24b/verify_g24b.py`, `.out`): the
+    numbers of the result file again from the four cell files with formulas written
+    there (largest move, counts, band, rows, bands: all equal). An assembly written
+    by the manager from the six cell files of the solves, with one displacement per
+    point of a 40 by 12 rule inside each cell and no use of `shift_cells.py`: the
+    moves correlate with those of V_A at 1.0000 with slope 0.948; largest
+    difference 0.65% of a cell, in the horizon row (it interpolates row means, V_A
+    the nodes in cos Z). Sign and size confirmed.
+  - **What follows, by section 4 of the entry of 2026-11-30.** (b) fails: the
+    reference altitude is not converged at the gate's limit. The gate does not say
+    which altitude is right. No setting of the solver is changed. The state
+    V = B + (V_A − A) goes to a second evaluation of G2.3 by an agent that wrote
+    neither the solver, the kernel sets nor the skies. The first result stays.
+  - The files of that evaluation, written by the same script into
+    `caps15_M8/states/` (hashes in `products.sha256`): `solver_g23_V_lam1.npz` (the
+    one that is read), `solver_g23_V_lam0p9.npz`, `solver_g23_V_lam1p1.npz`,
+    `solver_g23_Vrot_lam1.npz`, `solver_g23_V_A_as_is.npz`. Checked by the manager:
+    each state equals its definition exactly; the slot of the cap of 10° holds the
+    state, the slot of 5° the frozen `cap5_B` (h_ref = 0, so part (g) of that
+    evaluation is unchanged and says nothing new); Φ_0, axes and keys are those of
+    the file of the first evaluation.
+  - Compute: the six boundaries 19.94 core-h; the steps after them and the
+    manager's checks below 0.1. The cycle stands at 30.9 core-h against the ceiling
+    of 32; C2 at about 147. The second evaluation needs no solve.
+  - Blindness: the solver agent has not been resumed since its report F. The script
+    after the solves was started by the manager, who wrote none of it. This entry
+    holds nothing of the reference and is open.
 
 ## Decisions of the PI
 
