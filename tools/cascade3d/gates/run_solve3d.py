@@ -7,7 +7,12 @@ of one location's sky table (h_ref = 0) on the chains and the 36 sectors; the or
 are ``assemble3d.order_tangents``.
 
 The boundary is one location (``--xy``) or the cap average over a grid
-(``--cap 10 --spacing 5``; ``assemble3d.grid_deficit``).
+(``--cap 10 --spacing 5``; ``assemble3d.grid_deficit``).  G2.4(b) (entry of
+2026-11-30): ``--sky-dir DIR --h-ref 15 --half-width 15 --shift dx,dy`` takes the
+tables at h_ref = 15 km and the cap average shifted by (dx, dy) degrees (x east,
+y north; ``LocationGrid.cap_weights``).  The defaults are the frozen behaviour (the
+tables of the freeze, h_ref = 0, no shift, half-width 10).  The cost json records
+the four in ``boundary``.
 
 Steps::
 
@@ -56,6 +61,51 @@ def parse_orders(text, M):
     return out
 
 
+def parse_shift(text):
+    """``"dx,dy"`` [deg] (x east, y north) -> ``(dx, dy)`` as floats."""
+    v = tuple(float(t) for t in str(text).split(","))
+    if len(v) != 2:
+        raise SystemExit("--shift: two values dx,dy")
+    return v
+
+
+def run_boundary(a, ry, ks):
+    """Boundary of ``run``: the deficit ``Dc`` (chain, sector, bin, x), the
+    tables used ``[(index, weight, path)]`` and the ``boundary`` record of the
+    cost json, from the options ``a`` (``spacing``, ``half_width``, ``shift``,
+    ``cap``, ``xy``, ``sky_dir``, ``h_ref``)."""
+    import assemble3d as A3
+    import boundary as B
+
+    grid = B.LocationGrid(B.parse_spacing(a.spacing), a.half_width)
+    shift = parse_shift(a.shift)
+    if a.cap > 0:
+        weights = grid.cap_weights(a.cap, shift=shift)
+        where = {"cap_deg": a.cap, "spacing_deg": list(grid.spacing_xy)}
+    else:
+        if shift != (0.0, 0.0):
+            raise SystemExit("--shift needs a cap (--cap)")
+        x, y = (float(v) for v in a.xy.split(","))
+        weights = np.zeros(grid.n)
+        weights[grid.node_index(x, y)] = 1.0
+        where = {"xy": [x, y], "spacing_deg": list(grid.spacing_xy)}
+    where.update({"shift_deg": list(shift), "h_ref_km": a.h_ref,
+                  "half_width_deg": list(grid.half_width_xy),
+                  "sky_dir": os.path.abspath(a.sky_dir)})
+    gw = B.GroupWeights(ks.e_bins, model="GSFG:GH")
+    nodes = B.line_nodes()
+    cw = B.chain_weights(ry, nodes)
+    Dc, used = A3.grid_deficit(a.sky_dir, grid, weights, gw, ks, cw,
+                               h_ref_km=a.h_ref)
+    for _p, _w, tp in used:
+        t = B.SkyTable.load(tp)
+        if not all(np.array_equal(t.nodes[k], nodes[k]) for k in nodes):
+            raise SystemExit(f"{tp}: line nodes differ from boundary.line_nodes()")
+        if float(t.h_ref_km) != a.h_ref:
+            raise SystemExit(f"{tp}: h_ref {float(t.h_ref_km)} != {a.h_ref}")
+    return Dc, used, where
+
+
 def cmd_run(a):
     import assemble3d as A3
     import boundary as B
@@ -69,23 +119,7 @@ def cmd_run(a):
         raise SystemExit(f"{path} exists")
     w0, c0 = time.time(), cpu()
     ry, ks, sha = g2_7.build_geometry()
-    grid = B.LocationGrid(B.parse_spacing(a.spacing), 10.0)
-    if a.cap > 0:
-        weights = grid.cap_weights(a.cap)
-        where = {"cap_deg": a.cap, "spacing_deg": list(grid.spacing_xy)}
-    else:
-        x, y = (float(v) for v in a.xy.split(","))
-        weights = np.zeros(grid.n)
-        weights[grid.node_index(x, y)] = 1.0
-        where = {"xy": [x, y], "spacing_deg": list(grid.spacing_xy)}
-    gw = B.GroupWeights(ks.e_bins, model="GSFG:GH")
-    nodes = B.line_nodes()
-    cw = B.chain_weights(ry, nodes)
-    Dc, used = A3.grid_deficit(SKY_DIR, grid, weights, gw, ks, cw)
-    for _p, _w, tp in used:
-        t = B.SkyTable.load(tp)
-        if not all(np.array_equal(t.nodes[k], nodes[k]) for k in nodes):
-            raise SystemExit(f"{tp}: line nodes differ from boundary.line_nodes()")
+    Dc, used, where = run_boundary(a, ry, ks)
     allt = A3.order_tangents(Dc, a.M, ks)
     want = parse_orders(a.orders, a.M)
     tl = allt if want is None else [t for t in allt if (t[0], t[1]) in want]
@@ -175,6 +209,18 @@ def main(argv=None):
                     help="cap radius [deg]: cap-average boundary (0: --xy)")
     ap.add_argument("--spacing", default="5",
                     help="one spacing or x,y [deg], e.g. 5,1.25")
+    ap.add_argument("--sky-dir", default=SKY_DIR,
+                    help="directory of the sky tables (default: the h_ref = 0 "
+                    "tables of the freeze)")
+    ap.add_argument("--h-ref", type=float, default=0.0,
+                    help="reference altitude of the tables [km] (file names; the "
+                    "stored h_ref_km is checked)")
+    ap.add_argument("--shift", default="0,0",
+                    help="dx,dy [deg]: flat shift of the cap points "
+                    "(LocationGrid.cap_weights)")
+    ap.add_argument("--half-width", type=float, default=10.0,
+                    help="half-width of the location grid [deg] (15 for the "
+                    "tables at h_ref = 15 km)")
     ap.add_argument("--M", type=int, default=12)
     ap.add_argument("--orders", default="all")
     ap.add_argument("--batch", type=int, default=2)

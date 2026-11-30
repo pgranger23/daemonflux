@@ -2,8 +2,8 @@
 
 Gate text: ``GATES.md`` section C2 (G2.4), the entry "G2.4, the two variations"
 (2026-11-23) and, replacing its pair (a), section 3 of the entry of 2026-11-24 (all
-quoted in the result file).  Part (b) (reference altitude) is stage 2 and not in this
-script.
+quoted in the result file).  Part (b) (reference altitude, entry of 2026-11-30):
+``main_b`` below, run as ``g2_4.py b ...``; the code of part (a) is unchanged.
 
 - Inputs: the cells of two cap solves made with ``run_solve3d.py combine``: the cap of
   10 deg on grid B (5 deg in x, 1.25 deg in y; the grid of the solves) and on grid A
@@ -20,6 +20,21 @@ Usage::
 
     $PY tools/cascade3d/gates/g2_4.py a --cells-b CAP10_B.npz --cells-a CAP10_A.npz \
         --solve-b DIR_B --solve-a DIR_A --outdir OUT
+
+Part (b), after the shifted solves and ``shift_cells.py``::
+
+    $PY tools/cascade3d/gates/g2_4.py b --cells-v V_A.npz \
+        --cells-a caps_M8/cap10_A/cells_M8.npz --cells-b caps_M8/cap10_B/cells_M8.npz \
+        --solve-a caps_M8/cap10_A --outdir OUT
+
+- V_A: h_ref = 15 km with the displaced location (``shift_cells.py``: cap averages
+  at fixed shifts interpolated per ground direction).  The script checks the solves
+  of V_A against the base A (cap 10, M 8, grid A, same guard and kernels; h_ref 15
+  and 0) and recomputes V_A from its solves.
+- Pass: max |V_A - A| / A <= 0.005 over the 4800 cells.  Reported: the same with
+  V_A as the denominator; cells above 0.1, 0.3, 0.5, 1, 2, 5%; the worst cell per
+  band and per cos Z row; the mean move per (band, row) and its first harmonic in
+  azimuth; V_A against the frozen ``cap10_B``.
 
 Exit status 0 PASS, 1 FAIL, 2 input error.
 """
@@ -165,5 +180,263 @@ def main(argv=None):
     return 0 if ok else 1
 
 
+# ---------------------------------------------------------------------------
+# part (b): reference altitude (entry of 2026-11-30)
+# ---------------------------------------------------------------------------
+#: GATES.md, the entry "G2.4, the two variations" of 2026-11-23 (quoted)
+GATE_B_1123 = """\
+**G2.4, the two variations.**
+- (a) Spacing of the location grid: 5° (25 nodes on [−10°, 10°]² in azimuthal
+  equidistant coordinates about the site) against 2.5° (81 nodes, which contain the 25).
+- (b) Reference altitude: h_ref = 0 (a line of sight belongs to the location under its
+  ground point) against h_ref = 15 km with the displaced location (the location of a
+  ground cell is the point under its line's crossing of 15 km). Evaluated as in
+  `DESIGN_C2.md`, 3.4: six shifted cap averages (shift 0, ±4° east, ±4° north, and 4°
+  east with 4° north), interpolated quadratically in the shift, from sky tables at
+  15 km on a 5° grid over [−15°, 15°]².
+- Before the solves of (b), the interpolation error of the six-shift stencil is
+  measured on the deficit itself, with no solve, against deficits built directly at the
+  displacement of a set of test directions. If it exceeds 0.001 of the no-cutoff
+  boundary anywhere, shifts are added first.
+
+Pass for each, as the gate says: no cell of Φ_cut of G2.3 (cap of 10°, 4800 cells)
+moves by more than 0.5%."""
+
+#: GATES.md, entry of 2026-11-30, its heading and sections 1 and 2 (quoted)
+ENTRY_1130 = """\
+### 2026-11-30. G2.4(b) before its run: tables, base, stencil check, order
+
+The PI released G2.4(b) on 2026-11-30, ahead of the two doublings of G2.5(a), which
+stay not released. This entry fixes what the text of 2026-11-23 left open and what has
+changed since. It is written before any table at 15 km and before any solve of (b).
+
+**1. Grid of the tables at 15 km: 5° in x by 2.5° in y, not 5° by 5°.**
+- The text of 2026-11-23 puts the tables at h_ref = 15 km on a 5° grid over
+  [−15°, 15°]². Since then G2.0 triggered on the 5° grid (cap-averaged proton
+  boundary 1.65% ± 0.12% off by number, carried by the spacing in y), and no solve
+  uses that grid. Its base, a cap solve at h_ref = 0 on the 5° grid, does not exist.
+- Now: nodes at multiples of 5° in x and of 2.5° in y inside [−15°, 15°]² (grid A of
+  2026-11-24, widened: 91 nodes). All 91 are built. 84 of them have a non-zero weight
+  in one of the six shifted caps. Same seed 20261123, line nodes, sectors and rungs
+  as all tables; h_ref = 15 km. A new directory; no existing table is touched.
+- Why not the grid of the solves (1.25° in y): 155 tables for the six caps, about
+  14 core-h, against about 8.5 for the 91. The base on grid A exists (`cap10_A`,
+  h_ref = 0, M = 8), so the comparison is like for like in the grid, and G2.4(a)
+  bounds what the grid adds (A against B: no cell above 0.392%).
+
+**2. The comparison.**
+- Variant V_A: h_ref = 15 km with the displaced location, cap of 10°, M = 8, the
+  tables of section 1, evaluated as in `DESIGN_C2.md`, 3.4: shifted cap averages
+  (shifts 0, ±4° east, ±4° north, (4°, 4°), unless section 3 changes the set),
+  interpolated in the shift; each ground direction uses its own displacement inside
+  the cell average.
+- Base A: `caps_M8/cap10_A/cells_M8.npz` (h_ref = 0, grid A, M = 8; sha256
+  5a7fa191…, the file of G2.4(a)).
+- **Pass: max |V_A − A| / A ≤ 0.005 over the 4800 cells of Φ_cut of G2.3.**
+- Reported: the same with V_A as the denominator; the cells above 0.1%, 0.3%, 0.5%,
+  1%, 2%, 5%; the worst cell per band and per cos Z row; the mean move per (band,
+  row) and its first harmonic in azimuth (cosine and sine parts); V_A against the
+  frozen `cap10_B`.
+- Displacement of a ground direction (cos Z = c, arrival azimuth φ, north through
+  east): the angle at the Earth's centre α(c) = Z − asin(sin Z · R / (R + h)), with
+  Z = acos c, R = 6371 km, h = 15 km (3.93° at c = 0, 2.00° at 0.05, 1.21° at 0.1,
+  0.85° at 0.15, 0.51° at 0.25, 0.23° at 0.5), towards φ: d = α (sin φ, cos φ) in the
+  map coordinates (x east, y north). It is applied as the flat shift of
+  `LocationGrid.cap_weights` (code of the freeze). What this leaves out against the
+  displacement on the sphere, in the frame of each cap point, is estimated and
+  reported.
+- The solves: the frozen settings of `RESULTS_C2.md`; only the sky directory, h_ref
+  and the shift are new. The changed code reproduces `cap10_A`: its boundary (or, if
+  none is stored, one tangent solved again) and, from the stored tangents, its cells
+  bit for bit."""
+
+SHA_A = "5a7fa191"                 # caps_M8/cap10_A/cells_M8.npz (the base A)
+SHA_B = "f653022c"                 # caps_M8/cap10_B/cells_M8.npz (frozen, reported)
+THRESH_B = ("1e-3", "3e-3", "5e-3", "1e-2", "2e-2", "5e-2")
+
+
+def check_b(metas_v, metas_a):
+    """The variant: cap 10, M 8, grid A widened to 15 deg, h_ref 15 km; the base A:
+    cap 10, M 8, grid A, h_ref 0; the same guard and kernel set."""
+    def keys(ms):
+        return {(m["boundary"].get("cap_deg"), m["M"], json.dumps(m["guard"]),
+                 m["ks_sha256"], tuple(m["boundary"]["spacing_deg"]),
+                 tuple(m["boundary"].get("half_width_deg", (10.0, 10.0))),
+                 float(m["boundary"].get("h_ref_km", 0.0))) for m in ms}
+    kv, ka = keys(metas_v), keys(metas_a)
+    if len(kv) != 1 or len(ka) != 1:
+        raise SystemExit(f"solves not homogeneous: {kv} {ka}")
+    (cv, Mv, gv, sv, spv, hwv, hv), = kv
+    (ca, Ma, ga, sa, spa, hwa, ha), = ka
+    if (cv, Mv, ca, Ma) != (10.0, 8, 10.0, 8):
+        raise SystemExit("cap 10 deg and M = 8 are asked on both sides")
+    if (gv, sv) != (ga, sa):
+        raise SystemExit("guard or kernel set differ between V_A and A")
+    if spv != (5.0, 2.5) or spa != (5.0, 2.5):
+        raise SystemExit(f"grids are not A: {spv} {spa}")
+    if hv != 15.0 or ha != 0.0 or hwv != (15.0, 15.0) or hwa != (10.0, 10.0):
+        raise SystemExit(f"altitudes / half-widths: V {hv} {hwv}, A {ha} {hwa}")
+
+
+def harmonic1(move, az_edges):
+    """Mean over the azimuth bins and the first harmonic of ``move`` (..., n_az):
+    ``(mean, a1, b1)`` with ``move ~ mean + a1 cos(phi) + b1 sin(phi)`` at the bin
+    centres (discrete Fourier sum; phi north through east)."""
+    e = np.asarray(az_edges, float)
+    ph = np.radians(0.5 * (e[:-1] + e[1:]))
+    n = ph.size
+    return (move.mean(-1), (2.0 / n) * np.sum(move * np.cos(ph), -1),
+            (2.0 / n) * np.sum(move * np.sin(ph), -1))
+
+
+def evaluate_b(pv, pa, pb, axes):
+    """Numbers of G2.4(b) from the cells V_A (``pv``), A (``pa``) and the frozen
+    ``cap10_B`` (``pb``), each (4, 10, 10, 12)."""
+    be, ce, ae = axes
+    rel = np.abs(pv - pa) / pa
+    rel_v = np.abs(pv - pa) / pv
+
+    def where(i):
+        return (f"{SPECIES[i[0]]}, {be[i[1]]:.3g}-{be[i[1] + 1]:.3g} GeV, cos Z "
+                f"{ce[i[2]]:.1f}-{ce[i[2] + 1]:.1f}, azimuth {ae[i[3]]:.0f}-"
+                f"{ae[i[3] + 1]:.0f} deg")
+
+    def worst(r, axis):
+        out = []
+        for k in range(r.shape[axis]):
+            sub = np.take(r, k, axis=axis)
+            j = list(np.unravel_index(np.argmax(sub), sub.shape))
+            j.insert(axis, k)
+            out.append({"value": float(sub.max()), "at": where(tuple(j))})
+        return out
+    i = np.unravel_index(np.argmax(rel), rel.shape)
+    mv = (pv - pa) / pa
+    mean, a1, b1 = harmonic1(mv, ae)
+    rb = np.abs(pv - pb) / pb
+    ib = np.unravel_index(np.argmax(rb), rb.shape)
+    return {"max_rel_to_A": float(rel.max()), "at": where(i),
+            "index": [int(x) for x in i], "max_rel_to_V": float(rel_v.max()),
+            "at_V": where(np.unravel_index(np.argmax(rel_v), rel.shape)),
+            "n_above": {t: int(np.sum(rel > float(t))) for t in THRESH_B},
+            "worst_per_band": worst(rel, 1), "worst_per_row": worst(rel, 2),
+            "mean_move": mean.tolist(), "harmonic1_cos": a1.tolist(),
+            "harmonic1_sin": b1.tolist(),
+            "V_vs_B": {"max_rel_to_B": float(rb.max()), "at": where(ib),
+                       "n_above": {t: int(np.sum(rb > float(t))) for t in THRESH_B}},
+            "K_V_range": None}
+
+
+def main_b(argv=None):
+    import shift_cells as SC
+
+    ap = argparse.ArgumentParser(prog="g2_4.py b")
+    ap.add_argument("--cells-v", required=True, help="V_A (shift_cells.py)")
+    ap.add_argument("--cells-a", required=True, help="caps_M8/cap10_A/cells_M8.npz")
+    ap.add_argument("--cells-b", required=True, help="caps_M8/cap10_B/cells_M8.npz")
+    ap.add_argument("--solve-a", required=True, help="caps_M8/cap10_A")
+    ap.add_argument("--outdir", default=os.path.join(N3, "c2", "solver", "gates",
+                                                     "G2.4"))
+    ap.add_argument("--name", default="G2.4b")
+    ap.add_argument("--no-hash-check", action="store_true",
+                    help="tests only: skip the sha256 prefixes of A and B")
+    a = ap.parse_args(argv)
+    os.makedirs(a.outdir, exist_ok=True)
+    md, js = (os.path.join(a.outdir, a.name + s) for s in (".md", ".json"))
+    for p in (md, js):
+        if os.path.exists(p):
+            raise SystemExit(f"{p} exists; result files are never overwritten")
+    hashes = {p: sha256(p) for p in (a.cells_v, a.cells_a, a.cells_b)}
+    if not a.no_hash_check and (not hashes[a.cells_a].startswith(SHA_A)
+                                or not hashes[a.cells_b].startswith(SHA_B)):
+        raise SystemExit("cells of A or B are not the files of the freeze")
+    cv, ca, cb = np.load(a.cells_v), np.load(a.cells_a), np.load(a.cells_b)
+    dirs = [str(d) for d in cv["solve_dirs"]]
+    check_b([m for d in dirs for m in solve_meta(d)], solve_meta(a.solve_a))
+    shifts = np.asarray(cv["shifts_deg"], float)
+    if not np.any(np.all(shifts == 0.0, axis=1)):
+        raise SystemExit("the stencil has no shift 0")
+    # the cells of V_A again from the solves (the file is what the solves give)
+    r = SC.cells(dirs, SC.parse_space(str(cv["space"])), n_q=int(cv["n_q"]))
+    if not np.array_equal(r["phi_cut"], cv["phi_cut"]):
+        raise SystemExit("V_A is not the assembly of its solves")
+    for k in ("e_band_edges_GeV", "cosz_edges", "azimuth_edges_deg"):
+        if not (np.array_equal(cv[k], ca[k]) and np.array_equal(cb[k], ca[k])):
+            raise SystemExit(f"axes differ: {k}")
+    for c in (cv, ca, cb):
+        if [str(s) for s in c["species"]] != list(SPECIES):
+            raise SystemExit("species order")
+    pv, pa, pb = cv["phi_cut"], ca["phi_cut"], cb["phi_cut"]
+    if pa.shape != (4, 10, 10, 12) or pv.shape != pa.shape or pb.shape != pa.shape:
+        raise SystemExit("cells: shape")
+    if np.any(pv <= 0) or np.any(pa <= 0) or np.any(pb <= 0):
+        raise SystemExit("cells: non-positive values")
+    if not np.array_equal(cv["phi_0"], ca["phi_0"]):
+        raise SystemExit("Phi_0 differs between V_A and A")
+    axes = (ca["e_band_edges_GeV"], ca["cosz_edges"], ca["azimuth_edges_deg"])
+    res = evaluate_b(pv, pa, pb, axes)
+    ok = bool(res["max_rel_to_A"] <= TOL)
+    K = pv / cv["phi_0"][..., None]
+    res.update({"gate": "G2.4(b)", "verdict": "PASS" if ok else "FAIL",
+                "K_V_range": [float(K.min()), float(K.max())],
+                "stencil": {"shifts_deg": shifts.tolist(), "space": str(cv["space"]),
+                            "n_q": int(cv["n_q"]),
+                            "quad_rel_change_2nq": float(cv["quad_rel_change_2nq"])},
+                "solves_V": dirs, "inputs": hashes,
+                "script_sha256": sha256(os.path.abspath(__file__)),
+                "command": " ".join(sys.argv)})
+    res = {k: res[k] for k in ["gate", "verdict"] + [k for k in res
+                                                     if k not in ("gate", "verdict")]}
+    with open(js, "w") as fh:
+        json.dump(res, fh, indent=1)
+    ce = axes[1]
+    L = ["# Gate G2.4(b): reference altitude h_ref = 15 km against 0 (cap of 10 deg, "
+         "grid A, M = 8)", "", "## Gate text", "", GATE, "", GATE_B_1123, "",
+         ENTRY_1130, "", f"## Result: **{res['verdict']}**", "",
+         f"Largest move |V_A - A| / A over the 4800 cells: "
+         f"**{res['max_rel_to_A']:.3e}** (limit {TOL}) at {res['at']}. With V_A as "
+         f"the denominator: {res['max_rel_to_V']:.3e} at {res['at_V']}.", "",
+         "Cells above 0.1%, 0.3%, 0.5%, 1%, 2%, 5%: " + ", ".join(
+             str(res["n_above"][t]) for t in THRESH_B) + ".", "",
+         "Worst cell per band (0.1 to 10 GeV, ascending):", ""]
+    L += [f"- {w['value']:.3e} at {w['at']}" for w in res["worst_per_band"]]
+    L += ["", "Worst cell per cos Z row (0 to 1, ascending):", ""]
+    L += [f"- {w['value']:.3e} at {w['at']}" for w in res["worst_per_row"]]
+    mean = np.mean(res["mean_move"], axis=0)
+    a1 = np.mean(res["harmonic1_cos"], axis=0)
+    b1 = np.mean(res["harmonic1_sin"], axis=0)
+    L += ["", "Mean move (V_A - A) / A per (band, row), averaged over the 12 "
+          "azimuth bins and the four species, and its first harmonic in azimuth "
+          "(cosine / sine parts at the bin centres), in %; per species in the json:",
+          "", "| band \\ cos Z | " + " | ".join(
+              f"{ce[j]:.1f}-{ce[j + 1]:.1f}" for j in range(10)) + " |",
+          "|---" * 11 + "|"]
+    be = axes[0]
+    for b in range(10):
+        L.append(f"| {be[b]:.3g}-{be[b + 1]:.3g} | " + " | ".join(
+            f"{100 * mean[b, j]:+.3f} / {100 * a1[b, j]:+.3f} / "
+            f"{100 * b1[b, j]:+.3f}" for j in range(10)) + " |")
+    vb = res["V_vs_B"]
+    L += ["", f"V_A against the frozen `cap10_B` (reported): largest |V_A - B| / B "
+          f"{vb['max_rel_to_B']:.3e} at {vb['at']}; cells above 0.1% ... 5%: "
+          + ", ".join(str(vb["n_above"][t]) for t in THRESH_B) + ".", "",
+          f"Cutoff factor K = Phi_cut / Phi_0 of V_A: {K.min():.3f} to "
+          f"{K.max():.3f}.", "",
+          f"Stencil: shifts {shifts.tolist()} deg, space {res['stencil']['space']}; "
+          f"azimuth quadrature {res['stencil']['n_q']} Gauss-Legendre nodes per bin "
+          f"(change to twice as many: {res['stencil']['quad_rel_change_2nq']:.1e}).",
+          "", "Solves of V_A:", ""]
+    L += [f"- `{d}`" for d in dirs]
+    L += ["", "Inputs (sha256):", ""]
+    L += [f"- `{p}` {h}" for p, h in res["inputs"].items()]
+    L += ["", f"Script sha256: {res['script_sha256']}", "", "Command:", "",
+          f"    {res['command']}", ""]
+    with open(md, "w") as fh:
+        fh.write("\n".join(L))
+    print("\n".join(L[-40:]))
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "b":
+        sys.exit(main_b(sys.argv[2:]))
     sys.exit(main())

@@ -2813,6 +2813,84 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
   - Next: the report to the PI (decision point 2). The recommendation fixed in
     advance reads: "stop the phase if, after one diagnosis cycle, G2.3(a) fails".
     The diagnosis cycle has not been opened.
+- **2026-11-30. G2.4(b), items 1 to 3 of its order: code, the 91 tables at 15 km,
+  the checks before the solves. The stencil check FAILS: 8.94e-03 for the six
+  shifts against the limit 0.001, and no stencil of up to ten shifts inside ±5°
+  meets the limit. No solve has been run; by section 3 of the entry this goes to
+  the PI** (a new solver agent, blind as before; its report
+  `c2/solver/WP_SOLVER_REPORT_E.md`; result files `stencil.md`, `tables.md` and
+  their `.json` in `c2/solver/gates/G2.4b_pre/`).
+  - Code, committed with this entry: `gates/run_solve3d.py` takes the sky
+    directory, h_ref, the shift and the half-width of the location grid, all
+    defaulting to the frozen values; `gates/shift_cells.py` assembles V_A;
+    `gates/g2_4.py b` evaluates the gate; `gates/g2_4b_pre.py` holds the checks of
+    this entry; the driver `gates/run_caps15_M8.sh` has not been started.
+  - The changed code reproduces `cap10_A`: the boundary bit for bit against the
+    code of the freeze; one tangent (2s) solved again to 2.5e-16 relative, the
+    primal bit for bit; the cells from the stored tangents bit for bit. Tests: 61
+    passed (the manager ran the 11 new ones again: 11 passed).
+  - Assembly of V_A: bin means in azimuth by 16 Gauss-Legendre nodes per bin
+    (16 against 32 nodes: 7e-16). Row cos Z 0–0.1: the ground nodes 0, 0.0327,
+    0.05, 0.0654 and 0.1, each with its own displacement (3.928°, 2.477°, 1.995°,
+    1.678°, 1.212°). Tests without a solve: copies of one solve return its cells
+    (6.9e-16); displacement 0 returns the shift-0 cells (6.2e-16); a field
+    quadratic in the shift is returned at any displacement (below 1e-10).
+  - Tables: 91 of 91 in `c2/solver/sky15/`, built by an exported copy of b3b5ff1,
+    seed 20261123; no existing table touched. At the 45 nodes shared with the
+    tables at h_ref = 0 the tangent line nodes and the vertical ground node are
+    equal bit for bit (draws, states, verdicts). The line at 15 km over P is the
+    ground line of the point at the angle α from P against the arrival direction,
+    to 1.6e-06 cm (252 cases). 84 of the 91 nodes carry weight in one of the six
+    caps.
+  - First check of the design (reported), in units of the no-cutoff boundary of
+    the bin and nucleon. Cap deficit at 15 km against h_ref = 0, shift 0: up to
+    7.9e-02 per order, 0.22 per sector, rms 1.3e-03, 4.4e-02 of the nucleon
+    number of a chain. With the displacements of the test directions: up to 0.23
+    at cos Z 0, then 0.12, 0.10, 0.096, 0.089, 0.083 at cos Z 0.05, 0.1, 0.15,
+    0.25, 0.5.
+  - Stencil check, the measure of section 3 over the 72 test displacements, per
+    stencil: the largest value, then the largest per cos Z of the test (0, 0.05,
+    0.1, 0.15, 0.25, 0.5). Every space was checked unisolvent (rank; condition
+    numbers 8 to 45).
+    - The six of the gate: **8.9e-03**; 8.9e-03, 7.6e-03, 5.6e-03, 4.1e-03,
+      2.6e-03, 1.2e-03.
+    - Six and (0, ±2), 8 boundaries: 4.9e-03; 4.9e-03, 1.7e-03, 1.3e-03, 1.0e-03,
+      6.8e-04, 3.2e-04.
+    - Six, (0, ±2) and (±2, 0), 10 boundaries: 5.1e-03; 5.1e-03, 1.3e-03, 8.7e-04,
+      7.5e-04, 5.5e-04, 2.7e-04.
+    - (0, 0), (±4, 0), (0, ±2), (0, ±4), 7 boundaries: 6.4e-03.
+    - The 3 × 3 set on {−4, 0, 4}², 9 boundaries: 7.5e-03.
+    - Four other sets of six, with (0, ±2) or without the cross term: 9.1e-03 to
+      2.0e-02.
+  - Where the error sits: the nucleon bins of 2 to 6 GeV, on ground chains of all
+    zeniths, at a similar level in the orders 0 to 8. The agent's reading: the edge
+    of the cap, not a cubic term. The error of the six falls by 7.4 where the
+    displacement falls by 17; 75 to 95% of the error of the weights lies on nodes
+    within one cell of the cap edge; ten shifts are no better than eight.
+  - The manager's reading, by hand: in a bin whose cutoff front lies at the edge
+    of the cap, the cap average moves with the shift like the area of a circular
+    segment, with the power 3/2 of the penetration. No polynomial of low degree
+    follows that, and a few more shifts help little. The limit of 0.001 on the
+    single entry was the manager's choice of 2026-11-30. It is not reworded here.
+  - Next to the altitude effect itself (same measure, same test direction, both
+    from `stencil.json`; the largest ratio at cos Z 0, 0.05, 0.1, 0.15, 0.25, 0.5):
+    - The six: largest entry 7.9, 6.5, 6.7, 6.0, 3.5, 1.5%; rms 10.1, 8.6, 8.0,
+      7.7, 7.3, 5.3%; nucleon number of a chain 7.4, 5.8, 4.8, 4.2, 3.2, 1.6%.
+    - Six and (0, ±2): largest entry 3.2, 2.5, 1.8, 1.4, 0.9, 0.4%; rms 4.9, 3.8,
+      3.5, 2.9, 2.1, 1.1%; number 6.1, 4.1, 3.2, 2.3, 1.3, 0.6%.
+  - Flat shift against the displacement on the sphere (reported): the position
+    differs by up to 0.54° at cos Z 0, which is 1.5e-03 per order. The local frame
+    of the displaced point is turned by up to 4.1° at cos Z 0 (2.1°, 1.2°, 0.9°,
+    0.5°, 0.2° at the other test cos Z). The flat shift of section 2 does not
+    apply this rotation: 3.0e-02 per order at cos Z 0, 13% of the altitude effect.
+  - Compute: the tables 9.75 core-h, above the 9.5 given to the agent and the 8.1
+    to 8.8 projected (the north-east tables cost up to 19.9 core-min each); the
+    regression tangent 0.45; the rest 0.39. The cycle so far 10.6 core-h; six
+    boundaries would bring it to about 31.5, eight to about 38.5. C2 about 127.
+  - Not run: any cap solve; `g2_4.py b` on real cells. The check is recorded as
+    failed. No solve starts before the PI has decided.
+  - Blindness: the agent reports that it opened no closed file. This entry holds
+    nothing of the reference and is open.
 
 ## Decisions of the PI
 
