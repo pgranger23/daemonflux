@@ -1363,6 +1363,50 @@ neither the solver, the kernel sets nor the skies.
 - The agents of this work do not open the reference of G2.3, its thresholds or its
   result files, as before.
 
+**Addition of 2026-11-30, after the checks of section 3 and the decision of the PI,
+before any solve.**
+- The stencil check failed (results log, 2026-11-30): 8.94e-03 for the six shifts
+  against 0.001, and no stencil of up to ten shifts meets the limit. The check
+  stays recorded as failed. Its limit is not reworded.
+- The PI was given the numbers and three options (six solves as registered; eight;
+  stop the cycle) and answered: "Go with option 1". The stencil is the six shifts
+  of the gate, (0, 0), (0, ±4), (±4, 0), (4, 4), quadratic in the shift. Section 2
+  stands as written: the pass rule, the base, the flat shift, what is reported.
+- The band. At the boundary the interpolation error of the six is at most about
+  10% of the altitude effect itself (results log: largest entry 7.9%, rms 10.1%,
+  nucleon number 7.4%; each the largest over the test directions). The variation
+  is therefore reported with a band: V_A(λ) = A + λ (V_A − A) with λ = 0.9, 1 and
+  1.1. The verdict of (b) is read at λ = 1. The largest move scales with λ: if it
+  lies between 0.00455 and 0.00556, the verdict of (b) is inside the band, and the
+  result file and the report to the PI say so.
+- The second evaluation of G2.3 (section 4) is read on V at λ = 1, as written.
+  Next to it the same script evaluates V(λ) = B + λ (V_A − A) at λ = 0.9 and 1.1.
+  If the verdict of part (a) differs inside the band, the manager goes back to the
+  PI before calling it.
+- The rotation of the local frame. The flat shift does not turn the frame of the
+  displaced point (results log: up to 4.1° at cos Z 0, 3.0e-02 per order, 13% of
+  the altitude effect at the boundary). The gate's V_A stays the flat one. Next to
+  it, reported and not gated, V_A^rot: the same assembly with the field of every
+  shifted solve read at the azimuth φ + δ(c, φ) in place of φ.
+  - δ is the bearing, at the displaced point, of the great circle that leaves the
+    site at the bearing φ and reaches that point after the angle α(c), minus φ
+    (bearings from north through east; to first order δ = α tan(latitude) sin φ).
+  - δ is taken at the site. Its spread over the points of the cap is left out; what
+    that leaves is estimated at the boundary and reported.
+  - The sign is tested against the direct construction of the flat-shift estimate
+    (`g2_4b_pre.py`). With δ forced to 0 the assembly returns V_A bit for bit.
+  - V^rot = B + (V_A^rot − A) goes to the second evaluation of G2.3 next to V and
+    is reported. If V and V^rot differ in the verdict of a part, both are reported
+    to the PI as such.
+- The solves: the six boundaries by the driver `gates/run_caps15_M8.sh` in its
+  default order, started by the manager on the code state of the commit that holds
+  this addition. Before it the manager built the six boundaries once without a
+  solve, by `run_solve3d.run_boundary` with the driver's options: 45, 48, 48, 50,
+  50 and 54 tables, weights summing to 1, all values finite.
+- Compute: the cycle stands at 10.6 core-h. Six boundaries are projected at 20.9;
+  with the evaluations about 32, the ceiling of section 5. What goes beyond goes
+  to the PI before it is spent.
+
 ## Results log
 
 Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `c1/gates/`).
@@ -3083,3 +3127,32 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
   at 15 km about 2.2°. This does not fix where in its range the variant lands.
   Neutrinos near the horizon are born above 15 km and farther out (a horizontal line
   is at 30 km after 619 km), so the variant may give only part of the effect.
+
+**2026-11-30, after the manager's report on the stencil check of G2.4(b).**
+- What the PI was given.
+  - The check failed: the six shifts give 8.9e-03 against the limit 0.001, eight
+    give 4.9e-03, ten give 5.1e-03; nothing affordable meets the limit.
+  - The cause: energy bins whose cutoff edge sits at the rim of the cap.
+  - The size next to the effect measured: with six shifts at most about 10% of the
+    altitude effect at the boundary, with eight about 5 to 6%.
+  - That the limit was the manager's own choice.
+  - Three options. 1 (recommended): six solves as registered; the failed check
+    stays on record as failed; G2.4(b) and the second G2.3 are reported with a
+    band of ±10% on the altitude effect, G2.3 being evaluated also with the
+    variation scaled by 0.9 and 1.1; if the verdict of part (a) changes inside the
+    band, the manager comes back to the PI; cycle about 32 core-h, C2 about 148.
+    2: eight solves; about 39 and 155. 3: stop the cycle with G2.3 failed and its
+    cause untested; 10.6 core-h spent, C2 about 127.
+  - Also: the tables cost 9.75 core-h against the 9.5 handed to the agent. The
+    flat shift leaves out a rotation of the local frame (up to 4° at the horizon,
+    about 13% of the altitude effect at the boundary); the manager's plan is to
+    keep the registered quantity as the gate's and to report the rotated one next
+    to it. The changed code reproduces the frozen solve bit for bit.
+- The answer: "Go with option 1".
+- Recorded as: the six boundaries of the gate are released, with the readings of
+  the addition of 2026-11-30 to the entry of that day (the band, the rotation
+  reported next to the gate's quantity). The stencil check stays failed.
+- Not decided by this answer: more than six boundaries; a further solve as a
+  direct check of the interpolation at the level of the cells; the doublings of the
+  μ grid and of L; a second cycle; a second reference altitude; anything of C3.
+- This entry holds nothing of the reference and is open.
