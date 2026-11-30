@@ -1270,6 +1270,99 @@ the cap solves 10.9 (3.6 per boundary), their evaluations and G2.3 minutes. Abou
 18.3 in all, under the ceiling of 20. If a boundary costs more than 4.2 core-h the run
 stops there, and the manager decides before the next one starts.
 
+### 2026-11-30. G2.4(b) before its run: tables, base, stencil check, order
+
+The PI released G2.4(b) on 2026-11-30, ahead of the two doublings of G2.5(a), which
+stay not released. This entry fixes what the text of 2026-11-23 left open and what has
+changed since. It is written before any table at 15 km and before any solve of (b).
+
+**1. Grid of the tables at 15 km: 5° in x by 2.5° in y, not 5° by 5°.**
+- The text of 2026-11-23 puts the tables at h_ref = 15 km on a 5° grid over
+  [−15°, 15°]². Since then G2.0 triggered on the 5° grid (cap-averaged proton
+  boundary 1.65% ± 0.12% off by number, carried by the spacing in y), and no solve
+  uses that grid. Its base, a cap solve at h_ref = 0 on the 5° grid, does not exist.
+- Now: nodes at multiples of 5° in x and of 2.5° in y inside [−15°, 15°]² (grid A of
+  2026-11-24, widened: 91 nodes). All 91 are built. 84 of them have a non-zero weight
+  in one of the six shifted caps. Same seed 20261123, line nodes, sectors and rungs
+  as all tables; h_ref = 15 km. A new directory; no existing table is touched.
+- Why not the grid of the solves (1.25° in y): 155 tables for the six caps, about
+  14 core-h, against about 8.5 for the 91. The base on grid A exists (`cap10_A`,
+  h_ref = 0, M = 8), so the comparison is like for like in the grid, and G2.4(a)
+  bounds what the grid adds (A against B: no cell above 0.392%).
+
+**2. The comparison.**
+- Variant V_A: h_ref = 15 km with the displaced location, cap of 10°, M = 8, the
+  tables of section 1, evaluated as in `DESIGN_C2.md`, 3.4: shifted cap averages
+  (shifts 0, ±4° east, ±4° north, (4°, 4°), unless section 3 changes the set),
+  interpolated in the shift; each ground direction uses its own displacement inside
+  the cell average.
+- Base A: `caps_M8/cap10_A/cells_M8.npz` (h_ref = 0, grid A, M = 8; sha256
+  5a7fa191…, the file of G2.4(a)).
+- **Pass: max |V_A − A| / A ≤ 0.005 over the 4800 cells of Φ_cut of G2.3.**
+- Reported: the same with V_A as the denominator; the cells above 0.1%, 0.3%, 0.5%,
+  1%, 2%, 5%; the worst cell per band and per cos Z row; the mean move per (band,
+  row) and its first harmonic in azimuth (cosine and sine parts); V_A against the
+  frozen `cap10_B`.
+- Displacement of a ground direction (cos Z = c, arrival azimuth φ, north through
+  east): the angle at the Earth's centre α(c) = Z − asin(sin Z · R / (R + h)), with
+  Z = acos c, R = 6371 km, h = 15 km (3.93° at c = 0, 2.00° at 0.05, 1.21° at 0.1,
+  0.85° at 0.15, 0.51° at 0.25, 0.23° at 0.5), towards φ: d = α (sin φ, cos φ) in the
+  map coordinates (x east, y north). It is applied as the flat shift of
+  `LocationGrid.cap_weights` (code of the freeze). What this leaves out against the
+  displacement on the sphere, in the frame of each cap point, is estimated and
+  reported.
+- The solves: the frozen settings of `RESULTS_C2.md`; only the sky directory, h_ref
+  and the shift are new. The changed code reproduces `cap10_A`: its boundary (or, if
+  none is stored, one tangent solved again) and, from the stored tangents, its cells
+  bit for bit.
+
+**3. Before the solves (no solve). Reported to the manager, who releases the solves.**
+- The design's first check for (b): the cap deficit at h_ref = 15 km (shift 0, and
+  with the displacement of the test directions below) against that at h_ref = 0,
+  both on grid A, in units of the no-cutoff boundary. Reported, not gated.
+- The stencil check of 2026-11-23, read as follows. Test displacements: α(c) for
+  c = 0, 0.05, 0.1, 0.15, 0.25, 0.5, towards twelve azimuths (15°, 45°, …, 345°).
+  For each, the cap deficit built directly with that shift against the interpolation
+  from the stencil. "The deficit itself" is the deficit as the solver receives it:
+  per chain, energy bin, nucleon and azimuth order 0 to 8, cosine and sine parts
+  (`assemble3d.order_tangents`). Measure: the largest |difference| divided by the
+  no-cutoff boundary of that bin and nucleon. **Limit 0.001.**
+- Reported next to it: the same per sector before the Fourier sum; the rms; the
+  error of the nucleon boundary summed over the bins by number, per chain; and the
+  ratio of the stencil's error to the altitude effect itself (the difference between
+  shift d and shift 0).
+- If the six shifts exceed the limit: no solve. The agent reports, by the same
+  measure, which added or moved shifts bring the error under the limit (all inside
+  ±5°, so on the 91 tables). The stencil is then fixed in a dated addition to this
+  entry before any solve. More than six boundaries, or a limit that no affordable
+  stencil meets, goes to the PI with the numbers.
+
+**4. After (b).** Rule 4 as amended on 2026-11-24 applies. If (b) passes, no setting
+changes. If (b) fails, the reference altitude is not converged at the gate's limit,
+and a state at 15 km goes to a second evaluation of G2.3 by an agent that wrote
+neither the solver, the kernel sets nor the skies.
+- The state: V = B + (V_A − A) cell by cell, with B the frozen `cap10_B`. The solve
+  is linear in the boundary, so V is the solve of the grid-B boundary plus the
+  altitude variation of the boundary measured on grid A. V_A itself is evaluated
+  next to it and reported.
+- The gate does not say which altitude is right. 15 km is the one the design named
+  ("typical production altitude") before any solve. No second altitude is tested.
+- The first result of G2.3 stays as it is. Both are reported.
+
+**5. Order and compute.**
+1. Code and tests; the frozen results reproduced.
+2. The 91 tables.
+3. The checks of section 3; report to the manager.
+4. The boundaries at M = 8, one process at a time, by a script that the manager
+   starts.
+5. V_A; `g2_4.py b`; the result file `G2.4b.md`; report to the manager.
+- Projected: the tables 8.1 to 8.8 core-h; six boundaries 20.9; the checks below
+  0.5. About 30 core-h, against the "about 26" of the report to the PI (which had
+  the 49 tables of the 5° grid). C2 then stands at about 146 core-h. What goes
+  beyond 32 goes to the PI before it is spent.
+- The agents of this work do not open the reference of G2.3, its thresholds or its
+  result files, as before.
+
 ## Results log
 
 Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `c1/gates/`).
@@ -2849,3 +2942,66 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
   with the pair of G2.4(a) replaced. The dated entry of 2026-11-24 fixes the details.
   Not decided by this answer: stage 2, an order above 8, more draws per table, the
   fallback of G2.7, anything of C3, anything about the product table.
+- **2026-11-30, after the manager's report on G2.3 (decision point 2).** The PI was
+  given:
+  - G2.3 on the frozen state: FAIL ((a) 4481 of 4800 cells inside, 4640 needed; (b)
+    88 of 100 pairs, 97 needed; (c) 9 of 10 bands, 8 needed: PASS); (a) 8.7 standard
+    deviations below the count of an exactly right solver, so the false-fail rate of
+    the threshold does not bear; the manager's recomputation; the cap of 5° the same;
+  - where it agrees (the level per band, the East–West harmonic, the rows above
+    cos Z 0.3) and where it fails (229 of the 319 cells outside at cos Z below 0.3;
+    in the horizon row below 0.4 GeV the north half 6 to 9.5% low and the south half
+    5 to 9% high; 11 of the 12 failing pairs of (b) in the north–south component);
+  - the manager's reading, said to be untested: every primary gets the sky of the
+    ground point, and a horizontal neutrino is born about 4° of latitude away; the
+    design named this risk; its test, G2.4(b), came after G2.3 by the staging the
+    manager had recommended, "in hindsight that was the wrong order";
+  - what the reading does not explain (two bands 1.1 and 1.4% low, in one of which
+    it is the Monte Carlo level that looks irregular; horizon cells above 1 GeV), and
+    the outlook that a perfect fix of the north–south effect brings (a) to about 4600
+    to 4645 against 4640;
+  - three options: (1) one diagnosis cycle: G2.4(b) as pre-registered, then G2.3
+    evaluated again on that variant by an independent agent; about 26 core-h, C2 at
+    about 142 against the plan's 100; the predictions written before the run; the
+    solver agent kept blind to the result of G2.3; (2) all of stage 2, 30 to 38
+    core-h; (3) stop phase 3 now. The manager recommended (1) and repeated the
+    recommendation fixed in advance: stop the phase if G2.3(a) still fails after the
+    cycle.
+
+  The PI answered "Go ahead with the option 1 that you recommended". Recorded as: one
+  diagnosis cycle is authorised, that is G2.4(b) and a second evaluation of G2.3 on
+  its variant by an agent that wrote neither the solver, the kernel sets nor the
+  skies; about 26 core-h. Not decided by this answer: the doublings of the μ grid and
+  of L, a second cycle, a second reference altitude, an order above 8, more draws per
+  table, the fallback of G2.7, anything of C3, anything about the product table.
+
+  Not put to the PI, and fixed by the manager in the dated entry of 2026-11-30 before
+  any run: the tables at 15 km on the 5° × 2.5° grid in place of the 5° grid (which
+  triggered G2.0 after the gate was written and has no base solve); the state that
+  goes to the second evaluation; the reading of the stencil check. With them the
+  projection is about 30 core-h in place of 26. The manager knew the result of G2.3
+  when fixing them. This goes into the next report to the PI. If (b) passes, the
+  second evaluation is still made, as authorised, and reported.
+
+  Predictions of the manager, by hand, written before any table at 15 km exists.
+  Closed to the agents of the solver and the skies.
+  1. G2.4(b) FAILS. The largest moves are in the rows cos Z 0 to 0.2 below 1 GeV,
+     north bins up and south bins down. Row 0 to 0.1 below 0.4 GeV: the north half up
+     by 2 to 9%, the south half down by about as much. Above cos Z 0.5 no cell moves
+     by more than 1%. Above 2.5 GeV no cell moves by more than 2%.
+  2. Cosine component of part (b) of G2.3 in the variant, row 0 to 0.1, band 0.1 to
+     0.158 GeV: +0.02 to +0.07 (reference +0.062; frozen state between −0.012 and 0).
+     Over the three lowest rows it falls about as 1 : 0.4 : 0.2.
+  3. Not moved by the variant: the sine component (within 0.005); the level per band
+     of part (e) (within 0.3%, so the bands 0.631 to 1 GeV and 2.51 to 3.98 GeV stay
+     1.0 to 1.5% low); part (c).
+  4. Second evaluation of G2.3: (b) 93 to 98 pairs inside (97 needed); (a) 4540 to
+     4640 cells inside (4640 needed). For (a) a FAIL is more likely than a PASS.
+  5. Against the reading: (b) of G2.4 passes; or the cosine component of the variant
+     in the row 0 to 0.1 at 0.1 to 0.158 GeV stays below +0.015.
+
+  How the sizes were got: cutoff ∝ cos⁴ of the dipole latitude, 3.7% per degree at
+  28°; K ∝ cutoff^−p with p from 0.5 to 1.7; mean displacement of the row 0 to 0.1
+  at 15 km about 2.2°. This does not fix where in its range the variant lands.
+  Neutrinos near the horizon are born above 15 km and farther out (a horizontal line
+  is at 30 km after 619 km), so the variant may give only part of the effect.
