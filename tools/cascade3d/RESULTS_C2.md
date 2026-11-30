@@ -303,3 +303,65 @@ freeze and the run.
   the Results log of `GATES.md`, entry "Stage 1, item 5", with the manager's reading.
 - Stage 2 has not run. G2.4 and G2.5 stay incomplete. Nothing was run after G2.3; the
   result goes to the PI first (decision point 2).
+
+## 4. G2.3, second evaluation, on the state at 15 km
+
+This section holds the second result of G2.3. It is closed to an agent that writes the
+solver or the skies until the PI decides otherwise.
+
+**G2.3: FAIL** (2026-12-01, cap of 10°), on V = B + (V_A − A) of section 2. Run by a
+new agent that wrote nothing of the solver, of the kernel sets or of the skies (rule
+5), with `gates/g2_3.py` unchanged since the freeze, the reference and the thresholds
+of section 3, from the clean tree at 298494c. No setting of the solver was changed.
+The result of section 3 stays; both are reported.
+
+| Part (gated) | Items | Inside | Needed | Result | First rule: needed, result |
+|---|---|---|---|---|---|
+| (a) cutoff factor per cell | 4800 | 4572 | 4640 | **FAIL** | 4654, fail |
+| (b) harmonics per band and row | 100 | 98 | 97 | **PASS** | 97, pass |
+| (c) horizontal over vertical per band | 10 | 8 | 8 | **PASS** | 9, fail |
+
+The states next to it (inside for (a), (b), (c)):
+
+| State | (a) | (b) | (c) | G2.3 |
+|---|---|---|---|---|
+| V, λ = 1 (the one read) | 4572 FAIL | 98 PASS | 8 PASS | FAIL |
+| V, λ = 0.9 | 4570 FAIL | 95 FAIL | 8 PASS | FAIL |
+| V, λ = 1.1 | 4576 FAIL | 99 PASS | 8 PASS | FAIL |
+| V^rot, λ = 1 | 4569 FAIL | 98 PASS | 9 PASS | FAIL |
+| V_A as is | 4582 FAIL | 98 PASS | 8 PASS | FAIL |
+| Frozen state (section 3) | 4481 FAIL | 88 FAIL | 9 PASS | FAIL |
+
+- The verdict of (a) is the same at the three λ of the band and for the rotated
+  assembly. The verdict of (b) differs inside the band (fail at λ = 0.9), so its pass
+  at λ = 1 is not established within the interpolation error of the failed stencil
+  check. (c) passes at its threshold.
+- The count of (a) is 4.6 standard deviations below the 4675 ± 22 of an exactly right
+  solver (section 3: 8.7), so the caveat of the entry of 2026-11-23 does not bear on
+  it. The plan's wording (95% of the cells, 4560) is met.
+- Reported parts, V at λ = 1: (d) 4480 of 4800; (e) the ten bands inside, the trigger
+  did not fire; (f) 4421 of 4800; (g) cap of 5°, the numbers of section 3 (the slot
+  holds the frozen `cap5_B`); (h) not evaluated.
+- Result files, `c2/g23b/<name>/`, never overwritten (`G2.3.md`, the same bytes as
+  `g23.log`; `G2.3.json`):
+  - `V_lam1`: `e33a09aeade24ffc41b80e70a7a4f04004b266bd2b07b657a0e4ec8bf2c75553`,
+    `9507f752041180bafbcb0b1b2dd40191c33615d3e91321632bd993f7efac395a`;
+  - `V_lam0p9`: `191ef62d1c72c2a3bd18d739382dbf9993cf1d6e956808d8f766540c22d4f3ab`,
+    `ae163d8a8eb499d14150df437744cc73b5165f541f3e4467409805415fe4d785`;
+  - `V_lam1p1`: `fbb36cda1f4b7be36c937092dd9eec1b41d1ccda9d09aaf41ae6f30b858cf897`,
+    `aee0bbf81b90673d69927c0c9ed46e170d70f83437a6c77dfc2b7ff19ae73578`;
+  - `Vrot_lam1`: `f9ea2080e1a1d5bbdd43d5e5549b90052678af6a893c0ed70a92604eddc35f6a`,
+    `9f9af175e006151da3325074acb01c5c5be200cd34d556719a28bbc583406966`;
+  - `V_A_as_is`: `0a238bbabe8b34827a710297b94302743afecc1f1da24c6a9991968eba4c5e30`,
+    `3c20740139789b84b2a7c633e71fe8c2288518ef335596a987aa8b31329dd0fb`.
+- Verification by the manager, `c2/manager/g23b/` (files read, nothing solved):
+  `verify_g23b.py` (`dbd41219…`) with one output per state. Each solver file holds its
+  state exactly; the manager's own formulas give the same counts of (a) and (b) for
+  the five with no flag differing; the files of `c2/g23/` are untouched.
+- Description of what moved and of what remains outside: `describe_g23b.py`
+  (`fd2cc01d…`), one output per state. The text is in the Results log of `GATES.md`,
+  entry of 2026-12-01, with the predictions of 2026-11-30 against the outcome and the
+  manager's reading.
+- State of C2 after the diagnosis cycle: G2.3 failed twice on part (a); G2.4(b)
+  failed; the doublings of the μ grid and of L have not run. Nothing was run after the
+  second evaluation; the result goes to the PI (decision point 2).

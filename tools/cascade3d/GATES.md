@@ -3097,6 +3097,172 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
   - Blindness: the solver agent has not been resumed since its report F. The script
     after the solves was started by the manager, who wrote none of it. This entry
     holds nothing of the reference and is open.
+- **2026-12-01. Second evaluation of G2.3, on the state at 15 km: FAIL. (a) 4572 of
+  4800 cells inside, 4640 needed: FAIL; (b) 98 of 100 pairs, 97 needed: PASS; (c) 8
+  of 10 bands, 8 needed: PASS. The first result (4481, 88, 9) stays; both are
+  reported. Nothing else has been run; the result goes to the PI** (an independent
+  agent ran the gate at 00:00:48, after the commit 298494c of 00:00:01; the
+  manager's verification and description in `c2/manager/g23b/`). This entry holds
+  content of the reference and of the result of G2.3: a solver agent does not read
+  it.
+  - Who ran it. A new agent (Sonnet) that wrote nothing of the solver, of the kernel
+    sets or of the skies (rule 5). It ran `gates/g2_3.py` (sha256 `a410685b…`,
+    unchanged since the freeze) with the reference and the two threshold files of
+    the first evaluation, from the clean tree at 298494c, on cores 21 to 23, once
+    per solver file of the entry above, each into its own directory
+    `c2/g23b/<name>/`. It changed no file of the repository and wrote nothing into
+    `c2/g23/`. Exit status 1 for the five. The manager did not run the gate.
+  - Files (sha256 of `G2.3.md`, the same bytes as `g23.log`; of `G2.3.json`):
+    `V_lam1` `e33a09ae…`, `9507f752…`; `V_lam0p9` `191ef62d…`, `ae163d8a…`;
+    `V_lam1p1` `fbb36cda…`, `aee0bbf8…`; `Vrot_lam1` `f9ea2080…`, `9f9af175…`;
+    `V_A_as_is` `0a238bba…`, `3c207401…`. `code_state.txt` `3f3d7ca9…` (the hashes
+    of the script, of `c2_stats.py`, of the reference, of the thresholds and of the
+    five solver files, all as recorded before); the agent's `REPORT.md` `5fe8ad41…`.
+  - Gated parts, cap of 10°, on V = B + (V_A − A) at λ = 1, the state that is read.
+    - (a) cutoff factor per cell: 4572 of 4800 inside max(3%, 2σ); needed 4640:
+      **FAIL**. Under the first rule: 4654 needed, fail. The plan's wording, 95% of
+      the cells: 4560 needed, met (not met in the first evaluation).
+    - (b) the two harmonics per band and row: 98 of 100 inside max(0.01, 2σ); needed
+      97: **PASS**. Under the first rule: 97, pass. The two pairs outside were
+      outside before: row 0 to 0.1 at 0.251 to 0.398 GeV (cosine part +0.033 against
+      +0.051 ± 0.007) and at 2.51 to 3.98 GeV (sine part −0.075 against −0.050 ±
+      0.009). Four more pairs are inside by 0.0002 to 0.0006 of a tolerance of 0.01;
+      two of them are cosine parts that the variant has moved.
+    - (c) horizontal over vertical per band: 8 of 10 inside max(2%, 2σ); needed 8:
+      **PASS**, at the threshold. Under the first rule: 9, fail. Outside: 0.631 to
+      1 GeV (0.8733 against 0.8996 ± 0.0064, as before) and now 2.51 to 3.98 GeV
+      (0.9288 against 0.9479 ± 0.0077: outside by 0.0001; it was 0.9295 and inside).
+  - The five states. Inside for (a), (b), (c); the first evaluation in the last line.
+
+    | State | (a), 4640 needed | (b), 97 needed | (c), 8 needed |
+    |---|---|---|---|
+    | V, λ = 1 (read) | 4572 FAIL | 98 PASS | 8 PASS |
+    | V, λ = 0.9 | 4570 FAIL | 95 FAIL | 8 PASS |
+    | V, λ = 1.1 | 4576 FAIL | 99 PASS | 8 PASS |
+    | V^rot, λ = 1 | 4569 FAIL | 98 PASS | 9 PASS |
+    | V_A as is | 4582 FAIL | 98 PASS | 8 PASS |
+    | Frozen state, 2026-11-24 | 4481 FAIL | 88 FAIL | 9 PASS |
+
+    - The band (addition of 2026-11-30). The verdict of (a) is the same at the three
+      λ: the manager calls (a) failed. The verdict of (b) is not: at λ = 0.9 three
+      more cosine parts go outside (bands below 0.251 GeV, rows cos Z 0 to 0.2),
+      which gives 95. With an interpolation error of up to 10% the pass of (b) at
+      λ = 1 is therefore not established. This goes to the PI as such.
+    - V and V^rot have the same verdict in each part.
+    - G2.3 fails in the five.
+  - The caveat on the threshold of (a) (entry of 2026-11-23) does not bear on this
+    result either. An exactly right solver has 4675 ± 22 cells inside; a count from
+    4622 to 4639 was to go to the PI with the false-fail rate. The count is 4572,
+    4.6 standard deviations below 4675 (first evaluation: 8.7).
+  - Reported parts, V at λ = 1 (first evaluation in brackets).
+    - (d) Φ_cut of the solver over `s`: 4480 of 4800 (4404).
+    - (e) level of K per band: the ten bands inside, the trigger did not fire. The
+      solver is below the Monte Carlo in all ten: by 0.06 to 0.67% (at most 1.6
+      errors) in eight, by 1.41% (6.4 errors) at 0.631 to 1 GeV and by 1.10% (4.5
+      errors) at 2.51 to 3.98 GeV. No level moved by more than 0.12%.
+    - (f) plan wording: 4421 of 4800 (4369).
+    - (g) cap of 5°: (a) 4420 of 4788, (b) 84, (c) 9: the numbers of the first
+      evaluation, as they must be (the slot holds the frozen `cap5_B`).
+    - (h) not evaluated, as before.
+  - Verification by the manager (`verify_g23b.py` `dbd41219…`, one output per
+    state; files read, nothing solved). Each solver file holds its state exactly in
+    the slot of 10° and `cap5_B` in the slot of 5°. The manager's own formulas on
+    the runs of the reference give the same counts of (a) and (b) for the five with
+    no flag differing. K and σ of the reference in the result files are those of the
+    first evaluation. The repository is clean at 298494c; the three files of
+    `c2/g23/` have the hashes of 2026-11-24.
+  - What moved between the two evaluations (V at λ = 1).
+    - Cells outside: 319 before, 228 now; 215 in both; 104 newly inside, 92 of them
+      in the rows cos Z 0 to 0.2 and 92 in the bands below 0.4 GeV; 13 newly
+      outside, none by more than 1.27 of its tolerance.
+    - Outside per row from the horizon, before: 108, 84, 37, 22, 13, 10, 5, 12, 11,
+      17; now: 59, 49, 30, 23, 12, 9, 6, 12, 11, 17.
+    - Outside per band from 0.1 GeV, before: 62, 39, 32, 7, 31, 17, 40, 35, 28, 28;
+      now: 15, 13, 18, 3, 32, 16, 40, 35, 28, 28.
+    - Horizon row, K of the solver over the Monte Carlo, north half and south half,
+      three lowest bands: before −8.3 and +7.9%, −9.5 and +4.7%, −6.2 and +8.7%;
+      now −1.5 and +0.8%, −3.5 and −1.6%, −1.1 and +3.0%.
+    - Cosine part of (b), horizon row, six lowest bands: solver +0.053, +0.045,
+      +0.033, +0.021, +0.011, +0.004; reference +0.062, +0.055, +0.050, +0.020,
+      +0.004, +0.004; before −0.001, −0.002, −0.005, −0.009, −0.011, −0.012. Below
+      0.4 GeV the variant gives 85, 82 and 66% of the reference.
+    - Pairs of (b) outside: 12 before, 2 now, both among the 12.
+  - What remains outside (`describe_g23b.py` `fd2cc01d…`, output `b3c93720…`; a
+    description, not a gate). With Gaussian errors per cell an exactly right solver
+    leaves 127 ± 11 cells outside (the calibration of the threshold: 125 ± 22); 228
+    are outside, the solver below the Monte Carlo in 188 of them. The ± of the
+    table are for independent cells; by the calibration they may be twice as large.
+
+    | Region (cells) | Exactly right | Now | Before |
+    |---|---|---|---|
+    | cos Z 0 to 0.3, 0.1 to 0.631 GeV (576) | 22 ± 5 | 40 | 130 |
+    | cos Z 0 to 0.3, 0.631 to 10 GeV (864) | 35 ± 6 | 98 | 99 |
+    | cos Z 0.3 to 1, 0.1 to 0.631 GeV (1344) | 16 ± 4 | 9 | 10 |
+    | cos Z 0.3 to 1, 0.631 to 10 GeV (2016) | 54 ± 7 | 81 | 80 |
+
+    - Above 0.631 GeV the count is the same: 179 cells outside now, 179 before,
+      about 89 for an exactly right solver. Most of the excess is in the three rows
+      next to the horizon.
+    - Per species, outside (exactly right): ν_e 84 (40.9), anti-ν_e 61 (40.2), ν_μ
+      52 (22.5), anti-ν_μ 31 (23.5).
+    - Mean of K_s / K_MC − 1 over the cells −0.43% (before −0.40%), rms 2.9%
+      (3.35%). Sum of the squared differences in units of σ: 6790 over 4799 cells
+      (8099 before); about 5400 for an exactly right solver with errors from twenty
+      runs. Per band 428 to 838 for 480 cells, about 540 expected: above it in
+      eight of the ten bands (not at 0.398 to 0.631 and 1 to 1.58 GeV).
+    - What-if counts of (a), with factors fitted to the reference, so descriptions
+      only: the level of each band matched, 4602; the level of the two bands 0.631
+      to 1 and 2.51 to 3.98 GeV alone, 4584; the azimuth mean per species, band and
+      row matched (400 factors), 4694. On the frozen state: 4500, 4493, 4585.
+  - The predictions of 2026-11-30 against the outcome.
+    1. G2.4(b): in the entry above. Right, but for "above 2.5 GeV no cell moves by
+       more than 2%" (2.48%).
+    2. Cosine part, row 0 to 0.1, 0.1 to 0.158 GeV: +0.02 to +0.07 said, +0.053
+       found. Fall over the three lowest rows: 1 : 0.4 : 0.2 said, 1 : 0.33 : 0.15
+       found (reference 1 : 0.43 : 0.16). Right.
+    3. Sine part: largest change 0.0024 (0.005 said). Level per band: within 0.12%
+       (0.3% said); the two bands stay 1.41 and 1.10% low (1.0 to 1.5% said). Right.
+       Part (c) "not moved": its values moved by at most 0.4% and its verdict
+       holds, but one band crossed its tolerance and the count fell from 9 to 8.
+       Wrong for the count.
+    4. (b) 93 to 98 said, 98 found; (a) 4540 to 4640 said, 4572 found; a FAIL of (a)
+       said more likely. Right.
+    5. Neither of the two outcomes named against the reading occurred.
+    - Outside the written predictions: the manager told the PI on 2026-11-30 that a
+      perfect fix of the north–south effect would bring (a) to about 4600 to 4645.
+      The count is 4572. The variant is not a perfect fix (66 to 85% of the cosine
+      part below 0.4 GeV), and the outlook was too high or the fix too partial; the
+      result does not say which.
+  - The manager's reading.
+    - Confirmed, for what it claimed: the north–south harmonic missing in the
+      frozen state comes from giving every primary the sky of the ground point.
+      With the sky of the point where the line of sight is at 15 km, the harmonic
+      appears with the right sign and most of its size, and 104 cells come inside.
+    - It does not carry (a). The cells outside above 0.631 GeV are not touched by
+      the variant. They differ from the reference in the azimuth mean of K per
+      species, band and row, not in the shape in azimuth: with that mean matched
+      the count would be 4694.
+    - The cause of what remains is not known. The manager has no tested reading of
+      it, and no test of it is registered. Named, untested: the level of the two
+      bands 0.631 to 1 and 2.51 to 3.98 GeV (6.4 and 4.5 errors low; matching them
+      alone brings 12 cells); the part of the altitude effect that one altitude does
+      not give; the horizon row above 1 GeV, where the frozen state already failed.
+    - 15 km is not a converged setting. G2.4(b) failed 25 times over its limit, and
+      the gate does not say which altitude is right. V is a state built for this
+      diagnosis from six shifted solves, with a failed stencil check. It is not a
+      solver that could be frozen as it is.
+  - What follows. Decision point 2: "stop the phase if, after one diagnosis cycle,
+    G2.3(a) fails". The cycle is done and (a) fails, at the three λ of the band and
+    with the rotated assembly. The manager's recommendation, fixed in advance, is
+    to stop phase 3. The decision is the PI's. No setting of the solver has been
+    changed. Not run and not decided: the doublings of the μ grid and of L, a
+    second cycle, a second altitude, an order above 8, more draws per table, the
+    fallback of G2.7, anything of C3.
+  - Compute: the five evaluations took seconds and no solve. The cycle stands at
+    30.9 core-h against the ceiling of 32; C2 at about 147 against the plan's 100.
+  - Blindness: the solver agent has not been resumed since its report F and has
+    seen nothing of this. The agent of the evaluation wrote no code. This entry is
+    closed to an agent that writes the solver or the skies.
 
 ## Decisions of the PI
 
