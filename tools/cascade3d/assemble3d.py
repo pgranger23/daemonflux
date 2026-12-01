@@ -103,8 +103,12 @@ def order_tangents(Dc, M, ks):
     return out
 
 
-def run_tangents(ts, tangents, batch, log=print):
+def run_tangents(ts, tangents, batch, log=print, top_c=None):
     """Solve the tangents in batches with one ``TangentSolver`` (one process).
+
+    ``top_c`` (nS, nE, Nl), optional: the primal per-chain top
+    (``TangentSolver.solve``; default ``phi_top`` on every chain, the frozen C1
+    state).
 
     Returns ``{"mu0", "I" (nE, nSk, n_mu0), "F_ground", "res", "up_res",
     "tangents": [(m, part)], "dI" (n, nE, nSk, n_mu0), "dF_ground" (n, nE, nT, ng),
@@ -118,7 +122,11 @@ def run_tangents(ts, tangents, batch, log=print):
            "d_up_res": [], "timing": []}
     for i in range(0, len(tangents), batch):
         part = tangents[i:i + batch]
-        out = ts.solve(np.stack([t[2] for t in part]), [t[0] for t in part])
+        if top_c is None:
+            out = ts.solve(np.stack([t[2] for t in part]), [t[0] for t in part])
+        else:
+            out = ts.solve(np.stack([t[2] for t in part]), [t[0] for t in part],
+                           top_c=top_c)
         I, dI = S3.sink_tangent(ts.sv, out["emis"], out["d_emis"])
         res["I"] = np.asarray(I)[:, :, nodes]
         res["F_ground"] = np.asarray(out["F_ground"])

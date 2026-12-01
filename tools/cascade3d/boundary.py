@@ -434,6 +434,125 @@ class GroupWeights:
         self.has_flux = ok
 
 
+class EnergyLevels:
+    """Level ``n`` of the energy treatment of the boundary term (stage A, G2.9).
+
+    Level 0 is :class:`GroupWeights` (one cut share per bin, the kernels of that
+    bin).  Level n >= 1: every bin of the kernel set is cut into ``2**n`` equal
+    sub-bins in ln T, each with its own cut shares (the same quadrature as
+    :class:`GroupWeights`, split at the rung edges of every group), and the
+    content of each sub-bin is deposited on the two neighbouring bins of the
+    kernel set with the weights of linear interpolation in ln T between their
+    nodes (``e_grid``) taken at the sub-bin's ln-midpoint: the kernels
+    interpolated linearly in ln T.  Outside the outermost nodes the weight goes to
+    the end bin.
+
+    The redistribution acts on the true nucleon content: the content of bin k is
+    ``flux_k dE_k`` (``GroupWeights.flux``, the model) and the boundary of the
+    receiving bin k' is that content times ``phi_k' = b0_k' / flux_k'`` (1 where
+    the model has no flux): this keeps the turn-on rule of the kernel set (``b0`` at
+    k* is the interacting part, ``f_prim`` of the flux) and gives level 0 exactly.
+
+    Attributes
+    ----------
+    W : array (2, nE, n_rungs)
+        Boundary per unit allowed share: ``D_x(k') = sum_r W[x, k', r] (1 - a_r)``.
+    b0 : array (2, nE)
+        The no-cutoff boundary of this level (``sum_r W + above``).
+    above : array (2, nE)
+        Part above the ladder (transmission 1).
+    """
+
+    def __init__(self, e_bins, e_grid, b0, level, model="GSFG:GH", e_range=None,
+                 edges=None, convention=None, n_gl=8, n_panel=2):
+        self.level = int(level)
+        e_bins = np.asarray(e_bins, float)
+        e_grid = np.asarray(e_grid, float)
+        b0 = np.asarray(b0, float)
+        self.edges = ladder_edges() if edges is None else np.asarray(edges, float)
+        if e_range is None:
+            import sky
+            e_range = (float(sky.STRATA[0]), float(sky.STRATA[7]))
+        self.e_range = tuple(e_range)
+        gw = GroupWeights(e_bins, model, e_range, self.edges, convention, n_gl,
+                          n_panel)
+        self.gw = gw
+        nE, nr = e_bins.size - 1, self.edges.size - 1
+        dE = np.diff(e_bins)
+        phi = np.where(gw.has_flux, b0 / np.where(gw.has_flux, gw.flux, 1.0), 1.0)
+        self.phi = phi
+        if self.level == 0:
+            self.W = b0[:, :, None] * gw.C
+            self.above = b0 * gw.above
+            self.b0 = b0.copy()
+            return
+        mdl = mcprim.primary_model(model)
+        conv = mcprim.resolve_convention(convention or mcprim.ENERGY_CONVENTION,
+                                         name=model)
+        ns = 2 ** self.level
+        xg, wg = np.polynomial.legendre.leggauss(n_gl)
+        groups = [(gid, a / z) for _n, a, z, gid in mcprim.SPECIES]
+        ug = np.log(e_grid)
+        W = np.zeros((2, nE, nr))
+        A = np.zeros((2, nE))
+        for k in range(nE):
+            if not np.any(gw.has_flux[:, k]):
+                continue
+            le = np.linspace(np.log(e_bins[k]), np.log(e_bins[k + 1]), ns + 1)
+            for s in range(ns):
+                lo = max(np.exp(le[s]), self.e_range[0])
+                hi = min(np.exp(le[s + 1]), self.e_range[1])
+                if hi <= lo * (1 + 1e-12):
+                    continue
+                cont = np.zeros((2, nr))
+                cab = np.zeros(2)
+                for gid, aoz in groups:
+                    tcut = t_of_rigidity(self.edges, aoz)
+                    cuts = np.unique(np.concatenate([[lo, hi],
+                                                     tcut[(tcut > lo) & (tcut < hi)]]))
+                    for a, b in zip(cuts[:-1], cuts[1:]):
+                        ed = np.linspace(np.log(a), np.log(b), n_panel + 1)
+                        h = np.diff(ed)
+                        u = ed[:-1, None] + 0.5 * h[:, None] * (xg[None] + 1.0)
+                        t = np.exp(u).ravel()
+                        w = (0.5 * h[:, None] * wg[None] * np.exp(u)).ravel()
+                        jp, jn = mcprim.group_split(mdl, gid, t, conv)
+                        ip, inn = float(np.sum(w * jp)), float(np.sum(w * jn))
+                        rmid = cutoff.rigidity_gv(np.sqrt(a * b), aoz, 1.0, M_NUC)
+                        r = int(np.searchsorted(self.edges, rmid) - 1)
+                        if r >= nr:
+                            cab += (ip, inn)
+                        else:
+                            cont[:, max(r, 0)] += (ip, inn)
+                um = 0.5 * (le[s] + le[s + 1])
+                j = int(np.clip(np.searchsorted(ug, um) - 1, 0, nE - 2))
+                t1 = float(np.clip((um - ug[j]) / (ug[j + 1] - ug[j]), 0.0, 1.0))
+                for kk, lam in ((j, 1.0 - t1), (j + 1, t1)):
+                    if lam == 0.0:
+                        continue
+                    W[:, kk] += lam * cont
+                    A[:, kk] += lam * cab
+        # content (model units, int J dT) -> boundary of the receiving bin
+        f = phi / dE[None]
+        self.W = W * f[:, :, None]
+        self.above = A * f
+        self.b0 = self.W.sum(-1) + self.above
+
+    def deficit(self, allowed):
+        """D (..., nE, 2) of an allowed share (..., n_rungs) (``deficit_lines``'s
+        layout for a table: allowed (nn, ns, nr) -> (nn, ns, nE, 2))."""
+        forb = 1.0 - np.asarray(allowed, float)
+        D = np.einsum("...r,xkr->...kx", forb, self.W)
+        return np.clip(D, 0.0, self.b0.T)
+
+    def deficit_lines(self, table):
+        """:func:`deficit_lines` at this level (lines that never reach the
+        injection sphere carry this level's whole boundary)."""
+        D = self.deficit(table.allowed)
+        D[np.asarray(table.never, bool)] = self.b0.T[None]
+        return D
+
+
 # ---------------------------------------------------------------------------
 # sky table of one location
 # ---------------------------------------------------------------------------
@@ -878,6 +997,246 @@ def sky_transmission(r_cm, u, R, tables, grid, cover_deg=10.0):
             continue
         cover[i] = False
     return T, cover, hit
+
+
+# ---------------------------------------------------------------------------
+# stage A, G2.10: the column identity (DESIGN_NOTE_ALTITUDE.md, section 5, step 1)
+# ---------------------------------------------------------------------------
+def geodesic(rh, bearing_deg, ang_deg):
+    """Points at the angle ``ang_deg`` from the unit positions ``rh`` along the
+    great circles of initial bearing ``bearing_deg`` (north through east, local
+    frame of ``rh``), and the forward bearing there [deg].
+
+    ``rh`` (3,) or (..., 3); the angles broadcast.  Returns ``(p (..., 3), fwd
+    (...))``."""
+    rh = np.asarray(rh, float)
+    b = np.radians(np.asarray(bearing_deg, float))
+    g = np.radians(np.asarray(ang_deg, float))
+    shp = np.broadcast_shapes(rh.shape[:-1], b.shape, g.shape)
+    rh = np.broadcast_to(rh, shp + (3,)).reshape(-1, 3)
+    b = np.broadcast_to(b, shp).ravel()
+    g = np.broadcast_to(g, shp).ravel()
+    up, north, east = local_frame(rh)
+    t = np.cos(b)[:, None] * north + np.sin(b)[:, None] * east
+    p = np.cos(g)[:, None] * up + np.sin(g)[:, None] * t
+    tp = -np.sin(g)[:, None] * up + np.cos(g)[:, None] * t
+    _u, n2, e2 = local_frame(p)
+    fwd = np.degrees(np.arctan2(np.einsum("ij,ij->i", tp, e2),
+                                np.einsum("ij,ij->i", tp, n2)))
+    return p.reshape(shp + (3,)), fwd.reshape(shp)
+
+
+def column_angle_deg(nodes, h_km, tangent="table", r_e=R_EARTH_CM):
+    """Angle at the Earth's centre between the point at altitude ``h_km`` and the
+    table location that holds each line node's line (deg; NaN: no such line).
+
+    Ground node of ground cos Z ``c``: the line through the point with the local
+    zenith of that ground line at ``h`` (``chain_entry_states``) reaches the ground
+    at ``alpha = Z - asin(sin Z R / (R + h))`` ahead of the point (against the
+    arrival azimuth).  Tangent node ``h_t``: ``tangent="table"``, the table's own
+    line (horizontal at h_t above the point, angle 0); ``"in"`` / ``"out"``, the
+    line through the point whose tangent point lies ahead / behind, at
+    ``beta = acos((R + h_t) / (R + h))``; NaN for ``h_t >= h``."""
+    kind = np.asarray(nodes["kind"])
+    cz = np.asarray(nodes["cosz"], float)
+    ht = np.asarray(nodes["ht_km"], float)
+    h = float(h_km) * 1e5
+    z = np.arccos(np.clip(cz, -1.0, 1.0))
+    a = np.degrees(z - np.arcsin(np.sin(z) * r_e / (r_e + h)))
+    out = np.where(kind == 0, a, 0.0)
+    if tangent == "table":
+        return out
+    if tangent not in ("in", "out"):
+        raise ValueError("tangent: 'table', 'in' or 'out'")
+    rt = r_e + ht * 1e5
+    with np.errstate(invalid="ignore"):
+        bt = np.degrees(np.arccos(np.clip(rt / (r_e + h), -1.0, 1.0)))
+    bt = np.where(ht < float(h_km), bt, np.nan)
+    return np.where(kind == 0, a, bt)
+
+
+def column_geometry(xy, h_km, nodes, az_deg, tangent="table", site=SITE):
+    """Where the column at altitude ``h_km`` above the point ``xy`` reads its
+    lines in the ground tables (the column identity).
+
+    Parameters
+    ----------
+    xy : (x, y)
+        The point [deg] (azimuthal-equidistant about ``site``).
+    nodes : dict
+        :func:`line_nodes`.
+    az_deg : array (n_nodes, ...)
+        Arrival azimuths at the point, in its local frame.
+    tangent : str
+        See :func:`column_angle_deg`.
+
+    Returns
+    -------
+    gx, gy, gaz, absent : arrays of the shape of ``az_deg``
+        Map coordinates [deg] of the ground location of each line, the arrival
+        azimuth there [deg, 0..360) in its local frame, and ``absent`` (no line
+        through the point: tangent ``h_t >= h`` with ``tangent`` "in" / "out";
+        coordinates NaN).
+
+    The ground table's line ahead of the point (ground nodes; tangent "in") is
+    reached along the bearing az + 180; the particle moves along the forward
+    bearing there, so its arrival azimuth is that bearing + 180.  A tangent point
+    behind (tangent "out") is reached along the bearing az; the particle comes
+    from there towards the point, and its arrival azimuth at the tangent point is
+    the forward bearing.  Angle 0: the point itself and the same azimuth.
+    """
+    az = np.asarray(az_deg, float)
+    nn = np.asarray(nodes["kind"]).size
+    if az.shape[0] != nn:
+        raise ValueError("az_deg must have one row per line node")
+    ang = column_angle_deg(nodes, h_km, tangent)
+    ang = ang.reshape((nn,) + (1,) * (az.ndim - 1))
+    ang = np.broadcast_to(ang, az.shape)
+    absent = ~np.isfinite(ang)
+    out_branch = np.zeros(nn, bool)
+    if tangent == "out":
+        out_branch = np.asarray(nodes["kind"]) == 1
+    ob = np.broadcast_to(out_branch.reshape((nn,) + (1,) * (az.ndim - 1)), az.shape)
+    bearing = np.where(ob, az, az + 180.0)
+    rh = pos_from_xy(xy[0], xy[1], site)[0]
+    p, fwd = geodesic(rh, bearing, np.where(absent, 0.0, ang))
+    gaz = np.where(ob, fwd, fwd + 180.0) % 360.0
+    zero = ang == 0.0
+    gaz = np.where(zero, az % 360.0, gaz)
+    gx, gy = xy_of(p.reshape(-1, 3), site)
+    gx, gy = gx.reshape(az.shape), gy.reshape(az.shape)
+    gx = np.where(zero, float(xy[0]), gx)
+    gy = np.where(zero, float(xy[1]), gy)
+    gx = np.where(absent, np.nan, gx)
+    gy = np.where(absent, np.nan, gy)
+    return gx, gy, gaz, absent
+
+
+class _ColumnTable:
+    """A table-like object (``allowed`` may be fractional) for
+    :func:`deficit_lines`."""
+
+    def __init__(self, allowed, never):
+        self.allowed = allowed
+        self.never = never
+
+
+def column_deficit(xy, h_km, tables, grid, gw, b0, mode="draws", n_q=8,
+                   tangent="table", seed_table=None, return_info=False):
+    """D (n_nodes, n_sectors, nE, 2) of the column at altitude ``h_km`` above the
+    point ``xy``, from the ground tables alone (G2.10; the shape and the line
+    nodes of :func:`deficit_lines` of a table attached at ``h_ref_km = h_km``).
+
+    Parameters
+    ----------
+    xy : (x, y)
+        The point [deg].
+    tables : dict
+        Grid node index -> :class:`SkyTable` at h_ref = 0, on ``grid``; every
+        table the bilinear weights need must be present.
+    grid : LocationGrid
+    gw, b0 : as :func:`deficit_lines`.
+    mode : str
+        ``"draws"``: every (line node, sector, rung) entry keeps the drawn arrival
+        azimuth of the tables (the draws depend on the seed only, so they are those
+        a table traced at ``h_km`` above ``xy`` holds); its line is read in the
+        ground tables at its ground location (:func:`column_geometry`), in the
+        sector of its arrival azimuth there, same rung, bilinear in location (a
+        fractional verdict); then :func:`deficit_lines`.  ``"sector"``: the sector
+        average at the point by ``n_q`` midpoints per sector of the ground deficits
+        (:func:`deficit_lines` of each table, bilinear in location, sector of the
+        arrival azimuth at the ground location).
+    tangent : str
+        :func:`column_angle_deg`; absent lines are NaN.
+    seed_table : SkyTable, optional
+        Draws for ``"draws"`` (default: any of ``tables``; the draws of all the
+        tables used are checked equal).
+
+    At ``h_km = 0`` on a grid node with ``tangent="table"`` the result is
+    :func:`deficit_lines` of that node's table (bit for bit).
+    """
+    if not tables:
+        raise ValueError("no tables")
+    for p, t in tables.items():
+        if float(np.asarray(t.h_ref_km)) != 0.0:
+            raise ValueError(f"table {p}: h_ref {float(t.h_ref_km)} != 0")
+    any_t = next(iter(tables.values()))
+    nodes = any_t.nodes
+    ns = int(any_t.n_sectors)
+    if float(h_km) == 0.0 and tangent == "table":
+        x, y = float(xy[0]), float(xy[1])
+        on = np.flatnonzero((np.abs(grid.x - x) < 1e-9) & (np.abs(grid.y - y) < 1e-9))
+        if on.size == 1 and int(on[0]) in tables:
+            D = deficit_lines(tables[int(on[0])], gw, b0)
+            return (D, {"short_cut": True}) if return_info else D
+    b0 = np.asarray(b0, float)
+    if mode == "draws":
+        src = any_t if seed_table is None else seed_table
+        az = np.asarray(src.az, float)                         # (nn, ns, nr)
+        gx, gy, gaz, absent = column_geometry(xy, h_km, nodes, az, tangent,
+                                              grid.site)
+        idx, w, inside = grid.weights_xy(np.nan_to_num(gx).ravel(),
+                                         np.nan_to_num(gy).ravel())
+        inside = inside | absent.ravel()
+        if not np.all(inside):
+            raise ValueError("a line leaves the location grid")
+        need = np.unique(idx[w > 0])
+        miss = [int(p) for p in need if int(p) not in tables]
+        if miss:
+            raise ValueError(f"tables missing for nodes {miss}")
+        for p in need:
+            if not np.array_equal(np.asarray(tables[int(p)].az), az):
+                raise ValueError(f"table {int(p)}: other draws")
+        nn, _ns, nr = az.shape
+        sec = (np.floor(gaz / (360.0 / ns)).astype(int) % ns).ravel()
+        ii = np.broadcast_to(np.arange(nn)[:, None, None], az.shape).ravel()
+        rr = np.broadcast_to(np.arange(nr)[None, None, :], az.shape).ravel()
+        A = np.zeros(az.size)
+        for c in range(4):
+            pc = idx[:, c]
+            wc = w[:, c]
+            for p in np.unique(pc[wc > 0]):
+                s = (pc == p) & (wc > 0)
+                al = np.asarray(tables[int(p)].allowed, float)
+                A[s] += wc[s] * al[ii[s], sec[s], rr[s]]
+        A = A.reshape(az.shape)
+        nev = np.asarray(any_t.never, bool)
+        D = deficit_lines(_ColumnTable(A, nev), gw, b0)
+        D[absent[:, :, 0]] = np.nan
+        info = {"mode": mode, "tables": [int(p) for p in need],
+                "max_angle_deg": float(np.nanmax(column_angle_deg(nodes, h_km,
+                                                                  tangent)))}
+        return (D, info) if return_info else D
+    if mode != "sector":
+        raise ValueError("mode: 'draws' or 'sector'")
+    nn = np.asarray(nodes["kind"]).size
+    phi = (np.arange(ns)[:, None] + (np.arange(n_q)[None, :] + 0.5) / n_q) * (
+        360.0 / ns)
+    az = np.broadcast_to(phi[None], (nn, ns, n_q))
+    gx, gy, gaz, absent = column_geometry(xy, h_km, nodes, az, tangent, grid.site)
+    idx, w, inside = grid.weights_xy(np.nan_to_num(gx).ravel(),
+                                     np.nan_to_num(gy).ravel())
+    if not np.all(inside | absent.ravel()):
+        raise ValueError("a line leaves the location grid")
+    need = np.unique(idx[w > 0])
+    miss = [int(p) for p in need if int(p) not in tables]
+    if miss:
+        raise ValueError(f"tables missing for nodes {miss}")
+    Dl = {int(p): deficit_lines(tables[int(p)], gw, b0) for p in need}
+    nE = b0.shape[1]
+    sec = (np.floor(gaz / (360.0 / ns)).astype(int) % ns).ravel()
+    ii = np.broadcast_to(np.arange(nn)[:, None, None], az.shape).ravel()
+    acc = np.zeros((az.size, nE, 2))
+    for c in range(4):
+        pc = idx[:, c]
+        wc = w[:, c]
+        for p in np.unique(pc[wc > 0]):
+            s = np.flatnonzero((pc == p) & (wc > 0))
+            acc[s] += wc[s, None, None] * Dl[int(p)][ii[s], sec[s]]
+    D = acc.reshape(nn, ns, n_q, nE, 2).mean(axis=2)
+    D[absent[:, :, 0]] = np.nan
+    info = {"mode": mode, "n_q": n_q, "tables": [int(p) for p in need]}
+    return (D, info) if return_info else D
 
 
 def parse_spacing(text):

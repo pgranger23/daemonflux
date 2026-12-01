@@ -95,8 +95,13 @@ def run_boundary(a, ry, ks):
     gw = B.GroupWeights(ks.e_bins, model="GSFG:GH")
     nodes = B.line_nodes()
     cw = B.chain_weights(ry, nodes)
-    Dc, used = A3.grid_deficit(a.sky_dir, grid, weights, gw, ks, cw,
-                               h_ref_km=a.h_ref)
+    e_sub = int(getattr(a, "e_sub", 1))
+    if e_sub == 1:
+        Dc, used = A3.grid_deficit(a.sky_dir, grid, weights, gw, ks, cw,
+                                   h_ref_km=a.h_ref)
+    else:
+        Dc, used = energy_level_deficit(a, grid, weights, ks, cw)
+        where["e_sub"] = e_sub
     for _p, _w, tp in used:
         t = B.SkyTable.load(tp)
         if not all(np.array_equal(t.nodes[k], nodes[k]) for k in nodes):
@@ -104,6 +109,40 @@ def run_boundary(a, ry, ks):
         if float(t.h_ref_km) != a.h_ref:
             raise SystemExit(f"{tp}: h_ref {float(t.h_ref_km)} != {a.h_ref}")
     return Dc, used, where
+
+
+def energy_level(a, ks):
+    """``boundary.EnergyLevels`` of ``--e-sub`` sub-bins per bin (G2.9, stage A)."""
+    import assemble3d as A3
+    import boundary as B
+
+    n = int(a.e_sub)
+    lev = int(round(np.log2(n)))
+    if n < 1 or 2 ** lev != n:
+        raise SystemExit("--e-sub: a power of 2")
+    _idx, b0 = A3.b0_rows(ks)
+    return B.EnergyLevels(ks.e_bins, ks.e_grid, np.asarray(b0, float), lev,
+                          model="GSFG:GH")
+
+
+def energy_level_deficit(a, grid, weights, ks, cw):
+    """The cap deficit of ``run_boundary`` at the energy level of ``--e-sub``:
+    sum_P W_P D_P with ``EnergyLevels.deficit_lines`` of each table, on the chains
+    (``deficit_chains`` against the level's own no-cutoff boundary)."""
+    import boundary as B
+
+    EL = energy_level(a, ks)
+    D, used = None, []
+    for p, w in enumerate(weights):
+        if w == 0.0:
+            continue
+        path = B.table_path(a.sky_dir, (grid.x[p], grid.y[p]), a.h_ref)
+        t = B.SkyTable.load(path)
+        grid.check_table(t, p)
+        Dp = w * B.deficit_chains(EL.deficit_lines(t), cw, EL.b0)
+        D = Dp if D is None else D + Dp
+        used.append((p, float(w), path))
+    return D, used
 
 
 def cmd_run(a):
@@ -126,8 +165,18 @@ def cmd_run(a):
     if want is not None and len(tl) != len(want):
         raise SystemExit("an asked order has no tangent")
     ts = S3.TangentSolver(ry, ks, guard=S3.GUARD_PROTOTYPE)
+    top_c = None
+    if a.e_sub != 1:
+        # Phi_0 treated alike (G2.9): the primal of the level's own no-cutoff
+        # boundary of p and n on every chain
+        (ip, iN), _b0 = A3.b0_rows(ks)
+        EL = energy_level(a, ks)
+        top = np.array(ks.phi_top, float)
+        top[ip], top[iN] = EL.b0[0], EL.b0[1]
+        top_c = np.broadcast_to(top[:, :, None], top.shape + (ry.Nl,)).copy()
     w1, c1 = time.time(), cpu()
-    r = A3.run_tangents(ts, tl, a.batch, log=lambda s: print(s, flush=True))
+    r = A3.run_tangents(ts, tl, a.batch, log=lambda s: print(s, flush=True),
+                        top_c=top_c)
     w2, c2 = time.time(), cpu()
     cost = {"setup_cpu_s": c1 - c0, "solve_cpu_s": c2 - c1, "total_cpu_s": c2 - c0,
             "total_wall_s": w2 - w0,
@@ -221,6 +270,10 @@ def main(argv=None):
     ap.add_argument("--half-width", type=float, default=10.0,
                     help="half-width of the location grid [deg] (15 for the "
                     "tables at h_ref = 15 km)")
+    ap.add_argument("--e-sub", type=int, default=1,
+                    help="G2.9 (stage A): sub-bins per energy bin of the boundary "
+                    "term (boundary.EnergyLevels; Phi_0 alike: the primal takes the "
+                    "level's no-cutoff boundary); 1: the frozen scheme")
     ap.add_argument("--M", type=int, default=12)
     ap.add_argument("--orders", default="all")
     ap.add_argument("--batch", type=int, default=2)

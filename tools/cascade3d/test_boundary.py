@@ -363,3 +363,231 @@ def test_grid_b_names_and_xy_check(tmp_path):
     with pytest.raises(ValueError):
         gb.check_table(t, gb.node_index(0.0, 2.5))
     assert B.parse_spacing("5") == 5.0 and B.parse_spacing("5,1.25") == (5.0, 1.25)
+
+
+# ------------------------------------------- stage A, G2.10: column identity
+def _lat_lon_final_bearing(lat1, lon1, brg, ang):
+    """Destination and final bearing on the sphere from latitude/longitude formulas
+    (independent of the vector code of ``boundary.geodesic``), degrees."""
+    p1, l1, t, d = (np.radians(v) for v in (lat1, lon1, brg, ang))
+    p2 = np.arcsin(np.sin(p1) * np.cos(d) + np.cos(p1) * np.sin(d) * np.cos(t))
+    l2 = l1 + np.arctan2(np.sin(t) * np.sin(d) * np.cos(p1),
+                         np.cos(d) - np.sin(p1) * np.sin(p2))
+    dl = l1 - l2
+    back = np.arctan2(np.sin(dl) * np.cos(p1),
+                      np.cos(p2) * np.sin(p1) - np.sin(p2) * np.cos(p1) * np.cos(dl))
+    return np.degrees(p2), np.degrees(l2), (np.degrees(back) + 180.0) % 360.0
+
+
+def _geocentric_latlon(xy):
+    r = B.pos_from_xy(xy[0], xy[1])[0]
+    return np.degrees(np.arcsin(r[2])), np.degrees(np.arctan2(r[1], r[0]))
+
+
+def test_column_geometry_is_the_line():
+    """The line through the point at h in each line node's direction is, at state
+    level, the line the ground table holds at the returned location and azimuth:
+    ground nodes, and tangent nodes in the modes "in" and "out" (lines through the
+    point with their tangent point ahead / behind)."""
+    R = B.R_EARTH_CM
+    nodes = B.line_nodes()
+    kind, cz, ht = nodes["kind"], nodes["cosz"], nodes["ht_km"]
+    az = np.array([15.0, 100.0, 250.0, 333.0])
+    for xy in ((0.0, 0.0), (5.0, -2.5), (-4.0, 3.0)):
+        rh = B.pos_from_xy(*xy)[0]
+        up, north, east = (v[0] for v in B.local_frame(rh[None]))
+        for h in (15.0, 30.0):
+            for mode in ("table", "in", "out"):
+                gx, gy, gaz, absent = B.column_geometry(xy, h, nodes,
+                                                        np.tile(az, (kind.size, 1)),
+                                                        tangent=mode)
+                for i in range(kind.size):
+                    if kind[i] == 1 and mode == "table":
+                        assert np.allclose(gx[i], xy[0]) and np.allclose(gaz[i], az)
+                        continue
+                    if kind[i] == 1 and ht[i] >= h:
+                        assert absent[i].all()
+                        continue
+                    assert not absent[i].any()
+                    if kind[i] == 0:
+                        s = np.sqrt(1 - cz[i] ** 2) * R / (R + h * 1e5)
+                        c = np.sqrt(max(1 - s * s, 0.0))
+                    else:
+                        s = (R + ht[i] * 1e5) / (R + h * 1e5)
+                        c = np.sqrt(max(1 - s * s, 0.0)) * (1 if mode == "in" else -1)
+                    u = B.arrival_velocity(up, north, east, np.full(az.size, c), az)
+                    x0 = np.broadcast_to((R + h * 1e5) * rh, (az.size, 3))
+                    r_true, nev = B.entry_state(x0, u)
+                    one = {k: v[i:i + 1] for k, v in nodes.items()}
+                    for q in range(az.size):
+                        g = B.pos_from_xy(gx[i, q], gy[i, q])[0]
+                        r_tab, u_tab, _n = B.chain_entry_states(
+                            g, one, np.array([[gaz[i, q]]]))
+                        assert np.max(np.abs(r_tab[0, 0] - r_true[q])) < 1e-3   # cm
+                        assert np.max(np.abs(u_tab[0, 0] - u[q])) < 1e-12
+
+
+def test_column_m1_phase_north():
+    """A synthetic sky of order 1 pointing north (the same in every location's own
+    frame) read by the column at a displaced point: cos(phi') with phi' the arrival
+    azimuth at the ground location, equal to the analytic phase from the
+    latitude/longitude formulas; at the site the phase is that of
+    ``shift_cells.frame_rotation_deg`` (bearing az + 180, the ground point lies
+    against the arrival direction)."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                    "gates"))
+    import shift_cells as SC
+
+    nodes = {"kind": np.zeros(3, int), "cosz": np.array([0.0, 0.1, 0.5]),
+             "ht_km": np.zeros(3)}
+    phi = np.linspace(0.0, 360.0, 73)[:-1]
+    for xy in ((3.0, 4.0), (0.0, 0.0), (-6.0, -2.0)):
+        lat, lon = _geocentric_latlon(xy)
+        gx, gy, gaz, _a = B.column_geometry(xy, 15.0, nodes, np.tile(phi, (3, 1)))
+        al = B.column_angle_deg(nodes, 15.0)
+        for i in range(3):
+            lat2, lon2, fb = _lat_lon_final_bearing(lat, lon, phi + 180.0, al[i])
+            arr = (fb + 180.0) % 360.0
+            dphi = np.angle(np.exp(1j * np.radians(gaz[i] - arr)))
+            assert np.max(np.abs(dphi)) < 1e-9
+            pos = B.pos_from_xy(gx[i], gy[i])
+            lat_g = np.degrees(np.arcsin(pos[:, 2]))
+            assert np.max(np.abs(lat_g - lat2)) < 1e-9
+            # order 1 pointing north: the column's field is cos(phi + delta(phi))
+            delta = np.angle(np.exp(1j * np.radians(arr - phi)))
+            assert np.max(np.abs(np.cos(np.radians(gaz[i]))
+                                 - np.cos(np.radians(phi) + delta))) < 1e-9
+            if xy == (0.0, 0.0):
+                ref = SC.frame_rotation_deg(al[i], phi + 180.0)
+                assert np.max(np.abs(np.degrees(delta) - ref)) < 1e-9
+    # sign: at the site, going west (arrival from the east) the frame turns by
+    # alpha tan(lat) sin(phi + 180) < 0 to first order
+    ref = SC.frame_rotation_deg(B.column_angle_deg(nodes, 15.0)[0], 90.0 + 180.0)
+    assert ref < 0
+
+
+def _uniform_draw_tables(grid, seed=7, verdict=None):
+    """Tables on ``grid`` with the same draws (one seed), verdict a function of the
+    injection state (default: the dipole Stoermer cutoff), no tracing."""
+    import cutoff
+
+    tabs = {}
+    for p in range(grid.n):
+        d = B.SkyTable.states((grid.x[p], grid.y[p]), seed=seed)
+        r = d["r_inj"].reshape(-1, 3)
+        u = d["u"].reshape(-1, 3)
+        ok = ~d["never_state"].ravel()
+        rc = np.full(r.shape[0], np.inf)
+        rc[ok] = cutoff.stoermer_gv(r[ok], u[ok])
+        d["allowed"] = (d["R"].ravel() > rc).reshape(d["R"].shape) & ~d["never_state"]
+        tabs[p] = B.SkyTable(d)
+    return tabs
+
+
+@pytest.fixture(scope="module")
+def uniform_tables():
+    g = B.LocationGrid(2.5, 10.0)
+    return g, _uniform_draw_tables(g)
+
+
+def test_column_h0_is_the_table_bit_for_bit(ks, uniform_tables):
+    """h = 0 on a node returns deficit_lines of the node's table bit for bit (both
+    modes; the draws path too, by its own arithmetic)."""
+    g, tabs = uniform_tables
+    gw = B.GroupWeights(ks.e_bins, "GSFG:GH")
+    names = list(ks.species)
+    b0 = ks.phi_top[[names.index("p+"), names.index("n0")]]
+    for xy in ((0.0, 0.0), (5.0, -2.5), (-7.5, 10.0)):
+        p = g.node_index(*xy)
+        ref = B.deficit_lines(tabs[p], gw, b0)
+        for mode in ("draws", "sector"):
+            D = B.column_deficit(xy, 0.0, tabs, g, gw, b0, mode=mode)
+            assert np.array_equal(D, ref)
+    # the draws arithmetic without the short cut: h = 0 off the short cut path
+    D, info = B.column_deficit((5.0, -2.5), 1e-12, tabs, g, gw, b0, mode="draws",
+                               return_info=True)
+    ref = B.deficit_lines(tabs[g.node_index(5.0, -2.5)], gw, b0)
+    assert not info.get("short_cut") and np.max(np.abs(D - ref)) <= 1e-12 * ref.max()
+
+
+def test_column_h0_off_node_is_bilinear(ks, uniform_tables):
+    """h = 0 between nodes: the bilinear combination of the four tables (G2.4(a))."""
+    g, tabs = uniform_tables
+    gw = B.GroupWeights(ks.e_bins, "GSFG:GH")
+    names = list(ks.species)
+    b0 = ks.phi_top[[names.index("p+"), names.index("n0")]]
+    xy = (1.0, -3.5)
+    idx, w, _in = g.weights_xy(xy[0], xy[1])
+    ref = sum(w[0, c] * B.deficit_lines(tabs[int(idx[0, c])], gw, b0)
+              for c in range(4))
+    for mode in ("draws", "sector"):
+        D = B.column_deficit(xy, 0.0, tabs, g, gw, b0, mode=mode)
+        assert np.max(np.abs(D - ref)) <= 1e-12 * ref.max()
+
+
+def test_column_refuses_other_draws_and_outside(ks, mock_tables):
+    """Draws mode needs one set of draws; a line leaving the grid is refused."""
+    g, tabs = mock_tables                     # seeds 100 + i: other draws
+    gw = B.GroupWeights(ks.e_bins, "GSFG:GH")
+    names = list(ks.species)
+    b0 = ks.phi_top[[names.index("p+"), names.index("n0")]]
+    with pytest.raises(ValueError):
+        B.column_deficit((1.0, 1.0), 15.0, tabs, g, gw, b0, mode="draws")
+    with pytest.raises(ValueError):
+        B.column_deficit((8.0, 8.0), 15.0, tabs, g, gw, b0, mode="sector")
+
+
+# ------------------------------------------ stage A, G2.9: energy levels
+def _b0(ks):
+    names = list(ks.species)
+    return ks.phi_top[[names.index("p+"), names.index("n0")]]
+
+
+def test_energy_level0_is_group_weights(ks):
+    """Level 0 gives the deficit of ``deficit_lines`` (GroupWeights) and b0."""
+    b0 = _b0(ks)
+    gw = B.GroupWeights(ks.e_bins, "GSFG:GH")
+    EL = B.EnergyLevels(ks.e_bins, ks.e_grid, b0, 0)
+    d = B.SkyTable.states((0.0, 0.0), seed=4)
+    rng = np.random.default_rng(1)
+    d["allowed"] = rng.random(d["az"].shape) > 0.5
+    t = B.SkyTable(d)
+    ref = B.deficit_lines(t, gw, b0)
+    D = EL.deficit_lines(t)
+    assert np.max(np.abs(D - ref)) <= 1e-14 * b0.max()
+    assert np.array_equal(EL.b0, b0)
+
+
+@pytest.mark.parametrize("level", [1, 3])
+def test_energy_levels_conserve_the_content(ks, level):
+    """Every level redistributes the true nucleon content (flux dE) and nothing
+    else: sum_k b0_n,k dE_k / phi_k = sum_k flux_k dE_k."""
+    b0 = _b0(ks)
+    EL = B.EnergyLevels(ks.e_bins, ks.e_grid, b0, level)
+    dE = np.diff(ks.e_bins)
+    tot = (EL.gw.flux * dE).sum(1)
+    got = (EL.b0 / EL.phi * dE).sum(1)
+    # (the quadrature panels of the sub-bins differ from those of GroupWeights)
+    assert np.max(np.abs(got / tot - 1)) < 1e-9
+    # the deficit of a fully forbidden sky is the level's whole boundary below the
+    # ladder; of a fully allowed sky zero
+    nr = EL.W.shape[-1]
+    assert np.allclose(EL.deficit(np.zeros(nr)), (EL.b0 - EL.above).T, rtol=1e-12,
+                       atol=0)
+    assert np.all(EL.deficit(np.ones(nr)) == 0)
+
+
+def test_energy_levels_converge_at_second_order(ks):
+    """Sharp cutoffs (rungs below R_c forbidden), averaged over 40 cutoffs from 5 to
+    40 GV (one step alone aliases with the sub-bin edges): the mean move of
+    successive levels falls by about 4 (second order in the sub-bin width)."""
+    b0 = _b0(ks)
+    edges = B.ladder_edges()
+    rc = np.geomspace(5.0, 40.0, 40)
+    allowed = (edges[None, :-1] >= rc[:, None]).astype(float)       # (40, nr)
+    D = [B.EnergyLevels(ks.e_bins, ks.e_grid, b0, n).deficit(allowed)
+         for n in range(1, 5)]
+    mv = [np.abs(D[n + 1] - D[n]).sum(axis=(1, 2)).mean() for n in range(3)]
+    r = [mv[n] / mv[n + 1] for n in range(2)]
+    assert all(3.0 < v < 5.5 for v in r), (mv, r)

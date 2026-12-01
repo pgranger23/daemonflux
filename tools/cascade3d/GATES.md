@@ -3931,3 +3931,184 @@ cores and 30 GB at any time. No Monte Carlo. No solve with the cutoff other than
 the two of G2.9. No table outside `sky_wide/`. Each gate has one script and one
 result file (rule 3), and the script refuses to overwrite. What does not fit goes
 back to the manager before it is spent.
+
+**2026-12-01, stage A, phase 1: results, G2.10 FAILED on (b), the manager's answers,
+and the order of phase 1b, written before its runs.** This entry holds nothing of
+the reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1b.md`). The agent's report is
+`c2/solver/WP_SOLVER_REPORT_G.md` (sha256 4b0f4ced…); its notes are in
+`c2/solver/stageA/`. No boundary solve with the cutoff has run. No table has been
+built.
+
+**G2.10: FAILED on (b).** Result file `c2/solver/gates/G2.10/G2.10.md` (sha256
+4bbff702…), script `gates/g2_10.py` (sha256 299aa23f…), run by the agent.
+- (a) PASS. 121 tables, both modes, 332 checks, bit for bit.
+- (b) FAIL. Largest entry **0.162 of B0** against 0.001, at the point (−5, 5),
+  ground cos Z 0.6, order 6 (sine part), 2.5 to 3.2 GeV, n. The 15 points range
+  from 0.078 to 0.162. The rms over the entries is 3.5e-3. Tangent chains: 0.
+- (c) PASS. The arrival azimuth agrees with the formulas to 5.9e-11°. The agent
+  calls its own check of the phase weak: a displacement moves the phase of order 1
+  by nothing to first order. A sharper check on the orders 0 and 2 agrees to
+  2.7e-4 of B0.
+- The cause, as the gate asks. It is not the identity: 2000 of 2000 sampled states
+  of the tables traced at 15 km, traced again as the ground lines that the
+  identity names, give the same verdict. It is the interpolation of the tables. A
+  node of `sky/` rebuilt at h = 0 from its neighbours differs from its own table
+  by up to 0.26 of B0 (2.5° in y) and 0.215 (5° in x). A table holds one drawn
+  verdict per sector and rung, so two tables differ entry by entry far above
+  0.001.
+- After a cap average of 5° (reported): rebuilt against traced 4.1e-2 (rms
+  1.5e-3); the control at h = 0, the 2.5° grid against grid A, 2.2e-2 (rms
+  9.3e-4); the effect of the altitude itself 8.8e-2 (rms 2.0e-3).
+- Reproduced by the manager into `c2/manager/stageA_check/G2.10_rerun/` with the
+  present `boundary.py` (sha256 5efab741…; the agent's run used 80fc2afd…, before
+  `EnergyLevels` was appended): the same numbers, digit for digit, in (a), (b),
+  (b1), (b2), (b3) and (c).
+- What it means. The gate is failed and it is not redefined (rule 2). The limit
+  did not suit this comparison, and that error is the manager's: he took it from
+  the design note ("within 1e-3 of B0"), which is wrong by two orders. 0.001 of B0
+  per entry suits two cap averages over the same tables (the stencil check). Two
+  table sets interpolated independently cannot meet it. At the level of the cells
+  the same interpolation is small: between the grids A and B no cell moved by
+  more than 0.392% (G2.4(a)), against 12.63% for the altitude (G2.4(b)). So the
+  identity stands and the scheme of the design note is not refuted. Its claims of
+  accuracy per entry are refuted.
+- **The manager's answer on the wide tables: not yet.** G2.11 reads the rank in
+  the same measure per entry. If the granularity of the tables sets that rank, r
+  is above 30 whatever the tables, the stop rule sends the matter to the PI, and
+  14 to 18 core-h of tables are spent before that is known. Phase 1b (below) looks
+  at this on the existing tables first.
+
+**Emissivity profile (reported).** `c2/solver/stageA/emis/`, 12.7 core-min. The
+ground intensities equal the stored primal of `caps_M8/cap10_B` bit for bit.
+- Share of the emissivity of a line of sight above h, worst case (the horizontal
+  line, 2.5 to 4 GeV): 49% above 30 km, 14.9% above 40 km, 3.8% above 50 km, 0.9%
+  above 60 km. The 30 to 40 km of the design note is too low.
+- The agent proposes h_max = 50 km. With the cap of 10° this gives a disk of
+  24.76° about the site. Three plans for the new tables (`TABLES_PLAN.md`, sha256
+  c60f7644…): A, 5° × 2.5° everywhere, 162 tables, 22 to 30 core-h; R15, 130
+  tables, 16.9 to 21.7; R10 (y every 5° beyond |y| = 10°), 108 tables, 13.6 to
+  18.4. A new table costs about 8 core-min, not the 6.4 of the design note: the new
+  tables lie mostly north.
+- Not fixed yet. h_max = 50 km is the working value. The grid is chosen after
+  phase 1b, on a number at the level of the cells (item T3).
+
+**G2.9: the levels in the straight-ahead limit (reported), the flag on Φ_0, the
+manager's answer.** Note `G2.9_variation.md` (sha256 99e3d76b…); numbers in
+`stageA/g2_9_levels/straight_ahead.md`.
+- The agent's sequence. 4^n sub-bins per bin, each with its own cut shares; the
+  content of a sub-bin is put on the two neighbouring bins of the kernel set, with
+  the weights of a linear interpolation in ln T at the sub-bin's midpoint.
+- Straight ahead, 21 directions, Φ_0 alike, per halving of the sub-bin (1 to 2, 2
+  to 4, 4 to 8, 8 to 16 sub-bins):
+  - largest |dK|: 4.5e-3, 1.0e-3, 3.0e-4, 7.9e-5;
+  - mean signed dK: −1.2e-3, +2.7e-4, +6.8e-5, +1.9e-5;
+  - largest move of Φ_0: +0.89%, then −0.22%, −0.055%, −0.014%.
+  Gate level 1 against 0 (4 sub-bins against 1): 4.0e-3. Level 2 against 1: 3.4e-4.
+- The flag (rule of the gate). Φ_0 moves by more than 0.5%: +1.03% at most on the
+  C2 cells with 2 sub-bins (270 of 400 cells above 0.5%); about 0.8% and 0.7%
+  estimated at the gate's levels.
+- **The manager's answer: `PHI0_OK` is not given, and the variation is not fixed
+  from this note.** The reasons are the gate text and the agent's own numbers. The
+  manager knows the results of G2.3; none of them enters here.
+  1. The gate tests the cut share inside a bin. Its text names the mechanism, and
+     with it the sign: the cut part of a bin is its low-energy part, where the
+     yield is lower, so the present scheme makes the deficit too large and a
+     refinement raises K. The first halving lowers K (mean −1.2e-3). Every later
+     one raises it (+2.7e-4, +6.8e-5, +1.9e-5), with sizes in the ratio 4. The
+     first step is not a member of the sequence that the later ones form. It is
+     the step that turns the interpolation of the kernels on.
+  2. That interpolation changes the flux with no cutoff at all, by 0.6 to 1%, with
+     one sign. The manager's reading, to be tested: a yield that is convex in ln T
+     is overestimated by a linear interpolation between the bin nodes. This is an
+     error of second order of the interpolation. It is not a refinement of the
+     no-cutoff flux, which C1 and G2.2 tested at level 0. In K it cancels only in
+     part, because the cut part is the part where the yield is steepest.
+  3. With this sequence the outcome "level 0 not converged, level 1 converged"
+     would make a setting of a scheme whose own error (the first item of the
+     note's list of what it cannot show) may be as large as the effect under
+     test, with a sign that is not known.
+- What is asked: item T4 of phase 1b. The two boundary solves of G2.9 stay
+  unreleased until the variation is fixed here.
+- If level 1 becomes the setting, the gate does not say which Φ_cut is reported.
+  The agent recommends K of level 1 times the Φ_0 of C1. This is decided together
+  with the variation.
+
+**G2.11: the family (note `G2.11_family.md`, sha256 467684d0…).** Training 931
+members, held out 228; cap of 10°, altitudes 0 to 50 km, offsets none, 12.5, 25 and
+50 km in six directions; a member is a vector of 53 550 entries; r as in the gate.
+- Not fixed yet: phase 1b comes first.
+- Cost. At 6.3 s per member the family costs 2.0 core-h, against "about 1" in the
+  gate. The agent will vectorise the code and measure again before the run.
+- Stage B would cost (r + 1) boundary solves of 3.5 core-h each.
+
+**Gaps of the design note found by the agent (on record, for the plan of stage B).**
+- A tangent chain has two nodes at each altitude above its tangent height. Their
+  attachment points are up to 14° apart at 50 km. One member per (c, φ, h, o) cannot
+  hold both. At 15 km above the site, the tangent chains with a tangent height
+  below 15 km carry 13.3% of the cap deficit.
+- The note's test "a sky linear in the location gives rank 3" holds for pure
+  shifts only.
+- The cost of a table (above).
+
+**Checks by the manager.**
+- The four touched test files, run again (`c2/manager/stageA_check/`): 41 passed.
+- G2.10 reproduced (above).
+- Files written under `c2/` since stage A opened lie only in `solver/stageA/`,
+  `solver/gates/G2.10/`, `solver/scratch/g/`, `solver/logs/`, `solver/pytest_tmp/`
+  and the manager's check directory. `sky_wide/` and `caps_G29/` do not exist.
+- Working tree: four files changed, with additions only, except the optional
+  argument `top_c` of `run_tangents` and the option `--e-sub` of `run_solve3d.py`
+  (default: the frozen path). Ten new files.
+
+**Compute.** Phase 1: 0.82 core-h (the agent's `time -v` files), peak 5.4 GB. The
+manager's checks: 0.13 core-h at most. Stage A stands at 0.95 of 26 core-h.
+
+**The split of the envelope is changed. The total is not.** "The rest at most 1"
+cannot hold phase 1, phase 1b, the family and the checks. New split of the 26
+core-h: G2.9 at most 7; the wide tables at most 16; all the rest at most 3. The PI
+is told.
+
+**Phase 1b (the order; written before its runs).** At most 1 core-h in all, at most
+20 cores and 30 GB. Existing tables only: no table is built, no solve with the
+cutoff is run, no Monte Carlo. Before any run of an item, the agent writes what the
+item will compute in `c2/solver/stageA/PHASE_1B_PLAN.md`. All of it is reported, not
+gated. The gates of stage A are not changed by it: r of G2.11 is read in the
+registered measure, and other measures are reported next to it.
+- **T1. A measure in units of K that needs no cap solve.** For the difference of
+  two cap deficits, an estimate of the move of K in the cells or directions. The
+  agent defines it (for instance from the yields per primary bin of the
+  straight-ahead limit) and says what it neglects and whether it is an upper bound.
+  It is calibrated on the two results on record at the level of the cells: the
+  pair of G2.4(a) (grid A against grid B; the solver gave 0.392% at most) and the
+  pair of G2.4(b) (h_ref = 0 against 15 km; 12.63% at most, 786 cells above 0.5%).
+  Reported: the estimate against the solver for both pairs, the largest move and
+  the pattern over rows and bands.
+- **T2. A pilot of G2.11 on the tables of `sky/`.** A reduced family that these
+  tables can hold (cap radius, altitudes, offsets, training and held-out members:
+  fixed in the plan note before it is built). Reported: the singular values; the
+  worst held-out entry against the rank in the registered measure (per entry, in
+  units of B0) and in the measure of T1; the ranks at 0.001 and 0.003 per entry
+  and at 0.001 and 0.005 in K; a control that separates the granularity of the
+  tables from the smooth dependence on shift and altitude, if one can be had
+  without new tables; what the pilot says about the full family.
+- **T3. The outer spacing.** In the measure of T1, the effect of a spacing of 5°
+  in y against 2.5° for columns at altitude, emulated on `sky/` by leaving rows
+  out. So that R10, R15 and A are chosen on a number.
+- **T4. G2.9.**
+  - What a kernel of the set is: the yield of a bin with which spectrum inside
+    the bin.
+  - A sequence in which a bin with no cutoff inside puts exactly its own content
+    on its own kernels at every level. Φ_0 is then unchanged by construction, and
+    only content next to a cutoff moves between bins. The agent names the
+    construction, its order and its limit. Level 0 stays the present scheme.
+  - The straight-ahead table for it, next to the present one, with the mean
+    signed dK of every step.
+  - A number for the error of interpolating the kernels linearly in ln T (for
+    instance every bin predicted from its two neighbours, straight ahead).
+  - The note `G2.9_variation.md` revised; the first version is kept beside it.
+- **T5. Tangent chains.** Half a page: what an attachment by branch needs in
+  stage B, and what it adds to the cost.
+- Code that the later runs need (the family vectorised, the rectilinear grid) may
+  be written and tested. The family of G2.11 is not built.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_H.md`, then the agent stops.
