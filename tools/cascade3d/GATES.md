@@ -4834,3 +4834,90 @@ below 0.001. Stage A stands at 3.23 of 26 core-h, all of it in "the rest" (at
 most 3.5).
 
 Nothing further is ordered until the PI has answered.
+
+**2026-12-01, the PI's answer on G2.11b and on the limit of G2.9; G2.11d written
+before its run; the order of phase 1g.** This entry holds nothing of the
+reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1h.md`).
+
+**The PI's answer (2026-12-01): "Do as recommended".** It answers the manager's
+report on G2.11b, which put two decisions with a recommendation each.
+1. The altitude treatment: the two calibration solves described on paper in
+   phase 1f (N5) are released, inside the envelope of stage A.
+2. The limit of G2.9 stays 0.001 as registered. Its two solves start.
+
+Not released, as before: stage B; stage C; C3; the wide tables (on hold); the
+registered G2.11 (not run); any other boundary solve with a deficit; M above 8.
+
+**G2.9.** Text, variation, script and limit are unchanged (entry of 2026-12-01
+that fixed the variation; `gates/g2_9.py` sha256 5edb9b51…, driver
+`gates/run_caps_G29.sh` sha256 190da6d7…, `run_solve3d.py` sha256 931c81c2…).
+The manager starts the driver on the committed tree, on cores 0 to 3, one process
+at a time, with its guard at 7.5 core-h. Until the driver has ended, no existing
+source file of `tools/cascade3d/` is changed by anyone.
+
+**2026-12-01. G2.11d, written before its run. A calibration in the cells: what a
+truncation of the basis moves.**
+- Two boundary solves in the frozen state: the machinery and settings of
+  `caps_M8/cap10_B` (cap of 10°, grid B, h_ref = 0, M = 8, the frozen energy
+  scheme). The deficit of the cap is replaced by a residual of the basis of
+  G2.11b: Δ_r = M − P_r M. M is a held-out member of G2.11b on the table set A0.
+  P_r is the projection on the first r modes of the basis of A0. Δ_r enters with
+  its sign, in the units of the deficit (its entries times B0), attached as the
+  cap deficit of the frozen state is: the same at every altitude.
+- Ranks: r = 21, the rank from which the common part of G2.11b is within 0.003,
+  and r = 50. Member: at each rank, the held-out member whose residual on A0 has
+  the largest entry at that rank.
+- Read per cell, in the 4800 cells: ΔK/K, the response of the flux to Δ_r divided
+  by the Φ_cut of `caps_M8/cap10_B`.
+- **Pass: at r = 21 the largest |ΔK|/K over the 4800 cells is at most 0.1%.** The
+  solve at r = 50 is reported against the same limit.
+- Reported per rank: the member; the largest entry of Δ_r in units of B0; the
+  largest |ΔK|/K and its cell; the number of cells above 0.1% and above 0.05%;
+  the rms; the pattern over species, bands and rows; the ratio of the largest
+  |ΔK|/K to the largest entry, next to the two ratios on record (0.20 and 0.55).
+- Control, before the solves: the path that reads a deficit from a file gives the
+  result of the path through the tables for the frozen deficit. The agent
+  proposes the control in its plan note (a reduced problem, or one order against
+  the stored result of `cap10_B`); at most 0.3 core-h. If the control fails, no
+  solve starts.
+- What it is not. It is one member at two ranks of a scaled analog, not the
+  family at full scale. The attachment is uniform: hard for coherence, since one
+  residual sits on every node, but not a bound in either direction against the
+  node-local attachment of scheme D. It does not show that the cells converge
+  over the modes. It does not fix the rank of the full family.
+- What follows, fixed now.
+  - Pass at r = 21: the manager brings the PI a plan of stage B with the basis
+    fixed in the cells, starting near 21 modes.
+  - Fail at r = 21 and at most 0.1% at r = 50: to the PI with both numbers. A
+    plan would start near 50 modes, about 195 core-h of solves before the
+    tables.
+  - Above 0.1% at both ranks: the manager recommends to stop the altitude
+    treatment in this form.
+- One script, `gates/g2_11d.py`, one result file,
+  `c2/solver/gates/G2.11d/G2.11d.md`, never overwritten; it quotes this text
+  from the agent's copy. The solves go to `c2/solver/caps_G211d/` through one
+  driver with a guard, started by the manager on the committed tree after the
+  driver of G2.9 has ended. The frozen state and its files are not touched.
+- Compute: the two solves at most 7.3 core-h (projected 2 × 3.48); the export,
+  the control and the tests at most 0.5.
+
+**The split of the envelope is set again. The total is not.** Of the 26 core-h:
+G2.9 at most 7.5; G2.11d at most 7.8; all the rest at most 3.5 (3.23 used). That
+leaves 7.2 for the wide tables, which stay on hold; plan R10 (13.6 to 18.4) no
+longer fits in stage A and would need the PI.
+
+**Phase 1g (the order; written before its runs).** At most 0.5 core-h, on cores 4
+to 19, at most 10 GB while a solve of G2.9 runs. No boundary solve is started by
+the agent. No table, no Monte Carlo.
+- Before any run: `c2/solver/stageA/PHASE_1G_PLAN.md`. How Δ_r is carried from
+  the vector of a member to the deficit that the solve takes (units, orders,
+  chains, bins without B0); the control; the driver; the projected cost. If the
+  gate text cannot be met as written, the agent stops there and hands back.
+- Code in new files only while the driver of G2.9 runs: the solve with a deficit
+  from a file, the export of Δ_r at the two ranks, `gates/g2_11d.py`, the driver
+  `gates/run_resid_G211d.sh` (dry-run option, guard at 7.3 core-h, one process at
+  a time, refuses to overwrite), tests. If an existing file must change, the
+  agent says which lines and why, and waits.
+- Run by the agent: the export, the control, the tests. Not the driver.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_L.md`, then the agent stops.
