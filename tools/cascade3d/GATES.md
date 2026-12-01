@@ -5106,3 +5106,113 @@ the agent writes `c2/solver/stageA/PHASE_1H_PLAN.md`.
   state is, the one setting in which it differs from the frozen state, and which
   stored results belong to which state.
 - Hand-back: `c2/solver/WP_SOLVER_REPORT_M.md`, then the agent stops.
+
+**2026-12-01. G2.11d: PASS at r = 21. Phase 1h starts. The order of phase 1i (a
+plan of stage B on paper), written before its runs.** This entry holds nothing of
+the reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1k.md`).
+
+**G2.11d: PASS.** Result file `c2/solver/gates/G2.11d/G2.11d.md` (sha256
+57dc00bf…), script `gates/g2_11d.py` (sha256 db448e21…), run by the registered
+driver, which the manager started on the commit `b7a619d`.
+
+| r | largest entry of Δ_r (B0) | largest \|ΔK\|/K | cells above 0.1% | rms | ratio |
+|---|---|---|---|---|---|
+| 21 | 2.71e-3 | 0.015% | 0 | 3.2e-5 | 0.057 |
+| 50 | 2.05e-3 | 0.025% | 0 | 2.0e-5 | 0.123 |
+
+- The limit is 0.1% at r = 21. The result is 6.5 times below it. At r = 50, which
+  is reported against the same limit, it is 4.0 times below. No cell is above
+  0.05% at either rank.
+- The member is the same at both ranks: cos Z 0.05, azimuth 270°, h = 4.29 km,
+  offset "up" by 17.5 km.
+- Where. Both largest cells are in ν_e, in the row next to the horizon, azimuth
+  bin 2: 4.0 to 6.3 GeV at r = 21, 2.5 to 4.0 GeV at r = 50. The four species are
+  alike (1.2e-4 to 1.5e-4 at r = 21; 1.9e-4 to 2.5e-4 at r = 50).
+- The response is a pattern in azimuth, not a level. The mean over the azimuth
+  bins moves by at most 2.6e-5 (r = 21) and 2.4e-5 (r = 50). The mean over all
+  cells is −1.2e-6 and +5.4e-7.
+- The ratio of the largest |ΔK|/K to the largest entry is 0.057 and 0.123. The two
+  ratios on record are 0.20 and 0.55. A residual of the basis moves the cells
+  1.6 to 10 times less per entry than the two differences on record did.
+- The largest cell at r = 50 is above the one at r = 21, although the largest
+  entry and the rms are smaller there. Cells above 0.01%: 78 at r = 21, 17 at
+  r = 50. So neither the largest entry nor the rank orders the largest cell.
+
+**What it shows, and what it does not.**
+- A truncation of the basis at 21 modes, taken at its worst held-out entry and
+  put on every node, moves no cell by more than 0.015%. The limit per entry of
+  the registered G2.11 (0.001 of B0) is far stricter than 0.1% in the cells:
+  entries of 2.7e-3 gave 0.015%.
+- What it is not stays as written in the gate text: one member at two ranks of a
+  scaled analog; a uniform attachment; no statement on the convergence of the
+  cells over the modes; no rank for the full family.
+- One point more, from the last bullet of the table. The member was picked by
+  its largest entry. Since the largest entry does not order the largest cell,
+  the solved member need not be the worst of the 228 held-out members in the
+  cells. The factor of 6.5 is what covers this. No number on record says how
+  wide the spread over the members is. Item V of phase 1i asks for a rough one.
+
+**What follows, as registered.** The manager brings the PI a plan of stage B with
+the basis fixed in the cells, starting near 21 modes. The pass releases nothing:
+stage B, stage C, C3, the wide tables, the registered G2.11 and the re-run of
+G2.3 stay unreleased.
+
+**Checks by the manager** (`c2/manager/stageA_check/g2_11d_recheck.txt`).
+- The numbers of the table, recomputed from the two cells files and the frozen
+  one: the same. Φ_0 of both solves equals the frozen Φ_0 bit for bit.
+- The driver ended with status 0, `g2_11d.py` with status 0. Eight processes,
+  each with the frozen primal bit for bit.
+- The record of the tree: both solves ran on `b7a619d`, clean.
+- Compute: 6.30 core-h for the whole driver (3.14 and 3.16 for the two solves),
+  against its guard of 7.3. Peak 19.8 GB. 2 h 22 min on 4 cores.
+
+**Compute.** Stage A stands at 16.09 of 26 core-h.
+
+| share | limit | used |
+|---|---|---|
+| G2.9 (and phase 1h) | 7.5 | 6.44 |
+| G2.11d (and item V) | 7.8 | 6.42 |
+| all the rest | 3.5 | 3.23 |
+| the wide tables, on hold | 7.2 | 0 |
+
+**Phase 1h starts now.** Its order is the one of the entry before this one,
+unchanged. The driver of G2.11d has ended, so existing source files may be
+changed again, within that order.
+
+**Phase 1i (the order; written before its runs).** After phase 1h, in the same
+session of the agent. On paper, except item V. No boundary solve, no table, no
+Monte Carlo. The plan is a proposal. Nothing in it is registered or released
+by being written. The manager checks it and brings it to the PI.
+- **V. The spread over the members (reported, not gated).** At most 0.3 core-h,
+  cores 4–19, at most 10 GB. The rough measure of phase 1b (T1), which was about
+  twice too high for two deficits with the same attachment. First on the two
+  solved residuals, against the two solves. If it is off by more than a factor
+  of 3 either way at either rank, the agent says so and the item stops there.
+  Otherwise the same measure for the residuals of all 228 held-out members at
+  r = 21 and at r = 50: the distribution, the largest, and where the solved
+  member stands. Results in `c2/solver/stageA/v_spread/`.
+- **The plan, `c2/solver/stageA/STAGE_B_PLAN.md`.** At most six pages.
+  - P1. The scheme in one page: the family, the table set, the basis and its
+    rank; how the modes enter the solves; what one solve gives; how the cells
+    of a site follow. Which state it is built in (level 1 is the setting now)
+    and which stored results can be used again as they are.
+  - P2. The steps in their order. For each: what it costs (core-h low and high,
+    memory, hours on 4 cores), the number it gives, and the stop point after it.
+    The first number in the cells with the node-local attachment comes as early
+    as the scheme allows. If a pilot on the existing tables (`sky/`, `sky15/`)
+    can give such a number before any new table, the plan says what it would
+    show and what it would cost.
+  - P3. The gates, as proposals that the manager can register: the text, the
+    limit in the cells, the script, what follows from a pass and from a fail.
+    At the least: the convergence of the cells over the modes; held-out members
+    in the cells with the attachment of the scheme; the gate that takes the
+    place of G2.4(b) for the new treatment; the tangent chains by branch.
+  - P4. The tables: which plan, h_max, the cost, and what of the plan can be
+    shown before they are paid.
+  - P5. The budget: one table, step by step, with the total, low and high, and
+    what is not in it. Stage C is not planned here.
+  - P6. What G2.11d does not show (its own list, and the point above), and the
+    step of the plan that tests each.
+- Hand-back for both phases: `c2/solver/WP_SOLVER_REPORT_M.md`. One report,
+  then the agent stops.
