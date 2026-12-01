@@ -3731,3 +3731,66 @@ reported to the PI.**
 - Repaired the same day: the index holds no result any more; the brief of every
   agent of the solver or the skies now forbids the memory directory.
 - This entry names no result and no content of the reference.
+
+**2026-12-01, results of T1 and T2 (run after the commit 9a0d218).**
+- Run by the manager on one core, seconds each. Scripts and outputs in
+  `c2/manager/level/` (`t1_mc.py`, `t1_mc.out`, `t2_runs.py`, `t2_runs.out`),
+  checksums in `SHA256SUMS`. A first run of T2 printed the tallies of part (a)
+  divided once too often by the number of primaries (the two references came out
+  twice too high against `mcref2`); no statistic of a reading depends on it; the
+  first output is kept as `t2_runs_firstrun.out`.
+- T1, the corner 0.631 to 1 GeV, rows cos Z 0 to 0.3, cap of 10 degrees (in
+  brackets the distance from 1, for q7 from 0, in standard deviations):
+  q1 = 0.944 +- 0.016 (-3.5); q2 = 0.971 +- 0.019 (-1.5); q3 = 0.972 +- 0.019
+  (-1.5); q4 = 1.021 +- 0.034 (+0.6); q6, roll over `mcref2`: 0.925 +- 0.033
+  (-2.3), first over `mcref2`: 0.942 +- 0.033 (-1.7); q7 = +0.0143 +- 0.0073
+  (+1.98).
+  **Reading: case (iii), not decided at this sample size. q7 lies between the
+  two limits and counts neither way. H1' stays open.**
+- Reported next to it, without a reading.
+  - q7 in the rows 0 to 0.3, per band: +0.2 +0.2 -0.4 -1.0 +2.0 +0.7 +0.0 +1.8
+    +1.1 -0.4 standard deviations; the two bands of item 3 are the two largest
+    (+0.0143 +- 0.0073 and +0.0154 +- 0.0087). In the rows 0.3 to 1 the band
+    0.398 to 0.631 GeV has -0.0051 +- 0.0016 (-3.3). Over the twenty values
+    (ten bands, two row groups) chi2 = 32.2: the two references differ somewhat
+    more than their errors say. The roll is one possible reason.
+- T2.
+  - (a) No sample is marked. Skewness of the runs -0.96 (`mcref2`), +0.62
+    (first), +0.45 (roll); largest run 1.2, 2.8 and 2.8 standard deviations of
+    the others above their mean. Runs below the mean of `mcref2`: 13 of 20
+    (first), 17 of 20 (roll).
+  - (b) Effective primaries per run in the corner: median 608 (`mcref2`), 302
+    (first), 310 (roll); none below 100. The error from the squared sums and the
+    run-to-run error agree within 0.79 to 1.11. The errors of the three samples
+    in the corner are sound.
+  - The three means, 1.000 +- 0.012, 0.971 +- 0.015 and 0.944 +- 0.011, have
+    chi2 = 11.9 about their weighted mean 0.970 (2 degrees of freedom). The
+    corner was picked as the largest difference among about thirty, so this is
+    not a finding by itself.
+  - (c) N_eff (1 - K_s) is below 3 in 26 of 26 means (largest 1.8). **Reading:
+    O1 is dropped**; the zero of the Monte Carlo says nothing there. Two remarks
+    with no reading: these means rest on 14 to 468 effective primaries each over
+    the twenty runs, so the reference is thin in the two top bands; and `s` has
+    twelve copies of a primary, so the registered number understates the chance
+    of seeing a cut entry (the sum over the 26 means is 14.8, on means selected
+    for their zero).
+  - (d) n(roll) over s(`mcref2`) in the four fine bins of the band: 0.917 +-
+    0.028, 0.966 +- 0.041, 0.944 +- 0.044, 0.958 +- 0.056; first: 0.991, 0.988,
+    0.969, 0.922. The four bins below (0.398 to 0.631 GeV): roll 0.956, 1.004,
+    0.959, 0.982; first 1.063, 0.942, 0.959, 0.964. No edge at the band limits:
+    both samples of C2 lie mildly below `mcref2` from 0.4 to 1 GeV near the
+    horizon, the roll sample more.
+- What follows for the plan.
+  - H1' as "the error of the reference is too small" is not supported: no heavy
+    entries, sound errors. H1' as "a fluctuation of 3.5 standard deviations, or
+    a small difference between code states of the Monte Carlo" is open, and only
+    a new Monte Carlo run decides it. The level difference of item 3 also shows
+    in the rows 0.3 to 1 (share +1.8 +- 0.6%), where `n` agrees with `mcref2`:
+    the reference cannot be the whole of it.
+  - A third evaluation of G2.3 needs a new reference in any case (decision entry
+    of 2026-12-01). Its `n` is compared with the three samples before it is
+    used, and it is made larger where this one is thin (the corner; the two top
+    bands).
+  - O1 is dropped. H3a is untested and needs the solver.
+- This entry holds results of G2.3 and is closed to the agents of the solver and
+  the skies.
