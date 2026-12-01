@@ -3794,3 +3794,140 @@ reported to the PI.**
   - O1 is dropped. H3a is untested and needs the solver.
 - This entry holds results of G2.3 and is closed to the agents of the solver and
   the skies.
+
+**2026-12-01, the PI's answer on the plan of the second cycle: stage A released.**
+- What the PI was given (message of the manager of 2026-12-01; the plan is kept in
+  `c2/manager/diag/plan_cycle2_2026-12-01.md`).
+  - The breach of the rule on blindness (entry above), its repair, what it touches.
+  - The groundwork. The design of the altitude treatment and its cost: 50 to 125
+    core-h per site, perhaps twice that, more than the Monte Carlo reference of a
+    site (37 core-h). The level difference and its two candidate causes, neither
+    established: the energy grid of the boundary term (testable inside the
+    solver), and a corner where the Monte Carlo samples disagree (T1 not decided).
+    O1 dropped. The two references of C2 differ somewhat more than their errors
+    say. The manager's estimate: removing the level difference alone takes the
+    count of (a) from 4572 to about 4610 to 4660, against 4640; the altitude
+    treatment is the rest.
+  - The plan. Stage A, up to 26 core-h: the test of the energy grid inside the
+    solver, the first code of the altitude scheme with its free check, the
+    emissivity profile, ground tables on a wider grid (they give the size of the
+    basis). Stage B, 55 to 105 core-h, up to twice: the basis solves and the gate
+    of the altitude scheme. Stage C, 40 to 75 core-h: a new, larger reference and
+    the third evaluation of G2.3 by a new independent agent. In all about 120 to
+    200 core-h; C2 stands at about 147 against the plan's 100. Stop rules: a basis
+    larger than 30; the altitude scheme does not converge by its own gate;
+    G2.3(a) fails a third time.
+  - Two questions: release stage A (up to 26 core-h)? Keep the design note with
+    its caveat (recommended), or have it redone by a blind agent?
+- The PI's answer, in full: "GO ahead".
+- How the manager reads it (and tells the PI so): stage A is released with its
+  envelope of 26 core-h; the design note is kept with its caveat. Not released:
+  stage B, stage C, any solve with the cutoff beyond the two of G2.9, the doublings
+  of the μ grid and of L, C3, M above 8.
+- Stage A is written as gates in the entry that follows. That entry is open to the
+  agent of the solver, who gets it as a copy; it holds nothing of the reference.
+  The agent is a new one: its context never held an outcome of G2.3.
+- On the limit of G2.9, said openly. The manager fixes it knowing the residuals of
+  G2.3. His estimate by hand of the effect (entry of item 1) is about 0.002 in K:
+  above the limit chosen (0.001) and below the 0.5% of G2.4 and G2.5. If the
+  estimate is right, the choice of the limit decides the outcome. The reasons for
+  0.001 do not rest on the reference: (1) the error has one sign in every cell, so
+  it does not average out in the sums that G2.3 (b) and (c) test, and a limit made
+  for an error cell by cell is not the one to use; (2) 0.001 of the no-cutoff
+  quantity is the limit in use since 2026-11-23 for an error made in building the
+  deficit; (3) the gate can only move the solver towards the limit of its own
+  equations at fine bins, which no reference enters. The comparison with a new
+  reference, by an independent agent, stays the test.
+- Compute: stage A opens at 0 of 26 core-h.
+- This entry holds results of G2.3 and is closed to the agents of the solver and
+  the skies.
+
+**2026-12-01, stage A of the second cycle: gates and reports, written before their
+runs.** Released by the PI on 2026-12-01 with an envelope of 26 core-h. This entry
+holds nothing of the reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A.md`).
+
+**G2.9 Energy grid of the boundary term (gated; an addition).**
+- What is tested. The boundary term gives every bin of primary energy (kinetic
+  energy per nucleon, ten bins per decade) one cut share, averaged over the bin
+  with the primary spectrum alone (`GroupWeights.C`), and the whole bin uses the
+  kernels of that bin. Where the cutoff of a line of sight lies inside a bin, the
+  error of this is of first order in the bin width. G2.5(a) does not cover it (it
+  doubles the azimuthal orders, the μ grid and L).
+- The variation. A sequence of levels. Level 0 is the present scheme. Level n + 1
+  refines the treatment of primary energy inside a bin against level n (for
+  example sub-bins with their own cut shares and with kernels interpolated between
+  the bins; the agent names it). Φ_0 is treated alike, or the agent shows that it
+  makes no difference to K. The agent's note `c2/solver/stageA/G2.9_variation.md`
+  says what the sequence converges to, with which order, and which error it cannot
+  show (the grid of the kernels themselves). The variation is fixed here as a
+  dated entry from that note, before the first boundary solve of this gate.
+- Where. K = Φ_cut / Φ_0 in the 4800 cells of G2.3 (cap of 10°), from the boundary
+  of the cap of 10° at the site with h_ref = 0 on grid B, M = 8. Level 0 exists: the
+  frozen `caps_M8/cap10_B`. Before the solves, the levels in the straight-ahead
+  limit (the path of G2.2) on the 21 directions of G2.2: reported, minutes.
+- Pass. Level n is converged if level n + 1 moves the K of no cell by more than
+  0.001. Why this limit: the error has one sign in every cell (the cut part of a
+  bin is its part of low energy, where the yield is lower), so it does not average
+  out in the sums over cells that G2.3 (b) and (c) test, and the 0.5% of G2.4 and
+  G2.5, a limit for an error cell by cell, is not the one to use; 0.001 of the
+  no-cutoff quantity is the limit already in use for an error made in building the
+  deficit (G2.4(b), the check before the solves). Reported next to it: the largest
+  move against 0.5% of Φ_cut, and the mean signed move in each energy band.
+- What follows. Level 0 converged: PASS, nothing is changed. Level 0 not converged
+  and level 1 converged (level 2 against level 1): the gate is FAILED at level 0
+  and reported as failed; level 1 becomes the setting of the boundary term, as the
+  change that follows from this gate (rule 4); G2.1 and G2.2 are then re-run as
+  written and reported; the re-run of G2.3 that rule 4 asks for is not released.
+  Neither level converged: FAILED, no setting is changed, back to the PI.
+- The no-cutoff flux is not the subject of this gate. If a level moves Φ_0 of a
+  cell by more than 0.5%, the agent reports it to the manager before any solve.
+- Compute: at most two boundary solves of the cap (about 3.4 core-h each, 20 GB,
+  one process at a time) and minutes: 7 core-h.
+
+**G2.10 Column identity (gated; step 1 of `c2/solver/DESIGN_NOTE_ALTITUDE.md`).**
+`boundary.column_deficit(X, h)`: the deficit of the column at altitude h above X,
+built from the ground tables alone.
+- (a) h = 0 returns the table of the node bit for bit.
+- (b) The columns at 15 km on the points |x|, |y| ≤ 5° of `sky15/`, rebuilt from
+  the ground tables of `sky/`, against the traced tables of `sky15/`, in the
+  measure of the stencil check of G2.4(b): every entry within 0.001 of B0.
+- (c) A synthetic sky of order m = 1 pointing north gives the analytic phase at a
+  displaced point.
+- If (b) fails, the agent reports where, and whether the interpolation between
+  locations (G2.4(a)) or the identity is the cause. The wide tables are not built
+  before (a), (b) and (c) pass or the manager has answered.
+- Compute: minutes.
+
+**Emissivity profile in altitude (reported).** One C1 primal with the emissivity
+saved (about 13 core-min, 5.4 GB): for each band and ground node, the share of the
+emissivity of the line of sight above each node altitude. From it the agent
+proposes h_max and the extent and spacing of the wide ground tables in
+`c2/solver/stageA/TABLES_PLAN.md`: the share of the emissivity above h_max, the
+number of new tables, their cost. Fixed here as a dated entry before the build. A
+build that does not fit in 18 core-h goes back to the manager before it starts.
+
+**Wide ground tables (build; cost reported).** In a new directory
+`c2/solver/sky_wide/`, with the settings of the tables of `sky/`. No existing table
+is touched or rebuilt.
+
+**G2.11 Size of the reduced basis (at the boundary, no solve; reported, with a stop
+rule).** Part (0) of the gate that the design note proposes.
+- The joint family (shifts, altitudes, and the attachment offsets of 12.5, 25 and
+  50 km in six directions), its training members, its held-out members and the
+  metric are fixed by the agent in `c2/solver/stageA/G2.11_family.md` before the
+  family is built, and entered here as a dated entry.
+- r is the smallest rank at which every entry of every held-out member is within
+  0.001 of B0. Reported with it: the rank at 0.003, the singular values, the worst
+  entry against the rank.
+- Stop rule: r > 30 goes to the PI before any solve. r of 30 or less goes to the
+  PI as well, with the cost of stage B that follows from it. Stage B is not
+  released.
+- Compute: about 1 core-h.
+
+**Limits of stage A.** 26 core-h in all, counted with `/usr/bin/time -v` on pinned
+cores: G2.9 at most 7, the wide tables at most 18, the rest at most 1. At most 20
+cores and 30 GB at any time. No Monte Carlo. No solve with the cutoff other than
+the two of G2.9. No table outside `sky_wide/`. Each gate has one script and one
+result file (rule 3), and the script refuses to overwrite. What does not fit goes
+back to the manager before it is spent.
