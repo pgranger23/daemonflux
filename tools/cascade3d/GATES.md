@@ -4712,3 +4712,125 @@ run, no Monte Carlo. Before the run the agent writes what it will compute in
   the node-local one; the code it needs; its cost; a proposal for the text of
   its gate. If the idea is unsound, it says so.
 - Hand-back: `c2/solver/WP_SOLVER_REPORT_K.md`, then the agent stops.
+
+**2026-12-01, stage A, phase 1f: G2.11b gives r_s = 108; by its stop rule the
+matter goes to the PI before any table is built.** This entry holds nothing of
+the reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1g.md`). The agent's report is
+`c2/solver/WP_SOLVER_REPORT_K.md` (sha256 dce877b0…); its plan, written before
+the run, is `c2/solver/stageA/PHASE_1F_PLAN.md` (sha256 b35ab6bd…). No table has
+been built. No boundary solve with the cutoff has run.
+
+**G2.11b: r_s = 108. Above 45: to the PI before any table is built.** Result
+file `c2/solver/gates/G2.11b/G2.11b.md` (sha256 389d9be8…), script
+`gates/g2_11b.py` (sha256 e01139c4…), run by the agent.
+- Members. Written 931 and 228; used 888 and 225 (43 and 3 would lie below the
+  ground). The tables of `sky/` hold the list: |y| reaches 8.19°, the rows of A1
+  end at 8.75°. The same member on the two sets differs by up to 0.139 of B0 per
+  entry.
+- The rule can be judged up to rank 180 (it needs r_s + 20 within the 200 ranks).
+- The curves, in units of B0 (worst entry of R0, of R1, of the common part and of
+  the half difference; the correlation of R0 and R1):
+
+| r | 10 | 15 | 20 | 30 | 50 | 72 | 100 | 150 |
+|---|---|---|---|---|---|---|---|---|
+| entry, A0 | 6.8e-3 | 3.3e-3 | 2.8e-3 | 2.5e-3 | 2.0e-3 | 1.7e-3 | 9.1e-4 | 5.0e-4 |
+| entry, A1 | 7.6e-3 | 4.1e-3 | 4.0e-3 | 2.7e-3 | 2.3e-3 | 2.1e-3 | 1.5e-3 | 4.1e-4 |
+| common | 4.2e-3 | 3.0e-3 | 3.0e-3 | 2.6e-3 | 2.1e-3 | 1.8e-3 | 1.2e-3 | 3.5e-4 |
+| half diff. | 4.9e-3 | 2.1e-3 | 1.6e-3 | 1.2e-3 | 6.9e-4 | 6.1e-4 | 4.9e-4 | 3.3e-4 |
+| correlation | 0.41 | 0.12 | 0.29 | 0.18 | 0.13 | 0.16 | 0.12 | 0.03 |
+
+- What sets r_s is the correlation. The common part is at most 0.003 from r = 21
+  on (0.009 from r = 8, 0.001 from r = 105). The correlation lies between 0.09
+  and 0.30 from r = 15 to 107; before 108 it is within ±0.1 at r = 13, 14, 42
+  and 44 only. From 108 to 200 it stays within ±0.1.
+- The rms of the common part and of the half difference are equal from about
+  r = 30 (2.0e-5 and 1.7e-5 at r = 30).
+- The measure of G2.11 on each set, worst held-out entry: on A0, r = 17 at 0.003
+  and 95 at 0.001; on A1, 25 and 111.
+- The worst held-out member at r = 108: cos Z 0.05, h = 4.29 km, 17.5 km up the
+  line (an offset that is not trained, at the larger altitude): 8.8e-4, 1.2e-3,
+  9.7e-4 on A0, A1 and in the common part. Every other class is at 3.4e-4 or
+  below.
+- The agent's estimate of phase 1e (25 to 30 on the light list, 20 to 45 at full
+  scale) was wrong. The agent says so.
+
+**The two analogs (reported).** Worst held-out entry on one table set:
+
+| family | list | r = 10 | 30 | 50 | 72 | 100 | 200 |
+|---|---|---|---|---|---|---|---|
+| 1e, grid A, 3.5° | 418, 76 | 4.7e-3 | 1.1e-3 | 5.4e-4 | 3.9e-4 | 3.1e-4 | 2.0e-4 |
+| G2.11b on A0, 3.5° | 888, 225 | 6.8e-3 | 2.5e-3 | 2.0e-3 | 1.7e-3 | 9.1e-4 | 2.1e-4 |
+| D2, 2.5° grid, 4° | 894, 225 | 1.2e-2 | 9.0e-3 | 5.4e-3 | 2.8e-3 | 2.2e-3 | 1.8e-3 |
+
+- Both mattered. The list, on the same grid and cap: the entry at r = 30 to 72 is
+  2 to 4 times larger with the full list, and r at 0.001 goes from between 30 and
+  50 to 95.
+- D2 is 2 to 4 times higher again and reaches 0.001 at no rank. It differs in
+  three things at once (the 2.5° grid, the cap of 4°, the scale 0.4). The run
+  cannot separate them. No further family was built.
+
+**What it means.**
+- The cost of stage B in the revision (105 to 200 core-h) rested on r_s of 20 to
+  45. The measurement does not support it. By the rule of G2.11b the basis has
+  108 modes at this scale: (r_s + 6) solves of 3.48 core-h are about 400 core-h,
+  and about 6 days of wall time at one solve at a time, before the tables. The
+  full scale is not known and is not expected to be lower.
+- The gate is not redefined (rule 2). For the PI's reading only, from the stored
+  curves: r_s falls steeply with the limit on the correlation. With ±0.15 the
+  same rule gives 37, with ±0.2 it gives 27, with ±0.3 it gives 21. The limit of
+  ±0.1 was the agent's proposal; the manager wrote it into the gate before the
+  run. Nothing on record says what a correlation of 0.1 to 0.3 between the two
+  residuals means in the cells.
+- The gate text names one cause that the run cannot tell from a missed
+  dependence: the draws of azimuth and rigidity are the same in every table.
+- So two readings stay open. Either the cells need about 20 to 40 modes and the
+  rest is pattern that the cap and the cascade average out. Or they need about
+  100. No measurement at the boundary has separated them in five phases (1b to
+  1f). The manager's view: no further measure at the boundary will. What is
+  missing is a number in the cells.
+
+**N5, on paper (reported; not run, not registered).** One boundary solve in the
+frozen state whose deficit is the residual of a held-out member after r modes,
+the same for every node.
+- The agent calls it sound as a calibration. The solve is linear, so its cells
+  give exactly the move that this truncation makes for this member. It replaces
+  the two ratios on record (0.20 and 0.55) by a measured one for the residual of
+  a basis.
+- A uniform attachment is the hard case for coherence. It is not a bound in
+  either direction.
+- It does not show: the residuals at full scale; the node-local mixing; the
+  convergence of the cells over the modes.
+- Proposed: the worst held-out member of G2.11b on A0, at r = 21 (worst entry
+  2.8e-3) and at r = 50 (2.0e-3). Reported: the largest |ΔK|/K over the 4800
+  cells and its ratio to the largest entry. Pass if at most 0.1%.
+- It needs an option `--deficit-file` of `run_solve3d.py` and a small export
+  (about 0.1 core-h). One solve is 3.48 core-h and 20 GB; two are 7.0 core-h.
+- It is a boundary solve with a deficit. Stage A allows none but the two of
+  G2.9. It needs the PI.
+
+**The manager's decisions.**
+- No table is built. The registered G2.11 is not run. Its text is unchanged.
+- G2.11c and the plan of stage B of the revision are not proposed for release.
+- The two solves of G2.9 are untouched. They wait for the PI's answer on the
+  limit.
+- To the PI: the result, and the choice between the two solves of N5 inside the
+  envelope of stage A, a stop of the altitude treatment, or stage B as it
+  stands.
+
+**Checks by the manager.**
+- Working tree: two new files, `gates/g2_11b.py` and `gates/test_g2_11b.py`
+  (sha256 a9a37df0…); no existing source changed.
+- The script read: lists, scale, grids, quadrature, residuals and correlation as
+  in the gate text; the result file quotes the text.
+- r_s from the stored curves (`G2.11b.npz`) with the manager's own lines: 108;
+  the ranks of the common part and of the measure of G2.11: the same
+  (`c2/manager/stageA_check/g2_11b_recheck.txt`).
+- The tests run again: 4 passed.
+
+**Compute.** Phase 1f: 0.212 core-h (764.5 core-s; G2.11b itself 0.201, 724.4
+core-s in its `time -v` file, under its 0.3), peak 3.0 GB. The manager's checks:
+below 0.001. Stage A stands at 3.23 of 26 core-h, all of it in "the rest" (at
+most 3.5).
+
+Nothing further is ordered until the PI has answered.
