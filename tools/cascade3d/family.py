@@ -214,7 +214,7 @@ def _alpha_deg(cosz, h_km):
 
 
 def column_many(rh, h_km, rot_deg, wq, Fst, grid, nodes, n_q=4, az_interp=False,
-                n_sectors=B.N_SECTORS, site=B.SITE, tangent="table"):
+                n_sectors=B.N_SECTORS, site=B.SITE, tangent="table", table_w=None):
     """Weighted sum over points of the columns of the per-node arrays ``Fst``
     (n_tables, nn, ns, ...; index = grid node) at the points ``rh`` (nP, 3) and
     altitudes ``h_km`` (nP,), sectors in frames turned by ``rot_deg`` (nP,), weights
@@ -274,12 +274,16 @@ def column_many(rh, h_km, rot_deg, wq, Fst, grid, nodes, n_q=4, az_interp=False,
             # the entries are laid out as (point, node, sector, sub-azimuth): the
             # sum over points and sub-azimuths is a contraction, no scatter
             out += np.einsum("pnsq,pnsq...->ns...", wt, val)
+            if table_w is not None:
+                # stage A, phase 1d (D3): the bilinear weight each table receives
+                table_w += np.bincount(idx[:, c], weights=wt.ravel(),
+                                       minlength=table_w.size)
     return out
 
 
 def member_many(c, phi_deg, h_km, offset, L_km, Fst, grid, nodes, radius_deg=10.0,
                 n_quad=12, n_q=4, az_interp=False, chunk=16, site=B.SITE,
-                tangent="table"):
+                tangent="table", table_w=None):
     """The member M(c, phi, h, o) of the per-node arrays ``Fst`` (as
     :func:`member`, vectorised over the cap points by chunks)."""
     xs, ys, W = cap_points(radius_deg, n_quad)
@@ -301,7 +305,7 @@ def member_many(c, phi_deg, h_km, offset, L_km, Fst, grid, nodes, radius_deg=10.
     for i in range(0, xs.size, chunk):
         s = slice(i, i + chunk)
         o = column_many(pts[s], hs[s], rots[s], W[s], Fst, grid, nodes, n_q,
-                        az_interp, site=site, tangent=tangent)
+                        az_interp, site=site, tangent=tangent, table_w=table_w)
         out = o if out is None else out + o
     return out
 

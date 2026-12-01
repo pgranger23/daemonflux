@@ -4429,3 +4429,145 @@ changed by it. Before the run of an item the agent writes what it will compute i
 - What this implies for the full family, as an estimate marked as such.
 - If the envelope does not hold all of it: D2, then D1, then D3.
 - Hand-back: `c2/solver/WP_SOLVER_REPORT_J.md`, then the agent stops.
+
+**2026-12-01, stage A, phase 1d: results; the manager's reading of phase 1c is not
+supported; the wide tables are put on hold; the order of phase 1e, written before
+its runs.** This entry holds nothing of the reference of G2.3. The agent of the
+solver gets it as a copy (`c2/solver/stageA/GATES_STAGE_A_1e.md`). The agent's
+report is `c2/solver/WP_SOLVER_REPORT_J.md` (sha256 7874b148…); its plan note is
+`stageA/PHASE_1D_PLAN.md` (803f7f06…; nothing was appended). No table has been
+built. No boundary solve with the cutoff has run. All of phase 1d is reported, not
+gated.
+
+**The limit of the order was passed.** Phase 1d used 0.277 core-h against "at most
+0.25" (995 core-s in the agent's `time -v` files, summed by the manager). The
+members cost more than planned, because the count of the tables and the measure
+of T1 ran in the same process. The agent says so first in its report. It did not
+come back before the limit was passed, as the limits of stage A ask. The use
+stays inside "the rest" of the split.
+
+**D1. The cause of the floor of T2: the range in altitude.** Cap of 2°, the 2.5°
+grid, raw tables, 32 cap points. (i) is the family of T2 with the altitudes to 12
+km and without the offsets along the line. (ii) has the altitudes to 3 km and
+those offsets. Members: training / held out. Worst held-out entry in units of B0.
+"none": no rank up to 200.
+
+| family | members | worst entry, r = 10, 30, 100, 200 | r at 0.003 / 0.001 |
+|---|---|---|---|
+| (i) | 475 / 216 | 1.7e-2, 1.2e-2, 7.9e-3, 6.6e-3 | none / none |
+| (ii) | 606 / 282 | 3.9e-3, 1.7e-3, 1.3e-4, 3.5e-5 | 24 / 32 |
+| T2 | 630 / 303 | 2.2e-2, 1.2e-2, 8.7e-3, 5.8e-3 | none / none |
+
+- The altitude to 12 km moves the columns by up to 3.5° (1.4 cells of the grid,
+  1.75 cap radii). It makes the floor.
+- The offsets along the line raise the rank at low altitude (24 at 0.003, against
+  the 9 of C2). They leave no floor.
+
+**D2. A scaled analog of the full family.** Cap of 4°, the 2.5° grid, raw tables.
+Angles times 0.4, altitudes times 0.16: training altitudes 0 to 8 km, held out
+2.4 and 5.6 km; offsets of 10 km in training and of 5, 10 and 20 km held out, in
+the six directions. The largest move of a column is 1.43 cap radii, as in the
+family of `G2.11_family.md`. 894 training members, 225 held out. Rows: the
+worst held-out entry in units of B0; the worst |dK| in the measure of T1; the
+singular values.
+
+| r | 10 | 20 | 30 | 50 | 72 | 100 | 150 | 200 |
+|---|---|---|---|---|---|---|---|---|
+| entry | 1.2e-2 | 1.0e-2 | 9.0e-3 | 5.4e-3 | 2.8e-3 | 2.2e-3 | 2.1e-3 | 1.8e-3 |
+| \|dK\| (T1) | 6.4e-3 | 6.1e-3 | 5.0e-3 | 2.2e-3 | 1.0e-3 | 9.5e-4 | 9.0e-4 | 5.5e-4 |
+| s_r / s_0 | 1.8e-3 | 3.7e-4 | 1.5e-4 | 4.8e-5 | 2.4e-5 | 1.3e-5 | 4.8e-6 | 2.2e-6 |
+
+- r at 0.003: 72. At 0.001: no rank up to 200.
+- In the measure of T1: r = 31 at 0.005 in K, 74 at 0.001. That measure failed its
+  calibration (phase 1b): about twice too high for a pair with the same
+  attachment, 8.6 times too low for the pair in altitude. It is not a reading of
+  the cells.
+- Against the full family the analog is harder in one respect (a table spacing of
+  0.63 cap radii, against 0.5 in x and 0.25 in y) and easier in another (about a
+  third of the table cells swept). The agent cannot say which wins.
+
+**D3. The manager's reading of phase 1c is not supported.**
+- In every family the singular values reach rounding at the number of distinct
+  members: 200 of 260 in C2 (60 are copies at h = 0, where c and φ do not matter),
+  385 of 475, 510 of 606, 798 of 894. The families have full rank. That the
+  values of C2 "reach rounding by r = 200" said nothing about the tables. The
+  manager misread it.
+- The rank at 0.003 does not grow with the number of tables under a member. In C2
+  the tables per member go from 11 to 28 (caps of 2°, 4°, 6°) while r falls from
+  9 to 6.
+- A member is linear in the tables, but with weights that differ per line node
+  and sector. The number of tables does not bound the span.
+- What the numbers support (the agent). A floor appears when the columns move
+  across table cells by about a cap radius or more. It is higher where the cells
+  are coarse in units of the cap. (i): a move of 1.75 radii, a spacing of 1.25
+  radii, a floor of 6.5e-3. D2: 1.43, 0.63, 1.75e-3. C2: 0.9 or less, 5e-5.
+
+**What it means for G2.11 and for stage B (estimates, marked as such).**
+- The agent's estimate for the full family: r at 0.003 of order 50 to 150; the
+  registered r (0.001) above 200. The stop rule of G2.11 (r above 30) is then
+  expected to fire, with any of the three plans of tables.
+- Stage B at such a rank: 50 to 150 boundary solves, 180 to 530 core-h, against
+  55 to 105 in the design note.
+- G2.11 is not changed. It is not run yet (below).
+- What is not known: the rank that the cells need. The limit of G2.11 is per
+  entry, 0.001 of B0. The same members on two disjoint table sets differ by up to
+  0.13 of B0 per entry (phase 1c). At the level of the cells, the grids A and B (B
+  adds as many tables again, each with its own draw) moved no cell by more than
+  0.392% (G2.4(a)). The residual that a basis leaves is in part this pattern. No
+  measure on record reads its effect on the cells without a solve.
+
+**The manager's decisions.**
+- The wide tables are not built for now. The pilots say that G2.11 ends at its
+  stop rule whatever the plan of tables. And if the scheme is revised in what a
+  table must hold (draws per entry, spacing), tables built now would be built
+  twice. The question to the PI on raising stage A to about 33 core-h for the plan
+  R15 is withdrawn until the revision is in.
+- The two solves of G2.9 are not touched by this. They wait for the PI's answer on
+  the limit.
+- The PI is told the cost of stage B by the registered measure, and that a
+  revision on paper comes first.
+
+**Checks by the manager.**
+- Working tree against 3b2f9da: `family.py` changed (2e13e29e…; an optional
+  argument `table_w`, the default path unchanged); `gates/pilot_1d.py` new
+  (ed2bb0e4…). `boundary.py`, `run_solve3d.py`, `g2_9.py` and the driver have the
+  hashes of the entry above.
+- `test_family.py` run again (`c2/manager/stageA_check/pytest_manager_1d.log`):
+  10 passed.
+- The numbers of D1, D2 and D3 in the result files of `stageA/pilot1d/` agree with
+  the report.
+- `caps_G29/` and `sky_wide/` do not exist.
+
+**Compute.** Phase 1d: 0.277 core-h, peak 2.3 GB. Stage A stands at 2.94 of 26
+core-h, all of it in "the rest" (at most 3.5). Of the 0.56 left there, the family
+of G2.11 would take about 0.36. The split is unchanged.
+
+**Phase 1e (the order; written before its runs): a revision of the altitude
+scheme, on paper.** One note, `c2/solver/stageA/ALTITUDE_REVISION.md`, four pages
+at most. At most 0.15 core-h for checks on existing files, with a guard that
+stops a run before the limit is passed. No run is required. No table is built,
+no boundary solve with the cutoff is run, no Monte Carlo. The note is a proposal
+to the manager and the PI. Nothing in it is released by being written.
+- **N1. What the cells need.** Does a limit per entry bound the move of K, and
+  with what factor? How far above the need of the cells is 0.001 of B0 per entry,
+  for tables with one draw? A criterion at the level of the cells for the size of
+  the basis: its text, the solves it takes, their number. One candidate to judge:
+  the members are added in the order of their singular values, and the move of
+  the cells per added solve is the gate.
+- **N2. Pattern or smooth dependence.** Which part of the residual after rank r is
+  the one-draw pattern of the tables, and which part is a dependence on shift and
+  altitude that the basis misses? A way to tell them apart on existing tables
+  (for instance the same family on two disjoint table sets), with its result if
+  it fits the envelope.
+- **N3. Ways to a smaller basis.** For each: what it assumes, what it costs in
+  tables and solves, how it would be tested. At least: a truncation at a rank
+  fixed by the cells; tables with less pattern per entry (more draws, and what a
+  draw costs); a cap weight or an interpolation between tables that varies more
+  smoothly with the shift; fewer parameters in the family (which of c, φ, h and
+  the offsets the cells feel); a scheme without a basis.
+- **N4. A recommendation.** The scheme. The tables it needs, and whether the plans
+  R10 and R15 with one draw remain the right input. Proposals for the texts of
+  its gates. The cost of stage B with its range, and what sets the range. The
+  smallest compute that would narrow the range, and what its result would decide.
+- What cannot be shown on paper is said as such.
+- Hand-back: the note and a short final message, then the agent stops.
