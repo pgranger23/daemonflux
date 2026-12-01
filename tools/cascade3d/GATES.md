@@ -5021,3 +5021,88 @@ of 3.5. Stage A stands at 3.35 of 26 core-h, plus the running solves of G2.9.
 **Next.** Nothing is ordered from the agent. When the driver of G2.9 has ended, the
 manager records its result. He then starts the driver of G2.11d on the committed
 tree, as the gate text says.
+
+**2026-12-01. G2.9: FAILED at level 0. Level 1 is converged and becomes the setting
+of the boundary term. G2.11d starts now. The order of phase 1h, written before its
+runs.** This entry holds nothing of the reference of G2.3. The agent of the solver
+gets it as a copy (`c2/solver/stageA/GATES_STAGE_A_1j.md`).
+
+**G2.9: FAILED at level 0.** Result file `c2/solver/gates/G2.9/G2.9.md` (sha256
+303ebc0f…), script `gates/g2_9.py` (sha256 5edb9b51…), run by the registered
+driver, which the manager started.
+
+| step | largest \|dK\| | cells above 0.001 | mean signed dK | converged |
+|---|---|---|---|---|
+| level 1 against 0 | 3.21e-3 | 3879 of 4800 | +1.70e-3 | no |
+| level 2 against 1 | 5.96e-5 | 0 | −6.4e-6 | yes |
+
+- The limit is 0.001, as registered and as the PI left it.
+- Level 1 against 0. The largest move is in ν_μ, 2.5 to 4.0 GeV, in the row next
+  to the horizon, where K = 0.792. No cell moves by more than 0.005. The largest
+  relative move of Φ_cut is 0.45%, which is 0.90 of the 0.5% that the gate asks to
+  be reported. K rises in 4796 cells; the 4 that fall do so by at most 5e-7. The
+  mean rise per band goes from +1.3e-3 (0.1 to 0.16 GeV) through +2.4e-3 (0.6 to
+  1.6 GeV) to +4.5e-4 (6.3 to 10 GeV). The ten rows are alike (+1.7e-3 each), and
+  so are the four species. The sign is the one that the gate text names: the
+  present scheme makes the deficit too large.
+- Level 2 against 1. The largest move is 6.0e-5, in ν_e, 6.3 to 10 GeV. It is 17
+  times below the limit.
+- Straight ahead, before the solves, the same two steps gave 3.6e-3 and 1.5e-4.
+- Φ_0 is the same bit for bit at the three levels. The primal of every solve
+  equals the frozen primal bit for bit.
+
+**What follows, as registered.**
+- The gate is failed and is reported as failed (rule 2). It is not redefined.
+- Level 1 (`--e-moments 1`: the slope of the yield across a bin, taken about the
+  centroid of the content) becomes the setting of the boundary term. This is the
+  change that follows from this gate (rule 4), and it is the only one.
+- G2.1 and G2.2 are re-run as written and reported (phase 1h, below).
+- The re-run of G2.3 that rule 4 asks for is not released. It stays with the PI.
+- The cells of the cap of 10° in the new state exist already: they are those of
+  `caps_G29/level1/` (sha256 3a8f7a08…).
+
+**Checks by the manager** (`c2/manager/stageA_check/g2_9_recheck.txt`).
+- The numbers of the table, recomputed from the three cells files: the same.
+- The driver ended with status 0. `g2_9.py` ended with status 1, its code for
+  FAIL. Eight processes, each with the frozen primal bit for bit.
+- The record of the tree: level 1 ran on `3d6bd56`, level 2 on `95c0837`, both
+  clean. Between them only GATES.md and the six new files of phase 1g differ.
+- Compute: 6.44 core-h for the whole driver (the eight processes: 6.436), against
+  the 7.5 of its share. Peak 19.8 GB. 2 h 26 min on 4 cores.
+
+**G2.11d is not changed by this, and starts now.** Its text names the frozen
+energy scheme. Its deficit is read from a file, so the scheme of the boundary term
+does not enter its solves. Its control passed on the present tree. The change of
+the setting touches existing source files, so it waits until the driver of G2.11d
+has ended. The manager starts the driver on the commit of this entry.
+
+**Compute.** G2.9: 6.44 of 7.5. Stage A stands at 9.79 of 26 core-h. Projected
+with the two solves of G2.11d: 16.8. The 1.06 left in the share of G2.9 pays
+phase 1h.
+
+**Phase 1h (the order; written before its runs).** It starts when the driver of
+G2.11d has ended; the manager resumes the agent then. At most 0.9 core-h, cores
+4–19, at most 10 GB. No boundary solve, no table, no Monte Carlo. Before any run
+the agent writes `c2/solver/stageA/PHASE_1H_PLAN.md`.
+- **S1. The setting.** Level 1 becomes what the boundary term of a cap solve uses
+  when nothing is said. The agent lists the places in the code. Level 0 stays
+  reachable by an explicit option, so that the frozen results can be rebuilt. No
+  existing result is touched. Checks without a solve: the deficit of the cap of
+  10° built with nothing said equals the one built with `--e-moments 1` bit for
+  bit; built with the explicit level 0 it equals
+  `caps_G211d/control/frozen_deficit.npz` bit for bit. The tests that pin level 0
+  are listed with what was done to each.
+- **S2. G2.1, re-run as written,** in the new state: the assembly of G2.3 with the
+  transmission set to 1, against the same C1 solve. Result in
+  `c2/solver/gates/G2.1_level1/`. The first result stays where it is.
+- **S3. G2.2, re-run as written.** Result in `c2/solver/gates/G2.2_level1/`.
+  Before the run the agent says whether the scheme of the boundary term enters
+  the path of G2.2 at all. The manager reads the script's own description as: it
+  does not (the solver takes the binned transmission that MCEq also gets). If
+  that is so, the re-run repeats the first result, the report says so in these
+  words, and it is not counted as a test of level 1. The test of level 1 is then
+  what G2.9 gave: level 2 against level 1, in the cells and straight ahead.
+- **S4. The state.** A short note `c2/solver/stageA/STATE_LEVEL1.md`: what the new
+  state is, the one setting in which it differs from the frozen state, and which
+  stored results belong to which state.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_M.md`, then the agent stops.
