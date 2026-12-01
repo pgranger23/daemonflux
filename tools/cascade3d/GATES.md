@@ -3575,3 +3575,159 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
   irregular); item 1 starts from it.
 - This entry holds results of G2.3 and is closed to the agents of the solver and
   the skies.
+
+**2026-12-01, item 1: the manager's description of the level difference, and the
+tests it leads to, written before they are run.**
+- What was done. One script, `c2/manager/level/describe_level.py`, on files that
+  exist: the two result files of G2.3, the two solver states, the twenty runs of
+  the reference, the field-free Monte Carlo of C1 (`c1/mcref2`). Seconds of one
+  core; no solve, no table, no Monte Carlo. Output `describe_level.out`, checksums
+  in `SHA256SUMS` there. It is not a gate and decides nothing.
+- Two facts read in the code first.
+  - The kernel set of the solver (`ks_mc_pool2000_L32_losson.npz`) is built from
+    the event pools of the Monte Carlo itself (`pools_fix`). Noise of the pools is
+    shared by the reference and the solver; C1 measured the pool kernels within
+    0.4 to 0.5% of kernels from fresh events. The reading "noise of the pools in
+    the reference alone" is dropped.
+  - In the Monte Carlo the tally without cutoff, `n`, is filled from one of the
+    twelve turned copies of a shower; `s` (with cutoff) and `t` (straight line,
+    no cutoff) from all twelve.
+- What the description finds (cap of 10 degrees; K = flux with cutoff over flux
+  without; "share" = (K_MC - K_s) / (1 - K_MC), the part by which the solver's
+  deficit is the larger one; bands listed from 0.1 GeV up).
+  1. The altitude variant does not move the level. Share per band, state at
+     15 km: +0.3, +0.6, +0.3, +0.4, +3.5 +- 0.6, +1.8, +3.0, +18.3 +- 4.1, +11.9,
+     +8.7%; frozen state: the same within 0.1 point. Pulls (K_s - K_MC) / err:
+     -1.3 -1.5 -0.9 -0.4 -6.4 -1.6 -1.2 -4.5 -0.8 -0.4.
+  2. A small offset of one sign nearly everywhere. Rows cos Z 0.3 to 1, the disc
+     0 to 5 degrees and the ring 5 to 10 degrees taken apart (they share no
+     entry; frozen state): K_s is below K_MC in every band below 4 GeV in both
+     regions (16 of 16), by 0.0004 to 0.008, pulls -0.2 to -3.5. Of the azimuth
+     means that carry an error (374 of 400) the mean pull is -0.54 with an rms of
+     1.43; 14 are beyond 3, all 14 below.
+  3. Two bumps on top of it, in the bands 0.631 to 1 GeV and 2.512 to 3.981 GeV,
+     stronger near the horizon and in the ring. Band 0.631 to 1 GeV: share
+     +5.6 +- 1.0% in the rows cos Z 0 to 0.3, +1.8 +- 0.6% above; pull -4.4 in
+     the ring, -2.2 in the disc. Band 2.512 to 3.981 GeV: +24 +- 7% and
+     +12 +- 4%; pull -4.9 in the ring, -1.5 in the disc.
+  4. In the band 0.631 to 1 GeV, rows 0 to 0.3, the reference's own flux without
+     cutoff is low against the field-free Monte Carlo of C1: `n` / `mcref2` =
+     0.944 +- 0.016 (ring 0.933 +- 0.015, disc 0.979 +- 0.045); in the rows 0.3
+     to 0.6 and 0.6 to 1: 1.003 +- 0.009 and 0.998 +- 0.007. The solver without
+     cutoff in that corner: 1.004 +- 0.012 of `mcref2`, 1.063 +- 0.013 of `n`.
+     With cutoff the solver over `s` is 1.017 +- 0.005 in that band, the level
+     expected from C1 (about 1.8%). In this corner the two Monte Carlo samples
+     differ by 3.5 standard deviations and the solver sides with the one of C1.
+  5. The twenty runs show no outlier in K: the spread of the runs equals the
+     jackknife error in every band, the largest deviation of a run is 3.0 of its
+     standard deviations.
+  6. 26 of the 400 azimuth means have no cut entry in any run (K_MC = 1 with
+     error 0); the solver's K there is below 1 by up to 0.022. In fits weighted
+     by 1 / err^2 the cells with almost no cut entry dominate the two top bands
+     (deficit of the solver scaled by 0.59 and 0.11); these two factors are not
+     trusted.
+  7. No description with few parameters reaches the count needed (4640;
+     evaluated 4572; an exactly right solver 4675 +- 22): deficit scaled per band
+     4629, K scaled per band 4609, per band and species 4656, per band and row
+     4664.
+- Hypotheses. None is tested.
+  - H1' (replaces H1). In the band 0.631 to 1 GeV near the horizon it is a Monte
+    Carlo sample that is off, not the solver: `n` of the reference is low (or
+    `mcref2` high) by a fluctuation that the run-to-run error does not cover
+    (rare heavy entries), or by an effect of the event roll or of the code state
+    between the two. If the entries missing from `n` are mostly those of cut
+    primaries, K_MC is high there by the amount of item 3.
+  - H3a. The offset of item 2 comes from the energy grid of the boundary term.
+    Inside a bin of primary energy (ten per decade) the cut share is averaged
+    with the spectrum alone, and the kernels sit at the bin centre. The yield
+    rises through the bin, so the part that is cut is the part of low yield, and
+    the solver's deficit comes out too large by about beta L^2 r / 12: of order
+    0.002 in K (L = 0.23 the bin width in ln E, beta the logarithmic slope of the
+    yield, r the response density at the cutoff). Right sign and size; estimated
+    by hand, not computed.
+  - O1. The means of item 6: a solver that cuts where the Monte Carlo cuts
+    nothing, or a Monte Carlo with too few entries for one cut entry to be
+    expected.
+  - H4 and H5 (the eleven tangent chains set to zero; the cap weights in the
+    horizon row) stay as lesser candidates. No test is written for them here.
+- Tests registered now. They read files that exist, compare Monte Carlo with
+  Monte Carlo, cost seconds of one core, and are run by the manager after the
+  commit of this entry. The first reference of C2 (`c2/mcref`, no event roll,
+  seeds 9.0e8 to 1.28e9, twenty runs of 5e5 primaries) enters as a third Monte
+  Carlo sample. It is not compared with the solver, and its status for G2.3 does
+  not change.
+  - T1 (`c2/manager/level/t1_mc.py`, output `t1_mc.out`). Per band, for the rows
+    cos Z 0 to 0.3 and 0.3 to 1, for the cap of 10 degrees, the disc and the
+    ring, summed over species and azimuth, errors from the spread of the runs:
+    q1 = n(roll) / s(mcref2); q2 = n(first) / s(mcref2); q3 = n(roll) / n(first);
+    q4 = t(roll) / t(mcref2); q5 = t(first) / t(mcref2); q6 = n / t in the two
+    references and s / t in `mcref2`; q7 = K(roll) - K(first).
+    Reading, fixed now, for 0.631 to 1 GeV, rows 0 to 0.3, cap of 10 degrees:
+    (i) q2 within 2 standard deviations of 1 and q3 below 1 by more than 2: the
+    shortfall belongs to the roll reference alone. q4 then says where it sits:
+    q4 low as well, in the sample of primaries; q4 at 1 with q6 low, in the 3D
+    part (the roll, or the one copy that fills `n`).
+    (ii) q2 below 1 by more than 2 and q3 within 2 of 1: both runs of C2 are low
+    against C1. It is then no fluctuation of one reference; the question moves
+    to what changed in the Monte Carlo between the code states, and to why the
+    solver follows C1.
+    (iii) anything else: not decided at this sample size. H1' stays open, and
+    only a new Monte Carlo run can decide it.
+    q7 is reported for every band and row group. In the corner of (i), more than
+    2 standard deviations above 0 counts for H1', within 1 against it. Caveat
+    fixed now: the first reference lacks the roll, whose effect on the level is
+    not known, so q7 alone decides nothing.
+  - T2 (`c2/manager/level/t2_runs.py`, output `t2_runs.out`), on the per-run
+    files of the three samples (with the squared sums per primary).
+    (a) `n` (in `mcref2`: `s`) of each run in the corner of T1: mean, spread,
+    skewness, largest run. A sample whose largest run stands more than 3.5
+    standard deviations of the other runs above their mean, or whose skewness is
+    above 1.5, is marked as holding a heavy entry; its mean in the corner is
+    then not trusted over the others.
+    (b) the effective number of primaries (sum w)^2 / sum w^2 per run in the
+    corner, from the squared sums (an upper bound: the sum over cells neglects
+    the correlation between the cells of one primary). Below 100 marks heavy
+    entries.
+    (c) for the 26 means of item 6: the effective number of `n` and the number
+    of cut entries expected if the solver's K were right, N_eff (1 - K_s). Below
+    3 in a mean: the zero of the Monte Carlo says nothing there. If that holds
+    for all 26, O1 is dropped. Above 10 in five means or more: O1 stands as a
+    difference of the solver.
+    (d) reported without a reading: n(roll) / n(first) on the fine energy grid
+    of the run files in the rows 0 to 0.3, to see whether the shortfall follows
+    the band edges.
+- Not run, because it needs the solver: a test of H3a. It is a convergence gate
+  inside the solver (the boundary term on a finer grid of primary energy, or
+  with the cut share weighted inside the bin), to be written as a gate before
+  its run, with its cost, in the plan that goes to the PI. Said openly: the
+  manager proposes this gate knowing the residuals of G2.3. The gate itself uses
+  nothing of the reference, and a change of setting would follow from its
+  failure alone.
+- This entry holds results of G2.3 and is closed to the agents of the solver and
+  the skies.
+
+**2026-12-01, a breach of the rule on blindness, found by the manager and
+reported to the PI.**
+- The design agent of item 2 (the altitude note) stated in its hand-back that
+  its starting context held the outcomes of both evaluations of G2.3: the counts
+  of the three parts and one line on the misfit. The source is the index of the
+  manager's own memory notes (`MEMORY.md`), which the harness loads into every
+  agent it starts. The manager wrote results into that index from 2026-11-24 on.
+- Who was reached: every agent started after the first result of 2026-11-24.
+  That is the agents of the altitude tables and of G2.4(b) (reports E and F) and
+  the design agent. The agents of the two evaluations of G2.3 are evaluators and
+  are not bound by the rule.
+- What was not in the index: no content of the reference, no cell, no threshold
+  file, no result file. The three counts needed by G2.3 (4640, 97, 8) were in it
+  as well; since when is not reconstructed here (2026-11-24 at the latest).
+- What it touches. G2.4(b) was written before the first evaluation, its settings
+  were fixed by the manager in the entries of 2026-11-30 (known and on record),
+  and it failed; the second evaluation failed. No pass rests on work by an agent
+  that was reached. The design note (`c2/solver/DESIGN_NOTE_ALTITUDE.md`) was
+  written by an agent that had the outcomes in its context; it states that it
+  used none of them and argues from G2.4(b), the stencil check and three checks
+  of its own. It is kept with this caveat; whether it is redone by a blind agent
+  is put to the PI.
+- Repaired the same day: the index holds no result any more; the brief of every
+  agent of the solver or the skies now forbids the memory directory.
+- This entry names no result and no content of the reference.
