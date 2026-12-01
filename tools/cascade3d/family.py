@@ -214,7 +214,7 @@ def _alpha_deg(cosz, h_km):
 
 
 def column_many(rh, h_km, rot_deg, wq, Fst, grid, nodes, n_q=4, az_interp=False,
-                n_sectors=B.N_SECTORS, site=B.SITE):
+                n_sectors=B.N_SECTORS, site=B.SITE, tangent="table"):
     """Weighted sum over points of the columns of the per-node arrays ``Fst``
     (n_tables, nn, ns, ...; index = grid node) at the points ``rh`` (nP, 3) and
     altitudes ``h_km`` (nP,), sectors in frames turned by ``rot_deg`` (nP,), weights
@@ -226,15 +226,31 @@ def column_many(rh, h_km, rot_deg, wq, Fst, grid, nodes, n_q=4, az_interp=False,
     kind = np.asarray(nodes["kind"])
     cz = np.asarray(nodes["cosz"], float)
     nn = kind.size
-    ang = np.where(kind[None] == 0, _alpha_deg(cz[None], np.asarray(h_km)[:, None]),
-                   0.0)                                           # (nP, nn)
+    hh = np.asarray(h_km, float)[:, None]
+    ang = np.where(kind[None] == 0, _alpha_deg(cz[None], hh), 0.0)   # (nP, nn)
+    out_b = np.zeros((nP, nn), bool)
+    if tangent in ("in", "out"):
+        # tangent nodes through the point (stage A, phase 1c, C3): the tangent point
+        # ahead ("in") or behind ("out") at beta; h_t >= h: no such line, the
+        # tables' convention is kept
+        ht = np.asarray(nodes["ht_km"], float)[None]
+        rt = R_E_KM + ht
+        with np.errstate(invalid="ignore"):
+            beta = np.degrees(np.arccos(np.clip(rt / (R_E_KM + hh), -1.0, 1.0)))
+        through = (kind[None] == 1) & (ht < hh)
+        ang = np.where(through, beta, ang)
+        if tangent == "out":
+            out_b = through
+    elif tangent != "table":
+        raise ValueError("tangent: 'table', 'in' or 'out'")
     psi = (np.arange(n_sectors)[:, None] + (np.arange(n_q)[None] + 0.5) / n_q) * (
         360.0 / n_sectors)
     az = (psi[None, None] + np.asarray(rot_deg)[:, None, None, None]) % 360.0
     az = np.broadcast_to(az, (nP, nn, n_sectors, n_q))
     A = np.broadcast_to(ang[:, :, None, None], az.shape)
-    p, fwd = B.geodesic(rh[:, None, None, None, :], az + 180.0, A)
-    gaz = np.where(A == 0.0, az, (fwd + 180.0) % 360.0)
+    OB = np.broadcast_to(out_b[:, :, None, None], az.shape)
+    p, fwd = B.geodesic(rh[:, None, None, None, :], np.where(OB, az, az + 180.0), A)
+    gaz = np.where(A == 0.0, az, np.where(OB, fwd % 360.0, (fwd + 180.0) % 360.0))
     gx, gy = B.xy_of(p.reshape(-1, 3), site)
     idx, w, inside = grid.weights_xy(gx, gy)
     if not np.all(inside):
@@ -262,7 +278,8 @@ def column_many(rh, h_km, rot_deg, wq, Fst, grid, nodes, n_q=4, az_interp=False,
 
 
 def member_many(c, phi_deg, h_km, offset, L_km, Fst, grid, nodes, radius_deg=10.0,
-                n_quad=12, n_q=4, az_interp=False, chunk=16, site=B.SITE):
+                n_quad=12, n_q=4, az_interp=False, chunk=16, site=B.SITE,
+                tangent="table"):
     """The member M(c, phi, h, o) of the per-node arrays ``Fst`` (as
     :func:`member`, vectorised over the cap points by chunks)."""
     xs, ys, W = cap_points(radius_deg, n_quad)
@@ -284,6 +301,76 @@ def member_many(c, phi_deg, h_km, offset, L_km, Fst, grid, nodes, radius_deg=10.
     for i in range(0, xs.size, chunk):
         s = slice(i, i + chunk)
         o = column_many(pts[s], hs[s], rots[s], W[s], Fst, grid, nodes, n_q,
-                        az_interp, site=site)
+                        az_interp, site=site, tangent=tangent)
         out = o if out is None else out + o
     return out
+
+
+class RectGrid:
+    """Bilinear weights on a rectilinear grid of the azimuthal-equidistant map (any
+    increasing axes; the wide tables of plan R10: x every 5 deg, y every 2.5 deg
+    for |y| <= 10 and every 5 deg beyond).  The interface of
+    ``boundary.LocationGrid`` that the boundary code uses: ``n``, ``x``, ``y``,
+    ``site``, ``node_index``, ``check_table``, ``positions``, ``weights_xy``,
+    ``weights``, ``cap_weights``.  Node index ``i * ny + j``."""
+
+    def __init__(self, axis_x, axis_y, site=B.SITE):
+        self.axis_x = np.asarray(axis_x, float)
+        self.axis_y = np.asarray(axis_y, float)
+        if np.any(np.diff(self.axis_x) <= 0) or np.any(np.diff(self.axis_y) <= 0):
+            raise ValueError("axes must increase")
+        self.site = tuple(site)
+        X, Y = np.meshgrid(self.axis_x, self.axis_y, indexing="ij")
+        self.x, self.y = X.ravel(), Y.ravel()
+        self.n = self.x.size
+
+    def node_index(self, x, y):
+        i = int(np.flatnonzero(np.abs(self.axis_x - x) < 1e-9)[0])
+        j = int(np.flatnonzero(np.abs(self.axis_y - y) < 1e-9)[0])
+        return i * self.axis_y.size + j
+
+    def check_table(self, table, p, tol=1e-9):
+        xy = np.asarray(table.xy, float)
+        if abs(xy[0] - self.x[p]) > tol or abs(xy[1] - self.y[p]) > tol:
+            raise ValueError(f"table at {tuple(xy)} is not node {p}")
+
+    def positions(self):
+        return B.pos_from_xy(self.x, self.y, self.site)
+
+    def weights_xy(self, x, y):
+        x = np.atleast_1d(np.asarray(x, float))
+        y = np.atleast_1d(np.asarray(y, float))
+        ax, ay = self.axis_x, self.axis_y
+        nx, ny = ax.size, ay.size
+        inside = ((x >= ax[0] - 1e-12) & (x <= ax[-1] + 1e-12) & (y >= ay[0] - 1e-12)
+                  & (y <= ay[-1] + 1e-12))
+        i0 = np.clip(np.searchsorted(ax, x, side="right") - 1, 0, nx - 2)
+        j0 = np.clip(np.searchsorted(ay, y, side="right") - 1, 0, ny - 2)
+        tx = np.clip((x - ax[i0]) / (ax[i0 + 1] - ax[i0]), 0.0, 1.0)
+        ty = np.clip((y - ay[j0]) / (ay[j0 + 1] - ay[j0]), 0.0, 1.0)
+        idx = np.stack([i0 * ny + j0, (i0 + 1) * ny + j0, i0 * ny + j0 + 1,
+                        (i0 + 1) * ny + j0 + 1], 1)
+        w = np.stack([(1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty], 1)
+        return idx, w, inside
+
+    def weights(self, points):
+        x, y = B.xy_of(points, self.site)
+        return self.weights_xy(x, y)
+
+    def cap_weights(self, radius_deg, n_quad=100, shift=(0.0, 0.0)):
+        xs, ys, W = cap_points(radius_deg, n_quad)
+        idx, w, inside = self.weights_xy(xs + shift[0], ys + shift[1])
+        if not np.all(inside):
+            raise ValueError("cap (with its shift) leaves the grid")
+        out = np.zeros(self.n)
+        np.add.at(out, idx.ravel(), (w * W[:, None]).ravel())
+        return out / out.sum()
+
+
+def r10_axes(radius=24.76):
+    """Axes of plan R10 covering the disk of ``radius`` degrees with whole cells."""
+    m = 5.0 * np.ceil(radius / 5.0)
+    ax = np.arange(-m, m + 1e-9, 5.0)
+    ay = np.unique(np.concatenate([np.arange(-m, m + 1e-9, 5.0),
+                                   np.arange(-10.0, 10.0 + 1e-9, 2.5)]))
+    return ax, ay

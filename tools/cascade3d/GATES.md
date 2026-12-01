@@ -4319,3 +4319,113 @@ of an item the agent writes what it will compute in
 - **C4.** The time per member of the vectorised family at the settings of
   `G2.11_family.md`; the rectilinear grid of the wide tables with its test.
 - Hand-back: `c2/solver/WP_SOLVER_REPORT_I.md`, then the agent stops.
+
+**2026-12-01, stage A, phase 1c: results; the code of the two solves of G2.9
+checked, no solve run; the order of phase 1d, written before its runs.** This
+entry holds nothing of the reference of G2.3. The agent of the solver gets it as a
+copy (`c2/solver/stageA/GATES_STAGE_A_1d.md`). The agent's report is
+`c2/solver/WP_SOLVER_REPORT_I.md` (sha256 c36f55d8…); its plan note, with one
+correction, one addition and one stop appended with their reasons, is
+`stageA/PHASE_1C_PLAN.md` (ea98880a…). No table has been built. No boundary solve
+with the cutoff has run. All of phase 1c is reported, not gated.
+
+**C1. The code of the two solves of G2.9.**
+- `gates/run_solve3d.py run --e-moments N` (931c81c2…). No option and N = 0 run
+  the frozen path. N = 1 and 2 take the deficit of `EnergyMoments(N)` on the
+  chains, without clipping. The primal is not touched.
+- `gates/g2_9.py` (5edb9b51…). Levels 0, 1, 2 as fixed above; level 0 is the
+  frozen `caps_M8/cap10_B`. It stops unless the primal of every file of the levels
+  1 and 2 equals the frozen primal bit for bit. The limit is one constant, 0.001,
+  and the script refuses to run if its sentence is not in the gate text. One
+  result file, never overwritten. Next to the verdict it gives, per step, the
+  largest |dK|, the mean signed dK and the cells above 0.001 and above 0.005.
+- `gates/run_caps_G29.sh` (190da6d7…). The levels 1 and 2 into
+  `c2/solver/caps_G29/`, one process at a time on four cores, a stop if a primal
+  differs, a guard at 7.5 core-h, then the gate script. Its solve command is that
+  of `run_caps_M8.sh` for `cap10_B` with the option added (compared by the
+  manager).
+- Dry run: the two boundaries built, not solved. In units of B0 per entry: level
+  1 against 0 moves the deficit by 6.6e-2 at most, mean signed −6.6e-4 (less
+  deficit); level 2 against 1 by 1.6e-2 at most, mean +3e-6.
+- At the levels 1 and 2 the deficit of an entry lies between −0.063 and 1.028 of
+  B0. The scheme is linear and moves content across a bin edge; nothing is
+  clipped. This belongs to the sequence as fixed. What it does to K is what the
+  gate measures.
+- Not started. The solves wait for the PI's answer on the limit (entry above).
+
+**C2. The floor against the cap radius, and a control without a fit**
+(`stageA/pilot1c/c2_analyse.json`, 425c2c10…; `c2_quad.json`, 9b6e0569…).
+- A family at low altitude: h up to 3 km, horizontal offsets up to 25 km, 260
+  training members and 72 held out, grid A, raw tables, 128 cap points. There is
+  no floor. Worst held-out entry at r = 200: 1.3e-5, 2.3e-5, 4.8e-5 of B0 for the
+  caps of 2°, 4°, 6°. r at 0.003: 9, 6, 6. r at 0.001: 20, 15, 12.
+- The control. The same members on two disjoint table sets of the same spacing
+  (grid A, and the rows of grid B that are not in A) differ by up to 0.13 of B0
+  per entry. The basis of one set leaves 0.09 to 0.12 of the members of the other,
+  at every rank up to 200.
+- A subset of the family of T2 with 32 and with 128 cap points keeps its floor
+  (8.7e-3 and 9.8e-3 at r = 150). The floor of T2 is not the quadrature.
+- The agent's reading, which the manager shares. The granularity is a fixed
+  pattern of a table set. It is a matter of accuracy, the one of G2.10(b). It makes
+  no floor while the columns stay within a few table cells. The floor of T2 comes
+  with the range of the family (altitudes to 12 km, offsets along the line).
+- The manager's reading, to be tested. A member is linear in the tables. The
+  singular values of the low-altitude family reach rounding (4e-16) by r = 200,
+  with 260 members: the family lies in a space that the tables under its
+  columns span. The more tables a family sweeps, the more of each table's own
+  pattern its basis must hold. If so, the rank of the full family per entry counts
+  table patterns. It is not the size of the smooth dependence, which is what
+  stage B needs.
+- For the cap of 10° the pilots give no bound: r at 0.003 lies between about 6
+  and more than 200 (the agent's estimate).
+
+**C3. Tangent chains in both conventions: not done.** The code is written and
+tested (`family.column_many(tangent=)`). The pilot cost twice its plan and the
+agent stopped it after 10.8 core-min to keep the envelope. The growth of the rank
+is not known. No gate of stage A needs it. It is put off to the plan of stage B.
+
+**C4.** The vectorised family takes 1.12 core-s per member at the settings of
+`G2.11_family.md`: about 0.36 core-h for its 1159 members (estimate).
+`family.RectGrid` is written with its tests. On the axes of grid A it agrees with
+`LocationGrid` to rounding (1e-12), not bit for bit (correction 1 of the plan
+note). `LocationGrid` stays the path of everything on `sky/`.
+
+**Checks by the manager.**
+- Working tree against 4494ae2: six files changed, one new (`gates/pilot_1c.py`).
+  `boundary.py` is unchanged (548acbcb…, the hash of the fixed variation).
+  `assemble3d.py` and `solver3d.py` are untouched.
+- The change of `run_solve3d.py`, the gate script and the driver read in full.
+- `test_boundary.py`, `test_family.py`, `test_assemble3d.py`, `gates/test_g2_9.py`
+  run again (`c2/manager/stageA_check/pytest_manager_1c.log`): 55 passed.
+- `caps_G29/` and `sky_wide/` do not exist.
+
+**Compute.** Phase 1c: 0.69 core-h (the agent's `time -v` files), peak 0.9 GB. The
+manager's check: 0.09. Stage A stands at 2.66 of 26 core-h, all of it in "the
+rest" (at most 3.5). The split is unchanged.
+
+**Phase 1d (the order; written before its runs).** At most 0.25 core-h in all, at
+most 20 cores and 30 GB. Existing tables only: no table is built, no boundary
+solve with the cutoff is run, no Monte Carlo. Reported, not gated. G2.11 is not
+changed by it. Before the run of an item the agent writes what it will compute in
+`c2/solver/stageA/PHASE_1D_PLAN.md`.
+- **D1. The cause of the floor of T2.** The family of T2 (cap of 2°, the 2.5°
+  grid, raw tables) twice: with the altitudes to 12 km and without the offsets
+  along the line; with the altitudes to 3 km and with them. Reported: the worst
+  held-out entry against the rank, r at 0.003 and at 0.001, the singular values.
+- **D2. A scaled analog of the full family.** On `sky/`, a family in which the
+  largest displacement of a column, in units of the cap radius, is that of the
+  family of `G2.11_family.md` (about 14.3° for 10°), with every kind of offset
+  present and scaled alike, and the reach inside the tables. The agent fixes the
+  cap radius (as large as the tables allow), the altitudes and the members in the
+  plan note. It says where the analog is harder and where it is easier than the
+  full family: the table spacing in units of the cap, the granularity left after
+  the cap average, the number of tables swept. Reported: as D1, and the worst
+  |dK| against the rank in the measure of T1 (as in T2), with r at 0.005 and at
+  0.001 in K.
+- **D3. The manager's reading, tested.** For the families of D1 and D2 and the
+  low-altitude family of C2: the number of tables that carry weight in a member
+  of the family, next to the rank at which the singular values reach rounding,
+  if they do, and next to r at 0.003.
+- What this implies for the full family, as an estimate marked as such.
+- If the envelope does not hold all of it: D2, then D1, then D3.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_J.md`, then the agent stops.

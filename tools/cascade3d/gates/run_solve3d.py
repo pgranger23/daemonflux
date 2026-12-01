@@ -77,6 +77,13 @@ def run_boundary(a, ry, ks):
     import assemble3d as A3
     import boundary as B
 
+    e_sub = int(getattr(a, "e_sub", 1))
+    e_mom = getattr(a, "e_moments", None)
+    if e_mom is not None:
+        if e_sub != 1:
+            raise SystemExit("--e-moments and --e-sub exclude each other")
+        if int(e_mom) not in (0, 1, 2):
+            raise SystemExit("--e-moments: 0, 1 or 2")
     grid = B.LocationGrid(B.parse_spacing(a.spacing), a.half_width)
     shift = parse_shift(a.shift)
     if a.cap > 0:
@@ -95,10 +102,15 @@ def run_boundary(a, ry, ks):
     gw = B.GroupWeights(ks.e_bins, model="GSFG:GH")
     nodes = B.line_nodes()
     cw = B.chain_weights(ry, nodes)
-    e_sub = int(getattr(a, "e_sub", 1))
-    if e_sub == 1:
+    if e_sub == 1 and not e_mom:
+        # the frozen path (also for --e-moments 0: level 0 is the present scheme)
         Dc, used = A3.grid_deficit(a.sky_dir, grid, weights, gw, ks, cw,
                                    h_ref_km=a.h_ref)
+        if e_mom is not None:
+            where["e_moments"] = 0
+    elif e_mom:
+        Dc, used = energy_moments_deficit(a, grid, weights, ks, cw)
+        where["e_moments"] = int(e_mom)
     else:
         Dc, used = energy_level_deficit(a, grid, weights, ks, cw)
         where["e_sub"] = e_sub
@@ -140,6 +152,41 @@ def energy_level_deficit(a, grid, weights, ks, cw):
         t = B.SkyTable.load(path)
         grid.check_table(t, p)
         Dp = w * B.deficit_chains(EL.deficit_lines(t), cw, EL.b0)
+        D = Dp if D is None else D + Dp
+        used.append((p, float(w), path))
+    return D, used
+
+
+def chains_linear(D_lines, cw, b0):
+    """``boundary.deficit_chains`` without its clip (a linear scheme: the moments
+    may move a little deficit beyond a bin's own boundary); lines that never reach
+    the injection sphere carry b0."""
+    i0, i1, w0, w1, never = cw
+    D = (w0[:, None, None, None] * D_lines[i0]
+         + w1[:, None, None, None] * D_lines[i1])
+    D[never] = np.asarray(b0, float).T[None]
+    return D
+
+
+def energy_moments_deficit(a, grid, weights, ks, cw):
+    """The cap deficit of ``run_boundary`` at the level of ``--e-moments`` (G2.9 as
+    fixed on 2026-12-01: ``boundary.EnergyMoments``): sum_P W_P D_P with
+    ``EnergyMoments(order).deficit_lines`` of each table, on the chains without
+    clipping.  The no-cutoff boundary is unchanged, so the primal is not touched."""
+    import assemble3d as A3
+    import boundary as B
+
+    _idx, b0 = A3.b0_rows(ks)
+    EM = B.EnergyMoments(ks.e_bins, ks.e_grid, np.asarray(b0, float),
+                         int(a.e_moments), model="GSFG:GH")
+    D, used = None, []
+    for p, w in enumerate(weights):
+        if w == 0.0:
+            continue
+        path = B.table_path(a.sky_dir, (grid.x[p], grid.y[p]), a.h_ref)
+        t = B.SkyTable.load(path)
+        grid.check_table(t, p)
+        Dp = w * chains_linear(EM.deficit_lines(t), cw, EM.b0)
         D = Dp if D is None else D + Dp
         used.append((p, float(w), path))
     return D, used
@@ -274,6 +321,10 @@ def main(argv=None):
                     help="G2.9 (stage A): sub-bins per energy bin of the boundary "
                     "term (boundary.EnergyLevels; Phi_0 alike: the primal takes the "
                     "level's no-cutoff boundary); 1: the frozen scheme")
+    ap.add_argument("--e-moments", type=int, default=None,
+                    help="G2.9 (fixed 2026-12-01): level 0, 1 or 2 of the moments "
+                    "of the energy treatment (boundary.EnergyMoments); 0 and no "
+                    "option: the frozen path; excludes --e-sub")
     ap.add_argument("--M", type=int, default=12)
     ap.add_argument("--orders", default="all")
     ap.add_argument("--batch", type=int, default=2)
