@@ -154,25 +154,29 @@ def geom():
 
 
 def test_e_moments_0_is_the_frozen_boundary(geom):
-    """--e-moments 0 runs the frozen path: the boundary bit for bit; the record
-    gains only the key e_moments.  Levels 1 and 2 move the deficit; order 0 through
-    EnergyMoments agrees with the frozen path to rounding."""
+    """Since G2.9 the setting is level 1: nothing said equals --e-moments 1 bit for
+    bit; --e-moments 0 runs the frozen path (``grid_deficit`` with
+    ``GroupWeights``) bit for bit; order 0 through EnergyMoments with unclipped
+    chains agrees with the frozen path to rounding."""
     import boundary as B
     import run_solve3d as RS
     import assemble3d as A3
 
     ry, ks = geom
-    D_f, u_f, w_f = RS.run_boundary(_args(), ry, ks)
+    assert RS.DEFAULT_E_MOMENTS == 1
+    D_n, u_n, w_n = RS.run_boundary(_args(), ry, ks)
+    D_1, u_1, w_1 = RS.run_boundary(_args(e_moments=1), ry, ks)
+    assert np.array_equal(D_n, D_1) and u_n == u_1 and w_n == w_1
+    assert w_n["e_moments"] == 1
     D_0, u_0, w_0 = RS.run_boundary(_args(e_moments=0), ry, ks)
-    assert np.array_equal(D_f, D_0) and u_f == u_0
-    assert w_0.pop("e_moments") == 0 and w_0 == w_f and "e_moments" not in w_f
-    D_1, _u, w_1 = RS.run_boundary(_args(e_moments=1), ry, ks)
-    assert w_1["e_moments"] == 1 and not np.array_equal(D_1, D_f)
-    # order 0 through EnergyMoments and the unclipped chains: rounding only
+    assert w_0["e_moments"] == 0 and not np.array_equal(D_0, D_1)
     _i, b0 = A3.b0_rows(ks)
     grid = B.LocationGrid((5.0, 1.25), 10.0)
     W = grid.cap_weights(10.0)
     cw = B.chain_weights(ry, B.line_nodes())
+    gw = B.GroupWeights(ks.e_bins, model="GSFG:GH")
+    D_f, _u = A3.grid_deficit(RS.SKY_DIR, grid, W, gw, ks, cw)
+    assert np.array_equal(D_0, D_f)
     EM = B.EnergyMoments(ks.e_bins, ks.e_grid, np.asarray(b0, float), 0)
     D = None
     for p in np.flatnonzero(W):

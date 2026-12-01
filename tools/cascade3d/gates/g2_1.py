@@ -94,7 +94,16 @@ def main(argv=None):
     ap.add_argument("--M", type=int, default=8)
     ap.add_argument("--sky-dir", default=SKY)
     ap.add_argument("--name", default="G2.1")
+    ap.add_argument("--e-moments", type=int, default=None,
+                    help="level of the boundary term (default: the setting, "
+                    "run_solve3d.DEFAULT_E_MOMENTS; 0: the frozen scheme)")
     a = ap.parse_args(argv)
+    import run_solve3d as RS
+
+    if a.e_moments is None:
+        a.e_moments = RS.DEFAULT_E_MOMENTS
+    if a.e_moments not in (0, 1, 2):
+        raise SystemExit("--e-moments: 0, 1 or 2")
     os.makedirs(a.outdir, exist_ok=True)
     md, js = (os.path.join(a.outdir, a.name + s) for s in (".md", ".json"))
     for p in (md, js):
@@ -112,6 +121,9 @@ def main(argv=None):
     if meta["boundary"].get("cap_deg") != 10.0 or tuple(
             meta["boundary"]["spacing_deg"]) != (5.0, 1.25):
         raise SystemExit("the solve is not the cap of 10 deg on grid B")
+    if int(meta["boundary"].get("e_moments", 0)) != a.e_moments:
+        raise SystemExit(f"the solve's boundary term is level "
+                         f"{meta['boundary'].get('e_moments', 0)}, not {a.e_moments}")
     ks = K.KernelSet.load(g2_7.KS_PATH)
     grid = B.LocationGrid((5.0, 1.25), 10.0)
     W = grid.cap_weights(10.0)
@@ -122,7 +134,19 @@ def main(argv=None):
     # transmission 1 everywhere: also on the chains that never reach the injection
     # sphere (transmission 0 by the convention of the solves)
     cw = (i0, i1, w0, w1, np.zeros_like(never))
-    D, used = A3.grid_deficit(a.sky_dir, grid, W, gw, ks, cw, tables=tabs)
+    if a.e_moments == 0:
+        D, used = A3.grid_deficit(a.sky_dir, grid, W, gw, ks, cw, tables=tabs)
+    else:
+        # the setting of the boundary term (run_solve3d.DEFAULT_E_MOMENTS, level 1
+        # since G2.9): the moments, cap-weighted, chains without clip
+        _idx, b0 = A3.b0_rows(ks)
+        EM = B.EnergyMoments(ks.e_bins, ks.e_grid, np.asarray(b0, float),
+                             a.e_moments, model="GSFG:GH")
+        D, used = None, []
+        for p in np.flatnonzero(W):
+            x = W[p] * RS.chains_linear(EM.deficit_lines(tabs[p]), cw, EM.b0)
+            D = x if D is None else D + x
+            used.append((int(p), float(W[p]), getattr(tabs[p], "path", None)))
     zero_deficit = bool(not np.any(D))
     if not zero_deficit:
         raise SystemExit("the deficit with transmission 1 is not exactly zero")
@@ -140,6 +164,7 @@ def main(argv=None):
     res = {"gate": "G2.1", "verdict": "PASS" if ok else "FAIL",
            "max_rel": float(rel.max()), "index": [int(x) for x in i],
            "n_tables": len(used), "M": a.M, "zero_deficit": zero_deficit,
+           "e_moments": a.e_moments,
            "inputs": {C1_SOLVE: sha256(C1_SOLVE), files[0]: sha256(files[0])},
            "script_sha256": sha256(os.path.abspath(__file__)),
            "command": " ".join(sys.argv)}
@@ -147,6 +172,9 @@ def main(argv=None):
         json.dump(res, fh, indent=1)
     L = ["# Gate G2.1: transmission 1 reproduces C1", "", GATE, "",
          f"## Result: **{res['verdict']}**", "",
+         f"Boundary term at level {a.e_moments} of the moments "
+         f"({'the frozen scheme' if a.e_moments == 0 else 'the setting since G2.9'}"
+         ").", "",
          f"Assembly of G2.3 (cap of 10 deg on grid B, {len(used)} tables with "
          f"non-zero weight, transmission set to 1 everywhere, orders 0..{a.M}): the "
          "deficit is exactly zero, so the tangent response is exactly zero. Largest "

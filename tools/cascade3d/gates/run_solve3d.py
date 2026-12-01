@@ -42,6 +42,10 @@ sys.path.insert(0, _HERE)
 
 N3 = os.environ.get("N3", "/home/pigrange/mc3d_work/runs/native3d")
 SKY_DIR = os.path.join(N3, "c2", "solver", "sky")
+#: the setting of the boundary term when nothing is said: level 1 of the moments
+#: (``boundary.EnergyMoments``).  G2.9 FAILED at level 0 on 2026-12-01 and level 1,
+#: converged, became the setting (rule 4).  ``--e-moments 0`` is the frozen scheme.
+DEFAULT_E_MOMENTS = 1
 
 
 def cpu():
@@ -84,6 +88,8 @@ def run_boundary(a, ry, ks):
             raise SystemExit("--e-moments and --e-sub exclude each other")
         if int(e_mom) not in (0, 1, 2):
             raise SystemExit("--e-moments: 0, 1 or 2")
+    elif e_sub == 1:
+        e_mom = DEFAULT_E_MOMENTS          # the setting when nothing is said
     grid = B.LocationGrid(B.parse_spacing(a.spacing), a.half_width)
     shift = parse_shift(a.shift)
     if a.cap > 0:
@@ -103,13 +109,12 @@ def run_boundary(a, ry, ks):
     nodes = B.line_nodes()
     cw = B.chain_weights(ry, nodes)
     if e_sub == 1 and not e_mom:
-        # the frozen path (also for --e-moments 0: level 0 is the present scheme)
+        # the frozen path: --e-moments 0, level 0, the scheme of the frozen state
         Dc, used = A3.grid_deficit(a.sky_dir, grid, weights, gw, ks, cw,
                                    h_ref_km=a.h_ref)
-        if e_mom is not None:
-            where["e_moments"] = 0
+        where["e_moments"] = 0
     elif e_mom:
-        Dc, used = energy_moments_deficit(a, grid, weights, ks, cw)
+        Dc, used = energy_moments_deficit(a, grid, weights, ks, cw, int(e_mom))
         where["e_moments"] = int(e_mom)
     else:
         Dc, used = energy_level_deficit(a, grid, weights, ks, cw)
@@ -168,7 +173,7 @@ def chains_linear(D_lines, cw, b0):
     return D
 
 
-def energy_moments_deficit(a, grid, weights, ks, cw):
+def energy_moments_deficit(a, grid, weights, ks, cw, order=None):
     """The cap deficit of ``run_boundary`` at the level of ``--e-moments`` (G2.9 as
     fixed on 2026-12-01: ``boundary.EnergyMoments``): sum_P W_P D_P with
     ``EnergyMoments(order).deficit_lines`` of each table, on the chains without
@@ -177,8 +182,9 @@ def energy_moments_deficit(a, grid, weights, ks, cw):
     import boundary as B
 
     _idx, b0 = A3.b0_rows(ks)
-    EM = B.EnergyMoments(ks.e_bins, ks.e_grid, np.asarray(b0, float),
-                         int(a.e_moments), model="GSFG:GH")
+    order = int(a.e_moments) if order is None else int(order)
+    EM = B.EnergyMoments(ks.e_bins, ks.e_grid, np.asarray(b0, float), order,
+                         model="GSFG:GH")
     D, used = None, []
     for p, w in enumerate(weights):
         if w == 0.0:
@@ -323,8 +329,9 @@ def main(argv=None):
                     "level's no-cutoff boundary); 1: the frozen scheme")
     ap.add_argument("--e-moments", type=int, default=None,
                     help="G2.9 (fixed 2026-12-01): level 0, 1 or 2 of the moments "
-                    "of the energy treatment (boundary.EnergyMoments); 0 and no "
-                    "option: the frozen path; excludes --e-sub")
+                    "of the energy treatment (boundary.EnergyMoments); no option: "
+                    "the setting DEFAULT_E_MOMENTS = 1 (since G2.9); 0: the frozen "
+                    "path; excludes --e-sub")
     ap.add_argument("--M", type=int, default=12)
     ap.add_argument("--orders", default="all")
     ap.add_argument("--batch", type=int, default=2)

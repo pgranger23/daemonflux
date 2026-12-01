@@ -42,7 +42,7 @@ class _Stop(Exception):
 def frozen_args(outdir):
     return argparse.Namespace(
         outdir=outdir, xy="0,0", cap=10.0, spacing="5,1.25", sky_dir=RS.SKY_DIR,
-        h_ref=0.0, shift="0,0", half_width=10.0, e_sub=1, e_moments=None, M=8,
+        h_ref=0.0, shift="0,0", half_width=10.0, e_sub=1, e_moments=0, M=8,
         orders="all", batch=5, tag="ctl", cache="")
 
 

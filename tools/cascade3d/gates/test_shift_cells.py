@@ -234,6 +234,7 @@ def test_run_boundary_directory_altitude_and_shift(tmp_path, small_geometry):
         xy="0,0",
         sky_dir=str(tmp_path),
         h_ref=15.0,
+        e_moments=0,  # the frozen scheme (level 1 is the setting since G2.9)
     )
     with pytest.raises(SystemExit, match="h_ref"):
         RS.run_boundary(a, ry, ks)

@@ -5216,3 +5216,152 @@ by being written. The manager checks it and brings it to the PI.
     step of the plan that tests each.
 - Hand-back for both phases: `c2/solver/WP_SOLVER_REPORT_M.md`. One report,
   then the agent stops.
+
+**2026-12-01, stage A, phases 1h and 1i: level 1 is the setting in the code; G2.1
+and G2.2 are re-run; item V stopped at its first step; the plan of stage B is a
+proposal and goes to the PI. Nothing further is ordered.** This entry holds
+nothing of the reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1l.md`). The agent's report is
+`c2/solver/WP_SOLVER_REPORT_M.md` (sha256 061ef04e…). No boundary solve, no
+table and no Monte Carlo ran in these phases.
+
+**S1. The setting.** `gates/run_solve3d.py` holds `DEFAULT_E_MOMENTS = 1`. A cap
+solve with nothing said builds its boundary term at level 1. `--e-moments 0` is
+the frozen path, the same code as before.
+- Seven existing files changed, 67 lines added and 22 removed: `run_solve3d.py`
+  (the default; the level is now written into the record of every solve);
+  `g2_1.py` (an option for the level, default the setting; it refuses a solve
+  whose recorded level differs); the two frozen drivers `run_caps_M8.sh` and
+  `run_caps15_M8.sh` (they now pass `--e-moments 0`, so that they rebuild the
+  frozen results); `control_G211d.py` (level 0 said explicitly);
+  `test_g2_9.py` and `test_shift_cells.py` (the two tests that pinned level 0).
+- Checks without a solve (`scratch/g/n/s1_checks.json`): the deficit of the cap
+  of 10° with nothing said equals the one of `--e-moments 1` bit for bit; with
+  `--e-moments 0` it equals `caps_G211d/control/frozen_deficit.npz` bit for bit.
+- A stored frozen solve has no key `e_moments` in its record; a frozen solve
+  built from now on has `e_moments: 0`. The scripts that read the key take 0
+  when it is absent.
+- The scripts that build a deficit for a comparison and feed no cap solve
+  (`g2_10.py`, `g2_4b_pre.py`, the pilots of G2.11, the export of G2.11d) keep
+  the frozen scheme in their own code. The note of S4 lists them.
+
+**S2. G2.1, re-run as written, in the new state: PASS.**
+`c2/solver/gates/G2.1_level1/G2.1.md` (sha256 dff85716…). The assembly at level
+1 with the transmission at 1: the deficit is exactly zero, and the largest
+|cell / C1 − 1| is 0 (limit 0.002). The primal is the one of `caps_G29/level1`.
+With the transmission at 1 the deficit is zero at every level, so this gate
+cannot tell the levels apart. It shows that the assembly of the new state
+leaves the flux with no cutoff untouched.
+
+**S3. G2.2, re-run as written: PASS, the first result repeated.**
+`c2/solver/gates/G2.2_level1/G2.2.md` (sha256 3a58d55d…). Worst cell −0.302%
+(anti-ν_e, cos Z 1, azimuth 0, 4.47 GeV), tolerance 1%. The agent said before
+the run that the scheme of the boundary term does not enter the path of G2.2:
+its solver takes the binned transmission that MCEq also gets. The 21 rows of
+the two result files are equal. The re-run repeats the first result, and it is
+not counted as a test of level 1. The test of level 1 is what G2.9 gave: level
+2 against level 1, in the cells (5.96e-5) and straight ahead (1.5e-4).
+
+**So the two re-runs that G2.9 asks for are done and reported. Neither of them
+tests the new setting.** The re-run of G2.3 is not released.
+
+**S4.** `c2/solver/stageA/STATE_LEVEL1.md` (sha256 b972808b…): the new state,
+the one setting in which it differs from the frozen state, and which stored
+results belong to which state. In the new state there are: the cells of the cap
+of 10° on grid B (`caps_G29/level1/`) and G2.1. Not in the new state: the cap
+of 5°, grid A, and everything of G2.4.
+
+**V. The spread over the held-out members: stopped at its first step, as
+ordered.** `c2/solver/stageA/v_spread/v_spread.json`, script
+`gates/v_spread.py` (new, 156 lines). The rough measure of phase 1b, on the
+two solved residuals, against the two solves of G2.11d (largest |ΔK|/K):
+
+| r | estimate | solve | ratio | correlation over the cells |
+|---|---|---|---|---|
+| 21 | 2.34e-3 | 1.54e-4 | 15.2 | 0.24 |
+| 50 | 2.12e-3 | 2.53e-4 | 8.4 | 0.34 |
+
+- The limit of the order was a factor of 3. No spread over the 228 members is
+  reported. Whether the solved member of G2.11d is near the worst in the cells
+  stays unknown.
+- The measure is now on record too low by 8.6 (the pair of G2.4(b)) and too
+  high by 2.2, 8.4 and 15.2. It is not used again.
+- The agent's reading: the measure follows a cell's own line; the response to a
+  residual is a pattern in azimuth, which the angular spread of the cascade
+  averages out.
+
+**The plan of stage B** (`c2/solver/stageA/STAGE_B_PLAN.md`, sha256 2e0c9881…).
+A proposal. Nothing in it is registered or released.
+- The scheme. The family of G2.11 at full scale on new wide tables (h_max 50
+  km). A basis of r modes, r fixed in the cells. One boundary solve per mode,
+  with one new output: the response split by altitude layer (12 layers and one
+  above) and by branch. The cells of the site follow by a sum over layers and
+  modes, with coefficients read from the tables without a solve.
+- The cost, an estimate: 110 to 265 core-h (the sums of the plan's table; its
+  summary says 260). Tables 13.6 to 18.4 (plan R10). A solve 3.14 to 3.48. A
+  first block of 7 solves; then 19 more solves to r = 26 (low) or 44 more to
+  r = 51 (high), with a comparison every 5 modes from r = 21 on. One or two
+  residual solves. 3 to 10 modes for the tangent chains by branch. 0 to 10% on
+  the solves for the layered output. The modes are built at level 1.
+- The first cells with the node-local attachment come after 37 to 47 core-h
+  (code, tables, family, 7 solves). No pilot on `sky/` or `sky15/` can give
+  them: `sky/` ends at the radius of the cap.
+- Five stop points. Four gates proposed: G2.12 (the cells at r against r + 5,
+  0.1%), G2.13 (held-out members; one residual solve at full scale), G2.4(c)
+  (the attachment moved by ±25 km, 0.5%, in the place of G2.4(b)), G2.14 (the
+  tangent chains by branch).
+- Not known, as the plan says: the rank that the cells need at full scale;
+  whether the cells converge over the modes; the size of the node-local move;
+  the rank that the branches add; the cost of the layered output and of the
+  lattice of coefficients; whether the outer rows of R10 stay below 0.5%.
+
+**The manager's remarks on the plan, before it goes to the PI.**
+1. The plan has no stop after its step B0 (code and tests, at most 0.5 core-h).
+   B0 shows on a small geometry whether the sum over the layers gives back the
+   unsplit response. A stop point 0 is added: B0 is reported before any table
+   is paid. To be asked of the agent if stage B is ordered: whether the solve
+   of mode 0 (the cap of the site at h = 0) can come before the tables, with
+   the layered output. It would check the sum over the layers at full scale
+   against `caps_G29/level1` and measure the overhead on one solve (3.1 to 3.5
+   core-h), two unknowns of the plan, before 13.6 to 18.4 core-h of tables.
+2. The number of stop point 2 (the node-local cells at 6 modes against the
+   uniform ones) shows the size of the move. It does not show that the move is
+   right. The first test in the plan is G2.12, after 97 to 113 core-h if it
+   passes at the first rank.
+3. G2.12 compares r with r + 5. A series that converges slowly passes such a
+   test. G2.13(b) covers this with one member, and item V could not say
+   whether that member is near the worst.
+4. A check that costs no solve is missing: the one direct solve of an altitude
+   effect on record, `caps15_M8` (G2.4(b), uniform attachment at 15 km, a move
+   of up to 12.63%), rebuilt from the modes and the layers after every block.
+   The agreement cannot be better than the interpolation of the tables (G2.10)
+   and the step from level 0 to level 1 allow, so it is reported and not
+   gated. It would show early whether modes and layers give back a solve.
+5. The hours. One solve runs at a time, since a solve peaks at 19.8 GB under
+   the cap of 35 GB. The solves of the plan are 37 to 80 h on 4 cores.
+
+**Checks by the manager** (`c2/manager/stageA_check/`).
+- The diff of the seven files, read in full. The callers of `run_boundary`
+  and of `run_solve3d.py run`: the two frozen drivers and the control now say
+  level 0; the driver of G2.9 always named its level.
+- The four test files, run again: 58 passed (0.04 core-h, 1.7 GB).
+- The first results in `gates/G2.1/` and `gates/G2.2/` are untouched (written
+  on 2026-11-24). The rows of the two G2.2 result files: equal.
+- Compute from the time files: phase 1h 0.369 core-h (of 0.9; G2.2 alone
+  0.318); item V 0.0003 (of 0.3). Peak 1.7 GB.
+
+**Compute.** Stage A stands at 16.50 of 26 core-h (phase 1h 0.369, item V
+0.0003, the manager's test run 0.043).
+
+| share | limit | used |
+|---|---|---|
+| G2.9 and phase 1h | 7.5 | 6.81 |
+| G2.11d and item V | 7.8 | 6.42 |
+| all the rest | 3.5 | 3.27 |
+| the wide tables, on hold | 7.2 | 0 |
+
+**Next.** Nothing is ordered. The manager brings the PI the plan of stage B with
+its budget and these remarks, and the question of when G2.3 is re-run. No
+compute starts before the PI has answered. The wide tables stay on hold: no
+plan for them fits what is left of stage A. Stage B, stage C, C3, the
+registered G2.11 and the re-run of G2.3 stay unreleased.

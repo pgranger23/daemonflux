@@ -17,6 +17,8 @@
 #   names: s00 (0,0), s0p4 (0,+4), s0m4 (0,-4), sp40 (+4,0), sm40 (-4,0),
 #   sp4p4 (+4,+4); also s0p2, s0m2, sp20, sm20, sm4m4, sm4p4, sp4m4, or NAME=dx,dy.
 #   Default: the six of the gate, in this order.
+# Frozen scheme of the boundary term: --e-moments 0 (since G2.9 level 1 is the
+# setting of run_solve3d.py when nothing is said; added 2026-12-01, phase 1h).
 source /home/pigrange/mc3d_work/runs/native3d/env.sh
 OUT=$N3/c2/solver/caps15_M8
 SKY15=$N3/c2/solver/sky15
@@ -55,7 +57,8 @@ for w in $which; do
     fi
     taskset -c 0-3 /usr/bin/time -v -o $tm $PY $G/run_solve3d.py run $D \
       --cap 10 --spacing 5,2.5 --half-width 15 --h-ref 15 --sky-dir $SKY15 \
-      --shift=$s --M 8 --orders ${BATCH[$i]} --batch 5 --tag b$i > $lg 2>&1
+      --shift=$s --M 8 --orders ${BATCH[$i]} --batch 5 --tag b$i --e-moments 0 \
+      > $lg 2>&1
     rc=$?
     echo "$b b$i exit $rc $(date +%T)"
     grep -E "User time|System time|Maximum resident|Elapsed" $tm

@@ -13,6 +13,8 @@
 # boundary its cells are combined at M = 8.
 #
 # Usage: zsh tools/cascade3d/gates/run_caps_M8.sh [cap10_B cap5_B cap10_A]
+# Frozen scheme of the boundary term: --e-moments 0 (since G2.9 level 1 is the
+# setting of run_solve3d.py when nothing is said; added 2026-12-01, phase 1h).
 source /home/pigrange/mc3d_work/runs/native3d/env.sh
 OUT=$N3/c2/solver/caps_M8
 G=$R/tools/cascade3d/gates
@@ -36,7 +38,7 @@ for b in $which; do
     fi
     taskset -c 0-3 /usr/bin/time -v -o $D/b$i.time $PY $G/run_solve3d.py run $D \
       --cap ${CAP[$b]} --spacing ${SP[$b]} --M 8 --orders ${BATCH[$i]} \
-      --batch 5 --tag b$i > $D/b$i.log 2>&1
+      --batch 5 --tag b$i --e-moments 0 > $D/b$i.log 2>&1
     rc=$?
     echo "$b b$i exit $rc $(date +%T)"
     grep -E "User time|System time|Maximum resident|Elapsed" $D/b$i.time
