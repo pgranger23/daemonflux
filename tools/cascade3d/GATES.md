@@ -4921,3 +4921,103 @@ the agent. No table, no Monte Carlo.
   agent says which lines and why, and waits.
 - Run by the agent: the export, the control, the tests. Not the driver.
 - Hand-back: `c2/solver/WP_SOLVER_REPORT_L.md`, then the agent stops.
+
+**2026-12-01, stage A, phase 1g: G2.11d is prepared, its control passed, no solve
+has started.** This entry holds nothing of the reference of G2.3. The agent of the
+solver gets it as a copy (`c2/solver/stageA/GATES_STAGE_A_1i.md`). The agent's
+report is `c2/solver/WP_SOLVER_REPORT_L.md` (sha256 0891e4ec…). Its plan, written
+before its runs, is `c2/solver/stageA/PHASE_1G_PLAN.md` (sha256 61083e63…). The
+driver of G2.9 ran during all of this phase and was not touched.
+
+**The control of G2.11d: passed** (`c2/solver/caps_G211d/control/control.json`,
+sha256 0bbab20d…; script `gates/control_G211d.py`; 19 core-s).
+- The frozen deficit of `caps_M8/cap10_B` was built through its tables (81 tables,
+  the options of cap10_B) and written to a file (sha256 44f1a43f…). The new runner
+  reads it back bit for bit. The tangent inputs of all 17 orders formed from the
+  file equal those of the table path bit for bit.
+- `run_solve3d.py run` with the options of cap10_B, and the new runner with that
+  file, were both run with the solver replaced by a stub that records what it is
+  handed. The guard, the 17 tangent inputs, the batch and the primal option (none:
+  the frozen primal) are equal bit for bit. Nothing was solved or written.
+- The table path uses the 81 tables, weights and hashes recorded in cap10_B's own
+  solve, and the same kernel set (`scratch/g/m/sky_list.json`).
+- What the control does not show. No order was solved from the file and compared
+  with the stored result of cap10_B. That would be a boundary solve (about 27
+  core-min), which the order excludes. Instead the driver checks after every
+  process that the primal equals the stored primal of cap10_B bit for bit.
+
+**The two inputs** (`c2/solver/caps_G211d/inputs/`; script
+`gates/export_resid_G211d.py`; 394 core-s, 2.3 GB).
+- The family of G2.11b on A0 was rebuilt with the code and settings of G2.11b (888
+  training and 225 held-out members). At both ranks the worst held-out residual
+  equals the value stored by G2.11b to 1e-15.
+- The member, by the rule of the gate, is the same at both ranks: cos Z 0.05,
+  azimuth 270°, h = 4.29 km, offset "up" 17.5 km. G2.11b found the same cos Z,
+  altitude and offset for its worst member at r = 108.
+- Largest entry of Δ_r: 2.713e-3 of B0 at r = 21 and 2.050e-3 at r = 50.
+- How Δ_r becomes the deficit of the solve. A member vector lives on the 45 line
+  nodes. The residual is carried back to the forbidden shares by linearity (check:
+  5e-15). It is turned into a deficit on the line nodes (entries times B0, with
+  its sign, no clip) and interpolated linearly to the 227 chains of the frozen
+  geometry, as the frozen deficit is, but without its clip. The 11 chains that
+  never reach the injection sphere get 0: a residual is a difference of two
+  deficits, and both are B0 there.
+- Files: `resid_r21.npz` (sha256 86d17ad5…), `resid_r50.npz` (sha256 52742845…).
+
+**The gate script and the driver (written; not yet run on a solve).**
+- `gates/g2_11d.py` quotes the gate text from the copy `GATES_STAGE_A_1h.md`. Per
+  cell, ΔK/K = (Φ_cut of the solve − Φ_0) / Φ_cut of cap10_B. PASS if the largest
+  |ΔK|/K at r = 21 is at most 0.001; r = 50 is reported against the same limit;
+  the three outcomes of "what follows" are those registered. It refuses a solve
+  whose primal is not that of cap10_B bit for bit, whose deficit file has another
+  hash, or whose cells are not those of its tangents. It never overwrites.
+- `gates/run_resid_solve.py` runs the steps of `run_solve3d.py run` after the
+  boundary, with the deficit read from a file. `run_solve3d.py` is not edited. The
+  cells come from its unchanged `combine`.
+- `gates/run_resid_G211d.sh`: two boundaries, four processes each, one process at
+  a time. It stops if an input hash differs (exit 6), if less than 28 GB are free
+  (3), if the time files plus the next estimate pass 7.3 core-h (5), or if a
+  primal differs from cap10_B (4). It skips what exists and overwrites nothing.
+  Projected 2 × 3.49 = 6.98 core-h, about 20 GB at the peak, about 3 h on 4 cores.
+- Command, started by the manager after the driver of G2.9 has ended:
+  `zsh tools/cascade3d/gates/run_resid_G211d.sh --cores 0-3`, under
+  `/usr/bin/time -v -o c2/solver/logs/run_resid_G211d.time`. Its dry run is in
+  `caps_G211d/dry_run.txt` (sha256 90eb9449…).
+
+**New files (sha256).** No existing file was changed.
+- `gates/run_resid_solve.py` 2de69e01…
+- `gates/export_resid_G211d.py` 95d1f6a8…
+- `gates/control_G211d.py` 479ffc30…
+- `gates/g2_11d.py` db448e21…
+- `gates/run_resid_G211d.sh` 6a6d7a72…
+- `gates/test_g2_11d.py` 3a60c3a3… (9 tests)
+
+**Checks by the manager** (`c2/manager/stageA_check/`).
+- The six files read in full against the gate text. Nothing to change.
+- `test_g2_11d.py` run again: 9 passed (`pytest_manager_1g.log`).
+- The inputs, without rebuilding the family (`g2_11d_inputs_check.txt`). The
+  member vector of the stored line-node deficit has its largest entry at
+  2.713019e-3 (r = 21) and 2.049632e-3 (r = 50), as recorded. The stored chain
+  deficit equals the manager's own interpolation of it bit for bit. The 11 chains
+  are zero. 11% of the entries are negative.
+- The size of what enters the solver. Largest tangent input per order: 1.5e-6 to
+  4.7e-6 at r = 21 and 1.0e-6 to 2.1e-6 at r = 50. The frozen deficit gives 8.6e-2
+  at order 0 and 1.8e-4 to 1.8e-3 at the orders 1 to 8. This is not a forecast of
+  the cells. The tangent solve runs a fixed number of sweeps and is linear in its
+  input, so a small input is not lost under a tolerance.
+- The time files give 0.118 core-h for the phase, as reported.
+- Working tree at `3d6bd56`: the six new files and nothing else. The process of
+  G2.9 kept its cores 0–3 throughout.
+- A remark on the record of G2.9. Its driver writes the commit and the state of
+  the tree at the start of each level. This entry and the six new files are
+  committed while level 1 runs, so level 2 will record a later commit than level
+  1. Between the two commits only GATES.md and the six new files differ. No file
+  that the solves of G2.9 import is among them.
+
+**Compute.** Phase 1g: 0.118 core-h; the manager's checks 5 core-s. G2.11d has
+used 0.12 of the 0.5 for its export, control and tests. "The rest" stays at 3.23
+of 3.5. Stage A stands at 3.35 of 26 core-h, plus the running solves of G2.9.
+
+**Next.** Nothing is ordered from the agent. When the driver of G2.9 has ended, the
+manager records its result. He then starts the driver of G2.11d on the committed
+tree, as the gate text says.
