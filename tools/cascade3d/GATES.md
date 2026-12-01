@@ -3484,3 +3484,94 @@ Result files are under `/home/pigrange/mc3d_work/runs/native3d/` (`c0/gates/`, `
   direct check of the interpolation at the level of the cells; the doublings of the
   μ grid and of L; a second cycle; a second reference altitude; anything of C3.
 - This entry holds nothing of the reference and is open.
+
+**2026-12-01, after the manager's report on the diagnosis cycle (decision point 2).**
+- What the PI was given.
+  - G2.4(b): FAIL. A cell moves by up to 12.6% against the limit of 0.5% (11.4 to
+    13.9% over the band, 12.4% with the rotated assembly).
+  - The second evaluation of G2.3, on the state at 15 km, by an independent agent:
+    FAIL. (a) 4572 of 4800 cells inside, 4640 needed, failed at the three values of
+    the band; (b) 98 of 100 pairs, 97 needed, but 95 with the variation scaled by
+    0.9, so the manager did not count the pass as established; (c) 8 of 10 bands, 8
+    needed. The five states of the results entry of 2026-12-01 and the first result
+    (4481, 88, 9) next to them. 4572 is 4.6 standard deviations below the count of
+    an exactly right solver (the first was 8.7 below).
+  - That the plan's first wording of (a), 95% of the cells (4560), is met, and that
+    the registered threshold of 4640 is not.
+  - What the cycle showed: the missing north–south harmonic came from giving every
+    primary the sky of the ground point (cells outside from 319 to 228; below
+    0.4 GeV the harmonic back at 66 to 85% of the Monte Carlo); above 0.63 GeV 179
+    cells outside in both evaluations where an exactly right solver leaves about
+    89; the remainder is a difference of level (the azimuth mean of the cutoff
+    factor low by 0.5 to 1%, up to 4% in the horizon row), "I do not know its
+    cause"; 15 km is not a usable setting (the altitude test failed 25 times over
+    its limit, the state is assembled from six shifted solves with a failed
+    interpolation check).
+  - The predictions against the outcome: right on (a), on (b) and on the size and
+    fall of the harmonic; wrong on one cell above 2.5 GeV (2.48% against "at most
+    2%") and on (c) (9 to 8 against "unchanged"); the outlook of 2026-11-30 (a
+    perfect fix brings (a) to 4600 to 4645) too optimistic.
+  - The recommendation fixed in advance: stop phase 3, its condition met ((a)
+    fails after one diagnosis cycle). What stopping leaves: the product
+    `daemonflux_1D × F` with the Monte Carlo table of Kamioka; the hadronic
+    uncertainties at the 1D propagation; the derivative of the 3D factor not
+    reached.
+  - Compute: six solves 19.9 core-h, the cycle at 30.9 of 32, C2 at about 147
+    against the plan's 100. What the manager had fixed without asking (the grid of
+    the tables at 15 km, the evaluated state, the band edges as written, one angle
+    for the rotation, a solve run while gate scripts were edited).
+  - On questions of the PI, the same day: a recap in plain words (93.4%, then
+    95.3% of the cells against 96.7% needed); costs per site (13 core-min and 5 GB
+    without the field, measured; 3.4 core-h and 20 GB with the cutoff, measured;
+    about 20 core-h with the six solves of the altitude variation, measured, "not a
+    final design"; bending unknown; derivatives for 26 parameters about 90 core-h,
+    "my extrapolation, not measured"; the Monte Carlo table about 200 to 240
+    core-h, a planned figure); that with derivatives the solver is of the same
+    order as the Monte Carlo, so that "the solver's gain would not be speed; it
+    would be noise-free derivatives"; no optimisation pass and no GPU run made.
+  - Three options. 1 (recommended): stop phase 3 and keep today's product, with
+    two possible follow-ups by the Monte Carlo (more sites; the hadronic
+    uncertainty of the 3D factor), neither costed. 2: continue phase 3 with a
+    second diagnosis cycle: a redesign of how the solver treats altitude and a
+    search for the level difference, "for which I have no lead"; at least the 31
+    core-h of the first cycle, the number of cycles unknown; bending, derivatives
+    and production still after it; advised against. 3: lower the bar to the plan's
+    95% and move to the next stage: a gate changed after its result, on a state
+    that is "a patch, not a solver to build on"; advised against.
+- The answer: "Ok, so I think it is worth keeping pursuing to have the 3D solver
+  working".
+- Recorded as: phase 3 is not stopped. The PI overrules the recommendation the
+  manager had fixed in advance, which is the PI's decision to take. The manager
+  reads the answer as option 2 and not as option 3, and said so in reply: "the aim
+  is a solver that passes the registered test, not a lower bar". G2.3 is not
+  redefined; its two results and the failed G2.4(b) and stencil check stand.
+- Not decided by this answer: any compute (the cycle's 32 core-h are not raised;
+  30.9 are used); the content of the next cycle; a third evaluation of G2.3 and
+  the reference it is taken on; the doublings of the μ grid and of L; a second
+  reference altitude; an order above 8; anything of C3 and later; the follow-ups
+  by the Monte Carlo; anything about the product table.
+- What the manager told the PI comes next: "Nothing that costs core-hours will run
+  before you have seen a plan with its budget." Until then, from files that exist:
+  1. a description by the manager of the level difference that remains (the
+     result files of the two evaluations, the solver states, the twenty runs of
+     the reference). It is not a gate and decides nothing; each hypothesis it
+     names gets its test written here before the test is run; nothing of it goes
+     to an agent of the solver or the skies;
+  2. a design note on the altitude treatment by a new agent that is blind to G2.3,
+     from G2.4(b) and the stencil check alone (rule on blindness): a treatment
+     whose result does not hang on an unconverged reference altitude, its
+     convergence gate inside the solver, its cost per site. No solve;
+  3. the plan of the cycle for the PI: steps, gates written before the runs, a
+     compute envelope, a stop rule.
+- Carried into that plan: the reference `c2/mcref_roll/c2roll_cutoff.npz` has been
+  compared twice, and the manager knows its residuals per cell and will know more
+  after item 1. A third evaluation on the same file is no longer the test the
+  first was. The plan says on which reference the next verdict is taken (a new
+  Monte Carlo reference, a second site, or the same file with that caveat) and
+  what it costs.
+- A correction to the report: "for which I have no lead" was said of a tested
+  lead. An untested observation was on record since the entry of 2026-11-30 (in
+  the band 0.631 to 1 GeV it is the level of the Monte Carlo that looks
+  irregular); item 1 starts from it.
+- This entry holds results of G2.3 and is closed to the agents of the solver and
+  the skies.
