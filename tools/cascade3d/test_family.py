@@ -78,3 +78,38 @@ def test_frame_transport_sign():
     rh = B.pos_from_xy(0.0, 0.0)[0]
     _p, fwd = B.geodesic(rh, 90.0, 4.0)
     assert F.transport_rotation_deg(90.0, fwd) > 0
+
+
+def test_member_many_equals_member():
+    """The vectorised member equals the member of the present code (both on the
+    same per-node arrays), with and without offsets."""
+    rng = np.random.default_rng(4)
+    g, nodes, Dl = _grid_dl(lambda x, y, i, s, k, n: 0 * x)
+    nn = nodes["kind"].size
+    Dl = {p: rng.random((nn, 36, 3, 2)) for p in Dl}
+    Fst = np.stack([Dl[p] for p in range(g.n)])
+    for c, phi, h, o, L in ((0.0, 30.0, 10.0, None, 0.0), (0.3, 200.0, 5.0, "up", 25.0),
+                            (1.0, 0.0, 3.0, "E", 25.0)):
+        a = F.member(c, phi, h, o, L, Dl, g, nodes, radius_deg=2.0, n_quad=3)
+        b = F.member_many(c, phi, h, o, L, Fst, g, nodes, radius_deg=2.0, n_quad=3,
+                          chunk=5)
+        # summation order differs: rounding of sums of a few thousand terms
+        assert np.max(np.abs(a - b)) < 1e-10
+
+
+def test_smooth_tables_keep_a_cubic():
+    """A field cubic in (x, y) is kept by the smoothing; the azimuth-linear lookup
+    of a sky constant in azimuth equals the piecewise one."""
+    g = B.LocationGrid(2.5, 10.0)
+    Fd = {p: np.full((2, 3), 1 + 0.1 * g.x[p] - 0.01 * g.y[p] ** 2 + 1e-3 * g.x[p] ** 3)
+          for p in range(g.n)}
+    S = F.smooth_tables(Fd, g)
+    assert max(np.max(np.abs(S[p] - Fd[p])) for p in Fd) < 1e-10
+    gg, nodes, Dl = _grid_dl(lambda x, y, i, s, k, n: 1.0 + 0.01 * x + 0 * s + 0 * i
+                             + 0 * k + 0 * n)
+    Fst = np.stack([Dl[p] for p in range(gg.n)])
+    a = F.member_many(0.2, 40.0, 6.0, None, 0.0, Fst, gg, nodes, radius_deg=2.0,
+                      n_quad=3)
+    b = F.member_many(0.2, 40.0, 6.0, None, 0.0, Fst, gg, nodes, radius_deg=2.0,
+                      n_quad=3, az_interp=True)
+    assert np.max(np.abs(a - b)) < 1e-12

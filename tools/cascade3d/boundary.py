@@ -464,7 +464,11 @@ class EnergyLevels:
     """
 
     def __init__(self, e_bins, e_grid, b0, level, model="GSFG:GH", e_range=None,
-                 edges=None, convention=None, n_gl=8, n_panel=2):
+                 edges=None, convention=None, n_gl=8, n_panel=2, bin_shares=False):
+        # bin_shares (stage A, phase 1b, T4 (ii)): every sub-bin keeps the cut
+        # shares of its whole bin (level 0 shares); only its content is moved by
+        # the interpolation of the kernels
+        self.bin_shares = bool(bin_shares)
         self.level = int(level)
         e_bins = np.asarray(e_bins, float)
         e_grid = np.asarray(e_grid, float)
@@ -524,6 +528,10 @@ class EnergyLevels:
                             cab += (ip, inn)
                         else:
                             cont[:, max(r, 0)] += (ip, inn)
+                if self.bin_shares:
+                    tot_s = cont.sum(1) + cab
+                    cont = tot_s[:, None] * gw.C[:, k]
+                    cab = tot_s * gw.above[:, k]
                 um = 0.5 * (le[s] + le[s + 1])
                 j = int(np.clip(np.searchsorted(ug, um) - 1, 0, nE - 2))
                 t1 = float(np.clip((um - ug[j]) / (ug[j + 1] - ug[j]), 0.0, 1.0))
@@ -548,6 +556,128 @@ class EnergyLevels:
     def deficit_lines(self, table):
         """:func:`deficit_lines` at this level (lines that never reach the
         injection sphere carry this level's whole boundary)."""
+        D = self.deficit(table.allowed)
+        D[np.asarray(table.never, bool)] = self.b0.T[None]
+        return D
+
+
+class EnergyMoments:
+    """Sequence of the energy treatment with Phi_0 unchanged (stage A, phase 1b,
+    T4 (iii); ``stageA/G2.9_variation_v2.md``).
+
+    The yield of a nucleon inside bin k, as a function of u = ln T, is taken as
+
+        G(u) = G_k + g_k (u - ubar_k) + c_k / 2 [(u - u_k)^2 - <(u - u_k)^2>_k]
+
+    with u_k the bin's node (``e_grid``), ubar_k the centroid of the bin's whole
+    content, <>_k the mean over that content, g_k and c_k the central first and
+    second differences of the kernels of k - 1, k, k + 1.  Order 0: g = c = 0
+    (the present scheme, ``GroupWeights``); order 1: g only; order 2: g and c.
+    The bin's whole content integrates to G_k N_k at every order, so an uncut bin
+    and a fully cut bin put exactly their own content on their own kernels and the
+    no-cutoff boundary is unchanged.  The cut content n of rung r moves:
+    +-m1 / (2 du) to k +- 1 (m1 its first moment about ubar_k) and, at order 2,
+    w = (M2 - n <>_k) / (2 du^2) with +w, -2w, +w on k - 1, k, k + 1 (M2 its
+    second moment about u_k).  Contents are the model's (``GroupWeights``), the
+    boundary of a receiving bin k' is content x phi_k' / dE_k' as in
+    :class:`EnergyLevels` (rule M3 kept).
+
+    Attributes ``W`` (2, nE, n_rungs), ``above`` (2, nE), ``b0`` (2, nE) as
+    :class:`EnergyLevels`; ``deficit``, ``deficit_lines`` likewise.
+    """
+
+    def __init__(self, e_bins, e_grid, b0, order, model="GSFG:GH", e_range=None,
+                 edges=None, convention=None, n_gl=8, n_panel=2):
+        self.order = int(order)
+        if self.order not in (0, 1, 2):
+            raise ValueError("order 0, 1 or 2")
+        e_bins = np.asarray(e_bins, float)
+        b0 = np.asarray(b0, float)
+        self.edges = ladder_edges() if edges is None else np.asarray(edges, float)
+        if e_range is None:
+            import sky
+            e_range = (float(sky.STRATA[0]), float(sky.STRATA[7]))
+        self.e_range = tuple(e_range)
+        gw = GroupWeights(e_bins, model, e_range, self.edges, convention, n_gl,
+                          n_panel)
+        self.gw = gw
+        nE, nr = e_bins.size - 1, self.edges.size - 1
+        dE = np.diff(e_bins)
+        phi = np.where(gw.has_flux, b0 / np.where(gw.has_flux, gw.flux, 1.0), 1.0)
+        self.phi = phi
+        W0 = b0[:, :, None] * gw.C
+        A0 = b0 * gw.above
+        if self.order == 0:
+            self.W, self.above, self.b0 = W0, A0, b0.copy()
+            return
+        ug = np.log(np.asarray(e_grid, float))
+        du = np.diff(ug)
+        if np.max(np.abs(du / du[0] - 1)) > 1e-9:
+            raise ValueError("the moments need a uniform grid in ln T")
+        du = float(du[0])
+        mdl = mcprim.primary_model(model)
+        conv = mcprim.resolve_convention(convention or mcprim.ENERGY_CONVENTION,
+                                         name=model)
+        xg, wg = np.polynomial.legendre.leggauss(n_gl)
+        groups = [(gid, a / z) for _n, a, z, gid in mcprim.SPECIES]
+        dW = np.zeros((2, nE, nr))
+        dA = np.zeros((2, nE))
+        self.moments = {}
+        for k in range(1, nE - 1):
+            if not np.any(gw.has_flux[:, k]):
+                continue
+            lo = max(e_bins[k], self.e_range[0])
+            hi = min(e_bins[k + 1], self.e_range[1])
+            if hi <= lo * (1 + 1e-12):
+                continue
+            N = np.zeros((2, nr + 1))
+            U1 = np.zeros((2, nr + 1))
+            U2 = np.zeros((2, nr + 1))
+            for gid, aoz in groups:
+                tcut = t_of_rigidity(self.edges, aoz)
+                cuts = np.unique(np.concatenate([[lo, hi],
+                                                 tcut[(tcut > lo) & (tcut < hi)]]))
+                for a, b in zip(cuts[:-1], cuts[1:]):
+                    ed = np.linspace(np.log(a), np.log(b), n_panel + 1)
+                    h = np.diff(ed)
+                    u = (ed[:-1, None] + 0.5 * h[:, None] * (xg[None] + 1.0)).ravel()
+                    t = np.exp(u)
+                    w = (0.5 * h[:, None] * wg[None]).ravel() * t
+                    jp, jn = mcprim.group_split(mdl, gid, t, conv)
+                    rmid = cutoff.rigidity_gv(np.sqrt(a * b), aoz, 1.0, M_NUC)
+                    r = int(np.searchsorted(self.edges, rmid) - 1)
+                    r = nr if r >= nr else max(r, 0)
+                    for x, j in ((0, jp), (1, jn)):
+                        N[x, r] += np.sum(w * j)
+                        U1[x, r] += np.sum(w * j * u)
+                        U2[x, r] += np.sum(w * j * (u - ug[k]) ** 2)
+            Nt = N.sum(1)
+            ok = Nt > 0
+            ubar = np.where(ok, U1.sum(1) / np.where(ok, Nt, 1.0), ug[k])
+            s2 = np.where(ok, U2.sum(1) / np.where(ok, Nt, 1.0), 0.0)
+            m1 = U1 - ubar[:, None] * N                  # (2, nr + 1)
+            self.moments[k] = {"ubar_minus_uk": (ubar - ug[k]).tolist(),
+                               "s2": s2.tolist()}
+            for kk, f1 in ((k + 1, 0.5 / du), (k - 1, -0.5 / du)):
+                dW[:, kk] += f1 * m1[:, :nr]
+                dA[:, kk] += f1 * m1[:, nr]
+            if self.order == 2:
+                wq = (U2 - s2[:, None] * N) / (2.0 * du * du)
+                for kk, f2 in ((k - 1, 1.0), (k, -2.0), (k + 1, 1.0)):
+                    dW[:, kk] += f2 * wq[:, :nr]
+                    dA[:, kk] += f2 * wq[:, nr]
+        f = phi / dE[None]
+        self.W = W0 + dW * f[:, :, None]
+        self.above = A0 + dA * f
+        self.b0 = self.W.sum(-1) + self.above
+
+    def deficit(self, allowed):
+        """D (..., nE, 2) of an allowed share (..., n_rungs); not clipped (the
+        moments may move a little deficit beyond a bin's own boundary)."""
+        forb = 1.0 - np.asarray(allowed, float)
+        return np.einsum("...r,xkr->...kx", forb, self.W)
+
+    def deficit_lines(self, table):
         D = self.deficit(table.allowed)
         D[np.asarray(table.never, bool)] = self.b0.T[None]
         return D

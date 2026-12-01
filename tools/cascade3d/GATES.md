@@ -4112,3 +4112,210 @@ registered measure, and other measures are reported next to it.
 - Code that the later runs need (the family vectorised, the rectilinear grid) may
   be written and tested. The family of G2.11 is not built.
 - Hand-back: `c2/solver/WP_SOLVER_REPORT_H.md`, then the agent stops.
+
+**2026-12-01, stage A, phase 1b: results; the variation of G2.9 fixed before its
+first boundary solve; what goes to the PI; the order of phase 1c, written before
+its runs.** This entry holds nothing of the reference of G2.3. The agent of the
+solver gets it as a copy (`c2/solver/stageA/GATES_STAGE_A_1c.md`). The agent's
+report is `c2/solver/WP_SOLVER_REPORT_H.md` (sha256 7840fa5e…); its plan note,
+with two corrections and one addition appended with their reasons, is
+`stageA/PHASE_1B_PLAN.md` (391ab2ed…). No table has been built. No boundary solve
+with the cutoff has run. All of phase 1b is reported, not gated.
+
+**T1. A measure in units of K without a cap solve: it fails its calibration.**
+`stageA/t1/t1_calib.md` (6f900340…). The measure follows a cell's own line only
+(straight-ahead yields per primary bin).
+- Pair of G2.4(a), grid A against grid B: estimate 0.876% at most, 170 cells above
+  0.5%; the solver gave 0.392% and no cell. High by a factor of 2.2.
+- Pair of G2.4(b), h_ref = 15 km against 0: estimate 1.47% at most; the solver gave
+  12.63%. Low by a factor of 8.6, and no pattern in common (correlation 0.03 over
+  the rows below cos Z 0.5).
+- Why. On a cell's own line the column at 15 km is the same physical line as at
+  the ground. The move of G2.4(b) is carried by the other lines. A straight-ahead
+  measure cannot see it.
+- The agent did not tune it. What is left of it: a rough upper estimate (about
+  twice too high) for two deficits with the same attachment. It is not used for
+  altitude or offset differences.
+
+**T2. Pilot of G2.11 on the tables of `sky/`** (`stageA/pilot/t2.json`,
+3869f9fa…). Reduced family: cap of 2°, altitudes 0 to 12 km, offsets of 25 km; 630
+training members, 303 held out; the vector of the registered measure. The
+entries are those of the held-out members, in units of B0; "(T1)" is the
+measure of T1.
+
+| quantity | raw tables | control (smoothed tables) |
+|---|---|---|
+| worst entry at r = 10, 20, 30 | 2.2e-2, 1.6e-2, 1.2e-2 | 4.0e-3, 8.4e-4, 3.8e-4 |
+| the same at r = 50, 100, 200 | 9.1e-3, 8.7e-3, 5.8e-3 | 1.9e-4, 7.0e-5, 3.0e-5 |
+| r at 0.001 / 0.003 per entry | none up to 200 / none | 19 / 13 |
+| worst \|dK\| (T1), r = 20, 41, 100 | 1.0e-2, 4.7e-3, 2.9e-3 | 2.6e-4, 8.7e-5, 2.9e-5 |
+
+- The agent's reading. With the raw tables a floor of about 6e-3 of B0 per entry
+  stays at any rank: the one-draw granularity. For the full family (cap of 10°) it
+  estimates the floor at about 1.5e-3, from the fall between the caps of 0 and 5°
+  in G2.10. That is above 0.001. So r in the registered measure would be set by
+  the granularity and come out above 30.
+- The manager's caveat. The control fits a cubic in (x, y) to every entry. That
+  removes the granularity, and it also removes any real structure sharper than a
+  cubic over 20°: a cutoff edge that moves with the location is such a structure.
+  The 19 and 13 of the control are therefore a lower bound of the smooth rank. The
+  pilot does not give its size. Between the control and the raw tables the true
+  rank at the level of the cells is open. Phase 1c asks for a control that does
+  not smooth (item C2).
+- G2.11 is not changed. Its text sends r to the PI in every case, with the cost
+  of stage B. What changes is what the PI is told before the tables are paid for:
+  the registered r is expected above 30 for a reason that is not the cost of stage
+  B, and the size of stage B will have to be read from the rank at 0.003 and from
+  the curve, which the gate already reports.
+
+**T3. The outer spacing** (`stageA/pilot/t3.json`, `t3_cap10.json`). Measure of
+T1, used as a ratio between pairs of the same kind (where it is high by about 2).
+- Cap of 10°, h = 0: 5° against 2.5° in y moves cells by 3.46% in that measure,
+  3.95 times the pair of G2.4(a) (0.88% in the same measure, 0.392% in the solver).
+  On the scale of the cells: about 1.5% for a column that reads the 5° rows only.
+  5° against 2.5° in x: 0.56 times the pair of G2.4(a), about 0.2%.
+- The manager's estimate of the weight of the coarse rows. A cap of 10° whose
+  centre is moved north or south by α(0, h) has this share of its area beyond
+  |y| = 10° (plan R10) and beyond |y| = 15° (plan R15):
+
+  | h (km) | α | R10 | R15 |
+  |---|---|---|---|
+  | 6 | 2.5° | 7% | 0 |
+  | 15 | 3.9° | 14% | 0 |
+  | 25 | 5.1° | 20% | 0 |
+  | 30 | 5.6° | 23% | 0.8% |
+  | 40 | 6.4° | 28% | 3% |
+  | 50 | 7.2° | 32% | 6% |
+
+  With about 1.5% on the coarse rows, R10 leaves about 0.3% in the cells of the
+  horizon to the north and south: at the level of the 0.5% of G2.4. R15 leaves
+  less than 0.1% on the ground lines. For the tangent chains (centre moved by up to
+  2α) R15 has 9 to 46% of the cap on coarse rows above 15 km.
+- R10 fits the 16 core-h of the tables (13.6 to 18.4). R15 does not (16.9 to
+  21.7). Plan A does not (22 to 30). The choice goes to the PI with the envelope.
+
+**T4. G2.9** (`stageA/g2_9_v2/g2_9_v2_sa.md`, 4d352b05…; note
+`stageA/G2.9_variation_v2.md`, d706c2ee…).
+- A kernel of the set is a point value at the log-centre of its bin, in both
+  kernel sets (the turn-on bin excepted). It is not a bin mean.
+- The first halving of the first sequence, in two parts (straight ahead, 21
+  directions): the interpolation of the kernels switched on with the shares of
+  level 0 kept: mean dK −1.85e-3, Φ_0 +0.89%; the cut shares refined: mean dK
+  +6.4e-4, Φ_0 unchanged. The two add to the −1.21e-3 of phase 1. The manager's
+  reading of the entry above is confirmed. The agent withdraws its sentence that
+  the first step had the sign of the gate text.
+- The error of the linear interpolation, each bin predicted from its two
+  neighbours and weighted by its share of the flux of a band: +7% at 0.1 GeV
+  rising to about +50% at 10 GeV, positive in every bin with a weight. The yields are
+  convex in ln T.
+- The new sequence, straight ahead: level 1 against 0 moves K by up to 3.6e-3
+  (mean +9.1e-4; +1.5e-3 below 1 GeV); level 2 against 1 by up to 1.5e-4 (mean
+  −1.2e-5); Φ_0 moves by 1.5e-16 of b0.
+- Two constructions now agree on the size of the error of level 0: the refined
+  shares of the first sequence, summed over its steps, give about +1.0e-3 in the
+  mean; the moments give +9.1e-4.
+
+**T5. Tangent chains.** An attachment by branch needs no further solve for a given
+basis. It needs the layers resolved by branch and the members in both conventions,
+which raises the rank by a few to 10 (the agent's estimate), each rank one solve
+of 3.5 core-h. If the convention of the tables is kept, the agent estimates 1 to 2%
+in the rows of the horizon.
+
+**Checks by the manager.**
+- Working tree against the checkpoint 06a94fa: 315 lines added, one changed (the
+  signature of `EnergyLevels`, a new keyword whose default is the old path). Five
+  new scripts in `gates/`. `run_solve3d.py`, `assemble3d.py` and `solver3d.py`
+  untouched.
+- `test_boundary.py`, `test_family.py`, `test_assemble3d.py`, `gates/test_g2_9.py`
+  run again (`c2/manager/stageA_check/pytest_manager_1b.log`): 48 passed.
+- `EnergyMoments` read: order 0 returns the weights of `GroupWeights`; the deficit
+  is not clipped, as a linear scheme needs.
+
+**Compute.** Phase 1b: 0.85 core-h (the agent's `time -v` files), peak 3.9 GB. The
+manager's check: 0.08. Stage A stands at 1.88 of 26 core-h.
+
+**2026-12-01. G2.9: the variation, fixed here before the first boundary solve of
+the gate.**
+- The sequence: moments about the content centroid (`boundary.EnergyMoments`;
+  `boundary.py` sha256 548acbcb…). With u = ln T, inside bin k the yield of a
+  nucleon is taken as
+  G(u) = G_k + g_k (u − ū_k) + ½ c_k [(u − u_k)² − ⟨(u − u_k)²⟩_k].
+  u_k is the node of the bin, ū_k the centroid of the whole content of the bin,
+  ⟨⟩_k the mean over that content, g_k and c_k the central first and second
+  differences of the kernels of the bins k − 1, k and k + 1.
+- Level 0: g = c = 0. This is the present scheme and the frozen
+  `caps_M8/cap10_B`. Level 1: g. Level 2: g and c. No level above 2 is defined.
+- The two boundary solves of the gate are level 1 and level 2 on the state of
+  `cap10_B`, with nothing else changed (grid B, h_ref = 0, M = 8, the same kernel
+  set, tables and cap).
+- Φ_0. A bin with no cutoff inside and a bin that is cut in full put exactly their
+  own content on their own kernels at every level. The boundary with no cutoff is
+  unchanged (measured: 1.5e-16 of b0). The gate script checks that the primal of
+  each solve equals the frozen primal bit for bit and stops if it does not. The
+  flag on Φ_0 cannot arise, and Φ_cut of a level is the solve's own.
+- Reading. K in the 4800 cells. Level 0 is converged if level 1 moves no K by
+  more than the limit; level 1 is converged if level 2 moves no K by more than
+  the limit. What follows is as the gate says.
+- What the sequence cannot show: the kernel grid itself (point values at the bin
+  centres; their differences carry the error of the grid and the noise of the
+  pools); the offset between centroid and node, common to cut and uncut content;
+  the rigidity resolution of the tables; the other grids.
+- The first sequence (`G2.9_variation.md`) is on record and is not used: its
+  first step tests the interpolation of the kernels, not the cut share.
+- The manager knows the results of G2.3. None of them enters this choice: it
+  rests on the gate text (the mechanism and its sign; Φ_0 is not the subject of
+  the gate) and on the agent's decomposition.
+- **The limit, and why the solves wait.** The registered limit is 0.001. The
+  manager set it knowing the results of G2.3, said so (entry of the PI's answer),
+  named 0.5% as the alternative and told the PI that no solve runs before the PI
+  has answered. Since then the straight-ahead numbers exist: 3.6e-3 for level 1
+  against 0, 1.5e-4 for level 2 against 1. With 0.001 the expected outcome is
+  "FAILED at level 0, level 1 becomes the setting". With 0.5% it is PASS, and
+  nothing changes. The choice of the limit now decides the expected outcome, so
+  it is put to the PI again with these numbers. The registered 0.001 stands
+  unless the PI changes it. The solves do not start before the answer.
+
+**The split of the envelope.** Total 26 core-h, unchanged. G2.9 at most 7.5 (two
+solves projected at 6.96); all the rest at most 3.5; the wide tables at most 15,
+which only R10 may fit. The tables wait for the PI.
+
+**To the PI.**
+1. The limit of G2.9 (above).
+2. The tables. R15 with the envelope of stage A raised (about 22 core-h for the
+   tables), R10 inside the envelope with about 0.3% left in the horizon cells
+   north and south, or plan A (up to 30 core-h).
+3. G2.11. The registered r is expected above 30 because of the granularity of
+   the tables. The gate stays as written. The size of stage B is then read from
+   the rank at 0.003 and the curve, and the truncation gets a gate of its own at
+   the level of the cells in the plan of stage B. The pilot does not bound the
+   rank from above: stage B may cost more than the 55 to 105 core-h of the plan,
+   and the tangent chains add to it.
+
+**Phase 1c (the order; written before its runs).** At most 0.7 core-h in all, at
+most 20 cores and 30 GB. Existing tables only: no table is built, no boundary
+solve with the cutoff is run, no Monte Carlo. Reported, not gated. Before the run
+of an item the agent writes what it will compute in
+`c2/solver/stageA/PHASE_1C_PLAN.md`.
+- **C1. The code of the two solves of G2.9, not the solves.** `run_solve3d.py`
+  with an option for the level of the moments (default: the frozen path, bit for
+  bit); `g2_9.py` reading the levels 0, 1, 2 as fixed above, with the check of the
+  primal and with the limit quoted from the gate; `run_caps_G29.sh` for the levels
+  1 and 2 into `c2/solver/caps_G29/`, one process at a time on four cores, with a
+  stop if the primal differs and a guard at 7.5 core-h; tests. A dry run that
+  builds the two boundaries of `cap10_B` without solving and reports their largest
+  move against level 0 is allowed. The manager starts the driver on a committed
+  tree.
+- **C2. The floor against the cap radius, and a control that does not smooth.**
+  The pilot of T2 repeated for larger caps that `sky/` can hold (the agent fixes
+  radii, altitudes and members in the plan note), raw tables: the worst held-out
+  entry against the rank and the floor. And, if the tables allow it, a control
+  from two independent table sets of the same spacing (the two interleaved sets
+  of rows of `sky/`): members of one set projected on the basis of the other,
+  which separates the granularity from the smooth part without a fit. Reported
+  with what it implies for the cap of 10°: the floor, the rank at 0.003, and the
+  range of the rank that the pilot allows.
+- **C3. Tangent chains.** The pilot of T2 with the members in both branch
+  conventions: by how much the rank grows.
+- **C4.** The time per member of the vectorised family at the settings of
+  `G2.11_family.md`; the rectilinear grid of the wide tables with its test.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_I.md`, then the agent stops.

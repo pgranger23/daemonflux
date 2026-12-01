@@ -188,3 +188,102 @@ def rank_for(U, Y, tol, r_max=None):
         if v <= tol:
             return r, worst
     return None, worst
+
+
+# ---------------------------------------------------------------------------
+# stage A, phase 1b: vectorised members in forbidden-share space
+# ---------------------------------------------------------------------------
+def smooth_tables(F, grid, degree=3):
+    """Location-smoothed copy of per-node arrays ``F`` (node -> array): per entry,
+    the least-squares polynomial of total degree ``degree`` in (x, y) over the
+    nodes of ``grid`` (the hat matrix of ``g2_4b_pre.Field``)."""
+    P = sorted(F)
+    x, y = grid.x[P], grid.y[P]
+    X = np.stack([x ** i * y ** j for i in range(degree + 1)
+                  for j in range(degree + 1 - i)], 1) / 10.0 ** np.array(
+        [i + j for i in range(degree + 1) for j in range(degree + 1 - i)])
+    H = X @ np.linalg.pinv(X)
+    S = np.stack([F[p] for p in P])
+    Sm = np.tensordot(H, S, axes=(1, 0))
+    return {p: Sm[i] for i, p in enumerate(P)}
+
+
+def _alpha_deg(cosz, h_km):
+    z = np.arccos(np.clip(cosz, -1, 1))
+    return np.degrees(z - np.arcsin(np.sin(z) * R_E_KM / (R_E_KM + h_km)))
+
+
+def column_many(rh, h_km, rot_deg, wq, Fst, grid, nodes, n_q=4, az_interp=False,
+                n_sectors=B.N_SECTORS, site=B.SITE):
+    """Weighted sum over points of the columns of the per-node arrays ``Fst``
+    (n_tables, nn, ns, ...; index = grid node) at the points ``rh`` (nP, 3) and
+    altitudes ``h_km`` (nP,), sectors in frames turned by ``rot_deg`` (nP,), weights
+    ``wq`` (nP,).  Tangent nodes in the tables' convention; mode "sector" (``n_q``
+    midpoints per sector; ``az_interp``: the table read linearly in azimuth between
+    sector centres instead of piecewise constant)."""
+    rh = np.asarray(rh, float)
+    nP = rh.shape[0]
+    kind = np.asarray(nodes["kind"])
+    cz = np.asarray(nodes["cosz"], float)
+    nn = kind.size
+    ang = np.where(kind[None] == 0, _alpha_deg(cz[None], np.asarray(h_km)[:, None]),
+                   0.0)                                           # (nP, nn)
+    psi = (np.arange(n_sectors)[:, None] + (np.arange(n_q)[None] + 0.5) / n_q) * (
+        360.0 / n_sectors)
+    az = (psi[None, None] + np.asarray(rot_deg)[:, None, None, None]) % 360.0
+    az = np.broadcast_to(az, (nP, nn, n_sectors, n_q))
+    A = np.broadcast_to(ang[:, :, None, None], az.shape)
+    p, fwd = B.geodesic(rh[:, None, None, None, :], az + 180.0, A)
+    gaz = np.where(A == 0.0, az, (fwd + 180.0) % 360.0)
+    gx, gy = B.xy_of(p.reshape(-1, 3), site)
+    idx, w, inside = grid.weights_xy(gx, gy)
+    if not np.all(inside):
+        raise ValueError("a line leaves the location grid")
+    width = 360.0 / n_sectors
+    if az_interp:
+        f = (gaz.ravel() / width) - 0.5
+        s0 = np.floor(f).astype(int)
+        t = f - s0
+        secs = ((s0 % n_sectors, 1.0 - t), ((s0 + 1) % n_sectors, t))
+    else:
+        secs = ((np.floor(gaz.ravel() / width).astype(int) % n_sectors, 1.0),)
+    ii = np.broadcast_to(np.arange(nn)[None, :, None, None], az.shape).ravel()
+    wp = np.broadcast_to(np.asarray(wq)[:, None, None, None] / n_q, az.shape).ravel()
+    out = np.zeros((nn, n_sectors) + Fst.shape[3:])
+    tail = Fst.shape[3:]
+    for c in range(4):
+        for sec, ws in secs:
+            val = Fst[idx[:, c], ii, sec].reshape(az.shape + tail)
+            wt = (w[:, c] * ws * wp).reshape(az.shape)
+            # the entries are laid out as (point, node, sector, sub-azimuth): the
+            # sum over points and sub-azimuths is a contraction, no scatter
+            out += np.einsum("pnsq,pnsq...->ns...", wt, val)
+    return out
+
+
+def member_many(c, phi_deg, h_km, offset, L_km, Fst, grid, nodes, radius_deg=10.0,
+                n_quad=12, n_q=4, az_interp=False, chunk=16, site=B.SITE):
+    """The member M(c, phi, h, o) of the per-node arrays ``Fst`` (as
+    :func:`member`, vectorised over the cap points by chunks)."""
+    xs, ys, W = cap_points(radius_deg, n_quad)
+    al = float(_alpha_deg(c, h_km))
+    qs = B.pos_from_xy(xs, ys, site)
+    pts, hs, rots = [], [], []
+    for q in range(xs.size):
+        if al > 0:
+            p, fwd = B.geodesic(qs[q], phi_deg, al)
+            rot1 = float(transport_rotation_deg(phi_deg, fwd))
+        else:
+            p, rot1 = qs[q], 0.0
+        p2, h2, rot2 = offset_point(p, h_km, phi_deg + rot1, c, offset, L_km)
+        pts.append(p2)
+        hs.append(h2)
+        rots.append(rot1 + rot2)
+    pts, hs, rots = np.array(pts), np.array(hs), np.array(rots)
+    out = None
+    for i in range(0, xs.size, chunk):
+        s = slice(i, i + chunk)
+        o = column_many(pts[s], hs[s], rots[s], W[s], Fst, grid, nodes, n_q,
+                        az_interp, site=site)
+        out = o if out is None else out + o
+    return out

@@ -591,3 +591,53 @@ def test_energy_levels_converge_at_second_order(ks):
     mv = [np.abs(D[n + 1] - D[n]).sum(axis=(1, 2)).mean() for n in range(3)]
     r = [mv[n] / mv[n + 1] for n in range(2)]
     assert all(3.0 < v < 5.5 for v in r), (mv, r)
+
+
+# ------------------------------- stage A, phase 1b, T4: moments and bin shares
+def test_energy_levels_bin_shares(ks):
+    """bin_shares: every sub-bin keeps the shares of its bin; level 0 unchanged;
+    b0 the same as without the option (it depends on the contents only)."""
+    b0 = _b0(ks)
+    a = B.EnergyLevels(ks.e_bins, ks.e_grid, b0, 1)
+    b = B.EnergyLevels(ks.e_bins, ks.e_grid, b0, 1, bin_shares=True)
+    assert np.max(np.abs(a.b0 - b.b0)) <= 1e-12 * b0.max()
+    assert not np.allclose(a.W, b.W)
+    z = B.EnergyLevels(ks.e_bins, ks.e_grid, b0, 0, bin_shares=True)
+    assert np.array_equal(z.W, b0[:, :, None] * z.gw.C)
+
+
+@pytest.mark.parametrize("order", [0, 1, 2])
+def test_energy_moments_keep_b0_and_full_cuts(ks, order):
+    """b0 unchanged (rounding); a fully allowed sky gives zero; a fully forbidden
+    sky gives the level-0 deficit in the bins whose neighbourhood lies wholly below
+    the last ladder edge (a bin that straddles 60 GV is partly cut); order 0 is
+    GroupWeights bit for bit."""
+    b0 = _b0(ks)
+    EM = B.EnergyMoments(ks.e_bins, ks.e_grid, b0, order)
+    assert np.max(np.abs(EM.b0 - b0)) <= 1e-12 * b0.max()
+    nr = EM.W.shape[-1]
+    ref = B.EnergyMoments(ks.e_bins, ks.e_grid, b0, 0)
+    assert np.max(np.abs(EM.deficit(np.ones(nr)))) <= 1e-12 * b0.max()
+    ab = EM.gw.above.max(0) > 0
+    below = ~(ab | np.roll(ab, 1) | np.roll(ab, -1))
+    d = EM.deficit(np.zeros(nr)) - ref.deficit(np.zeros(nr))
+    assert np.max(np.abs(d[below])) <= 1e-12 * b0.max()
+    if order == 0:
+        assert np.array_equal(EM.W, b0[:, :, None] * EM.gw.C)
+
+
+def test_energy_moments_sign_of_a_cutoff(ks):
+    """A cutoff inside a bin: the cut part is the low-energy part, its first moment
+    about the centroid is negative, so order 1 moves deficit from k + 1 to k - 1
+    (towards the lower yield): the summed deficit is conserved."""
+    b0 = _b0(ks)
+    edges = B.ladder_edges()
+    al = (edges[:-1] >= 12.0).astype(float)
+    d0 = B.EnergyMoments(ks.e_bins, ks.e_grid, b0, 0).deficit(al)
+    d1 = B.EnergyMoments(ks.e_bins, ks.e_grid, b0, 1).deficit(al)
+    dE = np.diff(ks.e_bins)
+    phi = B.EnergyMoments(ks.e_bins, ks.e_grid, b0, 1).phi
+    n0 = (d0 * dE[:, None] / phi.T).sum(0)
+    n1 = (d1 * dE[:, None] / phi.T).sum(0)
+    assert np.allclose(n0, n1, rtol=1e-12)
+    assert np.any(d1 - d0 != 0)
