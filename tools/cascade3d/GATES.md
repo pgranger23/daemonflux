@@ -4571,3 +4571,144 @@ to the manager and the PI. Nothing in it is released by being written.
   smallest compute that would narrow the range, and what its result would decide.
 - What cannot be shown on paper is said as such.
 - Hand-back: the note and a short final message, then the agent stops.
+
+**2026-12-01, stage A, phase 1e: the revision of the altitude scheme on paper;
+G2.11b written before its run; the order of phase 1f.** This entry holds nothing
+of the reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1f.md`). The note is
+`c2/solver/stageA/ALTITUDE_REVISION.md` (sha256 477a753a…). It is a proposal.
+Nothing in it is released. No table has been built. No boundary solve with the
+cutoff has run. No source was changed.
+
+**What the note says.**
+- The basis stays (scheme D of the design note). Its size should be fixed by the
+  cells, not by 0.001 of B0 per entry.
+- A limit per entry does bound K, loosely: the map from the boundary to the flux
+  is linear and positive, 17 orders can line up, so entries within ε give
+  |ΔK| ≤ 17 ε.
+- Two ratios on record, largest move of a cell per largest entry: 0.20 for grid A
+  against grid B at the cap of 10° (largest entry 1.92e-2, rms 1.1e-3, measured
+  now without a solve; 0.392% in the cells, G2.4(a)); 0.55 for h_ref = 15 km
+  against 0 (0.23; 12.6%, G2.4(b)). With them 0.001 per entry is 0.02 to 0.06% of
+  a cell, and the 0.5% of G2.4 is an entry of 0.009 to 0.025.
+- The two-set test (measured now). A lighter analog (cap of 3.5°, scale 0.35,
+  grid A; 4 azimuths; held out: one cos Z, 76 members) built on the two disjoint
+  table sets A0 and A1 of phase 1c, each with its own basis. For a held-out
+  member the residuals R0 and R1 after rank r have a common part (R0 + R1)/2, a
+  dependence both bases miss, and a half difference, the pattern of the tables.
+  The rows give the worst entry of R0, of the common part and of the half
+  difference, in units of B0, and the correlation of R0 and R1.
+
+| r | 3 | 6 | 10 | 15 | 20 | 30 | 50 | 100 |
+|---|---|---|---|---|---|---|---|---|
+| entry, A0 | 1.8e-2 | 1.8e-2 | 4.7e-3 | 2.1e-3 | 1.9e-3 | 1.1e-3 | 5.4e-4 | 3.1e-4 |
+| common | 1.8e-2 | 1.7e-2 | 4.0e-3 | 2.8e-3 | 2.2e-3 | 8.8e-4 | 4.7e-4 | 1.6e-4 |
+| half diff. | 6.1e-3 | 5.0e-3 | 2.8e-3 | 2.0e-3 | 1.3e-3 | 9.6e-4 | 5.4e-4 | 2.0e-4 |
+| correlation | 0.76 | 0.68 | 0.44 | 0.17 | 0.41 | 0.04 | 0.01 | −0.02 |
+
+- The agent's reading. Up to r of about 20 the residual is mostly common. From
+  about 30 on the two residuals are uncorrelated: what is left is pattern. The
+  smooth rank of this analog is 25 to 30. Its estimate at full scale: 20 to 45.
+- More draws per table would not make the basis that the cells need smaller. The
+  plan R10 with one draw stays its input; R15 only for the 0.3% that the coarse
+  outer rows of R10 leave in the horizon cells north and south.
+- Proposed gates: G2.11b (the smooth rank, on two table sets, no solve); G2.11c
+  (modes 1 to r_s + 5 solved; pass if the cells at r_s and at r_s + 5 differ by
+  at most 0.1%; two more blocks of 5 at most, then the PI); G2.11 run as written
+  and reported, its r expected above 30.
+- Its cost of stage B, an estimate: tables 13.6 to 18.4; (r_s + 6) solves of 3.48
+  core-h, 90 to 177 for r_s of 20 to 45; one or two blocks more, 17 to 35;
+  in all about 105 to 200 core-h (230 with both blocks). Tangent chains by
+  branch: 10 to 35 more. Against 180 to 530 by the registered measure.
+- What it cannot show, in the agent's words: that the modes converge in the cells
+  in the order of their singular values; that the ratio 0.2 holds for the
+  residual of a basis; the smooth rank at full scale; whether a smoothing of the
+  tables is admissible; the tangent chains; the remainder that one-draw tables
+  leave in the cells.
+
+**The manager's remarks.**
+- The two analogs do not agree. D2 (the 2.5° grid, cap of 4°, 6 azimuths, 894 and
+  225 members) reached 0.003 at r = 72 and 0.001 at no rank up to 200. This one
+  reaches 0.003 between r = 10 and 15 and 0.001 between r = 30 and 50. Grid, cap
+  and member list differ; the agent has not separated them. The 25 to 30 rests on
+  the lighter list. G2.11b below takes the full list.
+- The result file has 418 training members; the note says 441.
+- 0.20 and 0.55 are each the ratio of two maxima of one pair. They are a guide.
+  The bound is 17 ε.
+- The smooth rank is where the basis has learned what both table sets share. The
+  cells may need less. With the ratio 0.55, the worst common part of the table
+  above is 0.2% of a cell at r = 10 and 0.05% at r = 30 (the manager's
+  arithmetic on the agent's numbers, an estimate). Which limit the truncation
+  gets in the cells sets the number of solves. It is not fixed here.
+- Under the proposal the first number in the cells comes after r_s + 5 solves, 90
+  core-h or more. The manager asks for a cheaper first number (N5 below).
+- G2.11c and the plan of stage B are proposals. They are not registered: stage B
+  is not released.
+
+**Checks by the manager.** The working tree is clean at 9bbc9f3. The numbers of
+the note agree with `scratch/g/k/eab.json` and `n2_two_sets.json`. The two
+scripts read in full: boundaries built, nothing solved; the correlation is
+Σ R0 R1 / sqrt(Σ R0² Σ R1²) over all entries of all held-out members.
+
+**Compute.** Phase 1e: 0.077 core-h (276 core-s in the `time -v` files), with a
+guard. Stage A stands at 3.02 of 26 core-h, all of it in "the rest" (at most
+3.5). If the wide tables are built under stage A, the family of G2.11 (0.36) no
+longer fits in "the rest" after G2.11b: the split is then set again and the PI
+told.
+
+**2026-12-01. G2.11b, written before its run. A measurement with a stop rule; no
+solve, no table.** The smooth rank of a scaled analog of the family, read at the
+boundary on two disjoint table sets.
+- Family. The member lists of `G2.11_family.md`, training (931) and held out
+  (228), with every c, azimuth and offset direction as written there, scaled to
+  `sky/` by s = 0.35: cap of 3.5°; offsets times s; altitudes times s² (0 to 6.1
+  km), so that the angles of the nodes scale by s. Cap quadrature of 32 points
+  and 4 sub-azimuths per sector, as in phases 1d and 1e. Members whose moved
+  point lies below the ground are left out. If `sky/` cannot hold the list as
+  written, the agent says so in the plan note before the run and the manager
+  decides.
+- Table sets, raw: A0 is grid A; A1 is the rows y = odd × 1.25° of grid B on the
+  x of grid A. Each set gets its own basis from its own training members, as in
+  G2.11.
+- For the held-out members, R0 and R1 are the residuals after rank r on the two
+  sets, in units of B0. Common part: (R0 + R1)/2. Half difference: (R0 − R1)/2.
+  Correlation: Σ R0 R1 / sqrt(Σ R0² Σ R1²), the sums over all entries of all
+  held-out members.
+- **r_s is the smallest rank such that, at every rank from r_s to r_s + 20, the
+  correlation lies within ±0.1 and the largest entry of the common part is at
+  most 0.003 of B0.**
+- Reported next to it, for every rank up to 200: the worst entry and the rms of
+  R0, R1, the common part and the half difference; the correlation. The ranks at
+  which the worst common part falls to 0.009, 0.003 and 0.001. On each set the
+  measure of G2.11 (worst held-out entry; r at 0.003 and at 0.001). The singular
+  values. The worst held-out member per class (cos Z, altitude, offset).
+- **Stop rule.** r_s above 45 goes to the PI before any table is built. r_s of 45
+  or less goes to the PI as well, with the plan of stage B.
+- What it is not. It is not the rank of the full family: the analog sweeps about
+  a third of the table cells, on tables that are coarser in units of the cap. It
+  is not a reading of the cells. The draws of azimuth and rigidity are the same
+  in every table, so a part of the pattern is common to the two sets and counts
+  as dependence: at this scale r_s is high rather than low.
+- One script, `gates/g2_11b.py`, one result file,
+  `c2/solver/gates/G2.11b/G2.11b.md`, never overwritten. It quotes this text from
+  the agent's copy.
+- At most 0.3 core-h, with a guard that stops the run before the limit is
+  passed.
+
+**Phase 1f (the order; written before its runs).** At most 0.35 core-h in all, at
+most 20 cores and 30 GB. No table is built, no boundary solve with the cutoff is
+run, no Monte Carlo. Before the run the agent writes what it will compute in
+`c2/solver/stageA/PHASE_1F_PLAN.md`.
+- **G2.11b**, as written above.
+- **The two analogs.** From the same run, said in a few lines: is it the member
+  list or the grid that made D2 and the analog of phase 1e differ?
+- **N5. A first number in the cells before the tables (on paper, half a page; not
+  run).** One boundary solve with the residual of a basis as the deficit: a
+  held-out member of the analog less its part in the first r modes, attached as
+  in the frozen state. By linearity the cells then give the move that this
+  truncation makes, where the two ratios on record only guide. The agent says
+  what such a solve would show and what it would not; which members and ranks it
+  would take; whether a uniform attachment is the hard or the easy case against
+  the node-local one; the code it needs; its cost; a proposal for the text of
+  its gate. If the idea is unsound, it says so.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_K.md`, then the agent stops.
