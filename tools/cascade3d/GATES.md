@@ -5875,3 +5875,72 @@ the PI releases it).**
 **Compute, stage B so far: 20.58 core-h, no solve.** The tables 19.94. The
 agent 0.56 (B0 0.106; the family 0.41, G2.11 0.03, tests 0.02). The manager's
 checks 0.075.
+
+**2026-12-02. The PI's answer ("Do that"): G2.11e is released. What its text left
+open is fixed here, before its run. The order.** This entry holds nothing of the
+reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1p.md`).
+
+**What was put to the PI.** The result of G2.11 (261 against 150), the three
+choices of the entry before this one with the manager's recommendation of the
+first, and the question "Shall I run the two test solves?". The PI was told the
+rule: within 0.1% at 26 vectors the plan continues by itself with the first
+seven solves; if not, the same at 51; if not again, the manager recommends to
+stop the scheme and comes back.
+
+**The PI's answer, in full:** "Do that".
+
+**The manager's reading.**
+1. G2.11e is released as written in the entry before this one: two solves at
+   n = 26 and, by its rule, two more at n = 51. Nothing else is released.
+2. Stop point 1 holds for the first block until the rule of G2.11e lifts it.
+   If it does, the first block starts without a further question and the PI is
+   told the numbers.
+3. If the rule ends with the recommendation to stop the scheme, the work stops
+   and the matter goes to the PI.
+4. All other limits stand: 24 cores, 35 GB, one boundary solve at a time, the
+   blindness rules, compute counted and reported.
+
+**Fixed before the run (what the text of G2.11e left open).**
+- The rms that chooses member B is taken over all entries of Δ_n in the
+  registered measure. The two members are chosen at n = 26 and kept at n = 51.
+- "The layer of the member's own altitude" is the layer of the scheme (the 12
+  layers and the one above 50 km) that holds the member's altitude h, both
+  branches together. The largest |ΔK|/K of every single layer is given for
+  these 13 layers.
+- The inputs at n = 51 are made together with those at n = 26, with their
+  sha256. They are solved only if the rule asks for it; the driver then goes on
+  by itself.
+- The result file is written once: after n = 26 if both members are within
+  0.1% in both measures, otherwise after n = 51, with both ranks in it. In
+  between the script writes an interim file, which is not the result file.
+- Solves and inputs go to `c2/solver/caps_G211e/`. Nothing there is ever
+  overwritten.
+- A cell counts as within 0.1% if |ΔK|/K is at most 0.001, unrounded.
+
+**While the calibration runs.** What the first block needs and is not a solve
+is prepared: the deficits of the vectors 0 to 6, the lattice at the coarser
+step, the dry run of the block's driver. About 3 core-h, lost if the scheme is
+stopped. No solve of the first block starts before the rule lifts the stop.
+The finer lattice and the scripts of G2.13, G2.4(c) and G2.14 wait for that.
+
+**The order.**
+- The agent, on at most 16 of the cores 0–19 while no solve runs, at most
+  15 GB:
+  - amendment 2 of the plan note, before any run: what the script computes, how
+    the members are chosen, the controls;
+  - the basis of the setting (`family_b.py basis`), with the held-out residual
+    against n for the setting, reported;
+  - the four inputs (members A and B at n = 26 and at n = 51);
+  - `gates/g2_11e.py` with its tests; a driver with the guards of
+    `gates/run_block_B1.sh` (an exported commit, one process at a time on the
+    cores 0–3, the primal check and control (i) after every process, nothing
+    overwritten, a guard on the memory and on the core-h), and its dry run;
+  - hand-back `c2/solver/WP_SOLVER_REPORT_N3.md`, then the agent stops. No
+    boundary solve by the agent; no commit.
+- The manager verifies, commits, and starts the driver on that commit.
+- While the solves run the agent is resumed on the cores 4–19 for the
+  preparations named above.
+
+**Compute.** As in the text of G2.11e: two solves at most 7.5 core-h, four at
+most 15; the preparation at most 0.5. Stage B stands at 20.58 core-h.
