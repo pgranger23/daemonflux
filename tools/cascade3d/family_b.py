@@ -50,11 +50,29 @@ sys.path.insert(0, os.path.join(_HERE, "gates"))
 N3 = os.environ.get("N3", "/home/pigrange/mc3d_work/runs/native3d")
 SKY = os.path.join(N3, "c2", "solver", "sky")
 SKY_WIDE = os.path.join(N3, "c2", "solver", "sky_wide")
+# stage B, phase 2 (stageB/PHASE_B2_PLAN.md): further draws of the tables; draw 1
+# is the registered set (sky_wide/, then sky/)
+DRAWS_ROOT = os.path.join(N3, "c2", "solver", "sky_draws")
+B3 = os.path.join(N3, "c2", "solver", "stageB", "b3")
+B4 = os.path.join(N3, "c2", "solver", "stageB", "b4")
+SEED_REGISTERED = 20261123
+
+
+def draw_seed(k):
+    """Seed of draw k: 20261123 for the registered draw 1, 20261200 + k else."""
+    return SEED_REGISTERED if int(k) == 1 else 20261200 + int(k)
+
+
+def family_dir(k, b4=None):
+    """Directory of the family of draw k: stageB/b3 for draw 1 (registered),
+    stageB/b4/draw<k> else."""
+    return B3 if int(k) == 1 else os.path.join(b4 or B4, f"draw{int(k)}")
 RADIUS = 10.0
 NQUAD = 8
 DIRS = ("E", "W", "N", "S", "up", "down")
 N_KEEP = 200            # vectors of the basis kept
 N_FMODES = 61           # vectors carried to forbidden shares (mode 0 + 60)
+M00 = (1.0, 0.0, 0.0, None, 0.0)   # m(0, 0): the member at the site, h = 0
 H_MAX = 50.0
 
 
@@ -77,28 +95,35 @@ def grid_a():
     return B.LocationGrid((5.0, 2.5), 25.0)
 
 
-def table_of(x, y):
-    """Path of the table of a node: sky_wide, else sky, else None."""
+def table_of(x, y, draw=1, root=None):
+    """Path of the table of a node: for draw 1 sky_wide, else sky; for draw k >= 2
+    ``<root>/d<k>/`` (root: ``DRAWS_ROOT``); None if there is none."""
     import boundary as B
 
-    for d in (SKY_WIDE, SKY):
+    dirs = ((SKY_WIDE, SKY) if int(draw) == 1
+            else (os.path.join(root or DRAWS_ROOT, f"d{int(draw)}"),))
+    for d in dirs:
         p = B.table_path(d, (x, y), 0.0)
         if os.path.exists(p):
             return p
     return None
 
 
-def forb_stack(grid, need=None):
-    """(n, nn, 36, nr) forbidden shares of the grid's tables; NaN where no table."""
+def forb_stack(grid, need=None, draw=1, root=None):
+    """(n, nn, 36, nr) forbidden shares of the grid's tables; NaN where no table.
+    ``draw``/``root``: the tables of that draw (``table_of``); for a draw k >= 2
+    every table read must carry the seed of the draw."""
     import boundary as B
 
     out, paths = None, {}
     for p in range(grid.n):
-        path = table_of(float(grid.x[p]), float(grid.y[p]))
+        path = table_of(float(grid.x[p]), float(grid.y[p]), draw, root)
         if path is None:
             continue
         t = B.SkyTable.load(path)
         grid.check_table(t, p)
+        if int(draw) != 1 and int(t.seed) != draw_seed(draw):
+            raise SystemExit(f"{path}: seed {int(t.seed)}, not that of draw {draw}")
         if float(t.h_ref_km) != 0.0 or np.any(np.asarray(t.never)):
             raise SystemExit(f"{path}: h_ref or never lines")
         f = 1.0 - np.asarray(t.allowed, float)
@@ -238,14 +263,16 @@ def cmd_family(a):
                                                        for i, m in enumerate(ho)]
     mine = allm[a.part::a.nparts]
     grid = grid_a()
-    Fst, paths = forb_stack(grid)
+    Fst, paths = forb_stack(grid, draw=a.draw, root=a.root)
     nodes = B.line_nodes()
     F = np.stack([member(m, Fst, grid, nodes) for _k, _i, m in mine])
     os.makedirs(a.out, exist_ok=True)
     np.savez(path, F=F, kind=np.array([k for k, _i, _m in mine]),
              index=np.array([i for _k, i, _m in mine]),
              members=json.dumps([m for _k, _i, m in mine]),
-             tables=json.dumps(paths), cpu_s=np.asarray(cpu() - c0))
+             tables=json.dumps(paths), cpu_s=np.asarray(cpu() - c0),
+             **({} if int(a.draw) == 1 else {"draw": np.asarray(int(a.draw)),
+                                               "seed": np.asarray(draw_seed(a.draw))}))
     print(f"{path}: {len(mine)} members, {cpu() - c0:.0f} core-s")
 
 
@@ -268,6 +295,35 @@ def load_family(out):
     if any(f is None for f in Ftr + Fho):
         raise SystemExit("a member is missing from the parts")
     return np.stack(Ftr), np.stack(Fho), tr, ho, tabs
+
+
+def mean_family(K, b4=None):
+    """The family of the mean of the draws 1 .. K: the mean of the members (a member
+    is linear in the forbidden shares).  Returns (Ftr, Fho, tr, ho, tables), tables
+    a list of the tables of each draw."""
+    if int(K) < 1:
+        raise ValueError(K)
+    sF = sH = None
+    tabs, tr0, ho0 = [], None, None
+    for k in range(1, int(K) + 1):
+        Ftr, Fho, tr, ho, t = load_family(family_dir(k, b4))
+        if tr0 is None:
+            tr0, ho0 = tr, ho
+        elif tr != tr0 or ho != ho0:
+            raise SystemExit(f"draw {k}: other members")
+        sF = Ftr.copy() if sF is None else sF + Ftr
+        sH = Fho.copy() if sH is None else sH + Fho
+        tabs.append(t)
+    return sF / K, sH / K, tr0, ho0, tabs
+
+
+def m00_of_draw(k, root=None):
+    """m(0, 0) on the tables of draw k (forbidden shares)."""
+    import boundary as B
+
+    grid = grid_a()
+    Fst, _p = forb_stack(grid, draw=k, root=root)
+    return member(M00, Fst, grid, B.line_nodes())
 
 
 def build_basis(Ftr, f0, f00, W1, b0):
@@ -352,6 +408,57 @@ def cmd_basis(a):
              cpu_s=np.asarray(cpu() - c0))
     print(f"{path}: {basis.shape[0]} vectors, carriage {bb['carriage_err']:.1e}, "
           f"delta max {np.abs(delta).max():.2e}, {cpu() - c0:.0f} core-s")
+
+
+def cmd_family_mean(a):
+    """The family of the mean of the draws 1 .. K as one part file in OUT
+    (``family_part00of01.npz``), read by ``load_family`` and ``g2_11.py``."""
+    path = os.path.join(a.out, "family_part00of01.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    c0 = cpu()
+    Ftr, Fho, tr, ho, tabs = mean_family(a.draws, a.b4)
+    os.makedirs(a.out, exist_ok=True)
+    np.savez(path, F=np.concatenate([Ftr, Fho]),
+             kind=np.array(["t"] * len(tr) + ["h"] * len(ho)),
+             index=np.concatenate([np.arange(len(tr)), np.arange(len(ho))]),
+             members=json.dumps(list(tr) + list(ho)), tables=json.dumps(tabs),
+             draws=np.asarray(a.draws), cpu_s=np.asarray(cpu() - c0))
+    print(f"{path}: mean of {a.draws} draws, {cpu() - c0:.0f} core-s")
+
+
+def cmd_basis_mean(a):
+    """basis.npz of the mean of the draws 1 .. K into OUT (``stageB/b4/meanK``);
+    vector 0 stays v_0 of the registered state; as ``cmd_basis`` otherwise."""
+    path = os.path.join(a.out, "basis.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    import g2_7
+
+    c0 = cpu()
+    _ry, ks, ks_sha = g2_7.build_geometry()
+    W1, b0 = level1_weights(ks)
+    Ftr, Fho, tr, ho, tabs = mean_family(a.draws, a.b4)
+    f0 = site_cap_forb()
+    f00 = sum(m00_of_draw(k, a.root) for k in range(1, a.draws + 1)) / a.draws
+    bb = build_basis(Ftr, f0, f00, W1, b0)
+    if bb["carriage_err"] > 1e-9:
+        raise SystemExit(f"carriage of the modes: {bb['carriage_err']}")
+    basis, v0, x00 = bb["basis"], bb["v0"], bb["x00"]
+    Y = np.stack([vec(f, W1, b0) for f in Fho])
+    xh = v0[None] + (Y - x00[None])
+    os.makedirs(a.out, exist_ok=True)
+    np.savez(path, basis=basis, s=bb["s"], fmodes=bb["fmodes"], nu=bb["nu"],
+             norm_v0=np.asarray(bb["norm_v0"]), f0=f0, f00=f00,
+             p_v0=basis @ v0, p_m00=basis @ x00,
+             held_residual_setting=np.array(held_residual(basis, xh)),
+             coef_held_setting=xh @ basis.T, held_vectors=Y,
+             carriage_err=np.asarray(bb["carriage_err"]),
+             members_train=json.dumps(tr), members_held=json.dumps(ho),
+             tables=json.dumps(tabs), draws=np.asarray(a.draws), ks_sha256=ks_sha,
+             cpu_s=np.asarray(cpu() - c0))
+    print(f"{path}: mean of {a.draws} draws, {basis.shape[0]} vectors, carriage "
+          f"{bb['carriage_err']:.1e}, {cpu() - c0:.0f} core-s")
 
 
 def mode_deficit(fmode, nu, W1, b0, cw):
@@ -439,6 +546,44 @@ def cmd_lattice(a):
     print(f"{path}: {len(mine)} points, {cpu() - c0:.0f} core-s")
 
 
+def cmd_lattice_mean(a):
+    """The lattice of the mean of the draws 1 .. K: the projections on the basis of
+    ``OUT/basis.npz`` (that of the mean) of the mean of the members of each draw at
+    the lattice nodes; part files as ``cmd_lattice``."""
+    path = os.path.join(a.out, f"lattice_step{a.step}_part{a.part:02d}of"
+                        f"{a.nparts:02d}.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    import boundary as B
+    import g2_7
+
+    c0 = cpu()
+    _ry, ks, _sha = g2_7.build_geometry()
+    W1, b0 = level1_weights(ks)
+    bz = np.load(os.path.join(a.out, "basis.npz"))
+    if int(bz["draws"]) != a.draws:
+        raise SystemExit("the basis is not that of the mean of these draws")
+    basis = bz["basis"][:N_FMODES]
+    s, phi, h = lattice_nodes(a.step)
+    pts = [(i, j, k) for k in range(h.size) for j in range(phi.size)
+           for i in range(s.size)]
+    mine = pts[a.part::a.nparts]
+    grid = grid_a()
+    nodes = B.line_nodes()
+    stacks = [forb_stack(grid, draw=k, root=a.root)[0]
+              for k in range(1, a.draws + 1)]
+    U = np.zeros((len(mine), basis.shape[0]))
+    for q, (i, j, k) in enumerate(mine):
+        al = s[i] * alpha_of_c(0.0, h[k])
+        c = c_of_alpha(al, h[k]) if h[k] > 0 else 1.0
+        m = (c, float(phi[j]), float(h[k]), None, 0.0)
+        f = sum(member(m, Fst, grid, nodes) for Fst in stacks) / a.draws
+        U[q] = basis @ vec(f, W1, b0)
+    np.savez(path, U=U, idx=np.array(mine), s=s, phi=phi, h=h,
+             draws=np.asarray(a.draws), cpu_s=np.asarray(cpu() - c0))
+    print(f"{path}: {len(mine)} points, {cpu() - c0:.0f} core-s")
+
+
 def load_lattice(out, step, base="setting"):
     """The lattice of projections.  ``base="setting"``: of v_0 + [m - m(0, 0)]
     (decision 3), i.e. the stored projections of m plus basis . (v_0 - m(0, 0));
@@ -472,16 +617,25 @@ def _load_lattice_raw(out, step):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("family", "basis", "modes", "lattice"))
+    ap.add_argument("cmd", choices=("family", "basis", "modes", "lattice",
+                                    "family_mean", "basis_mean", "lattice_mean"))
     ap.add_argument("out")
     ap.add_argument("--part", type=int, default=0)
     ap.add_argument("--nparts", type=int, default=1)
     ap.add_argument("--n", type=int, default=7)
     ap.add_argument("--step", type=int, default=1)
+    ap.add_argument("--draw", type=int, default=1,
+                    help="family: the draw whose tables are read (1: registered)")
+    ap.add_argument("--draws", type=int, default=1,
+                    help="basis_mean, lattice_mean: the mean of the draws 1 .. K")
+    ap.add_argument("--root", default=None, help="root of the draws (sky_draws)")
+    ap.add_argument("--b4", default=None, help="stageB/b4 (families of the draws)")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     {"family": cmd_family, "basis": cmd_basis, "modes": cmd_modes,
-     "lattice": cmd_lattice}[a.cmd](a)
+     "lattice": cmd_lattice, "family_mean": cmd_family_mean,
+     "basis_mean": cmd_basis_mean,
+     "lattice_mean": cmd_lattice_mean}[a.cmd](a)
     return 0
 
 
