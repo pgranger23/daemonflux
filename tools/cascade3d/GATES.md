@@ -5944,3 +5944,101 @@ The finer lattice and the scripts of G2.13, G2.4(c) and G2.14 wait for that.
 
 **Compute.** As in the text of G2.11e: two solves at most 7.5 core-h, four at
 most 15; the preparation at most 0.5. Stage B stands at 20.58 core-h.
+
+**2026-12-02, G2.11e is prepared: the basis of the setting, the two members, the
+four inputs, the script and the driver. One correction and three readings fixed
+before the run. The manager starts the driver on the commit of this entry.**
+This entry holds nothing of the reference of G2.3. The agent of the solver gets
+it as a copy (`c2/solver/stageA/GATES_STAGE_A_1q.md`).
+
+**What came back.** `c2/solver/WP_SOLVER_REPORT_N3.md` (sha256 c40dedfd…); the
+plan note with amendment 2, written before the basis was run, and a note to it
+(sha256 now 201d305e…). No solve, no existing source file changed. New:
+`gates/g2_11e.py` (a11f1311…), `gates/test_g2_11e.py` (f6819a32…),
+`gates/run_g2_11e.sh` (0cb7c5ff…). Tables: `stageB/b3/basis.npz` (71a17920…),
+`caps_G211e/inputs/` (four inputs and `inputs.json`, read-only).
+
+**The basis of the setting** (decision 3; 200 vectors). Held-out residual of the
+setting, x − P_n x over the 228 members, in units of B0:
+
+| n | 7 | 26 | 36 | 51 | 100 | 200 |
+|---|---|---|---|---|---|---|
+| worst entry | 2.0e-2 | 6.8e-3 | 6.0e-3 | 5.5e-3 | 5.3e-3 | 3.8e-3 |
+| rms, all entries | 7.8e-4 | 3.1e-4 | 2.5e-4 | 2.0e-4 | 1.35e-4 | 9.4e-5 |
+
+The setting is at the level of the basis of G2.11. It does not lower the floor.
+This closes the open point of report N2.
+
+**The two members** (chosen at n = 26, kept at n = 51; offsets in km).
+
+| input | member (cos Z, azimuth, altitude, offset) | worst entry | rms | ν |
+|---|---|---|---|---|
+| A, n = 26 | (0.05, 270°, 35 km, down 50) | 6.77e-3 | 3.31e-4 | −2.0e-4 |
+| B, n = 26 | (0.05, 150°, 35 km, up 50) | 6.75e-3 | 5.42e-4 | +2.3e-4 |
+| A, n = 51 | the same | 5.08e-3 | 2.71e-4 | +1.8e-5 |
+| B, n = 51 | the same | 3.62e-3 | 3.15e-4 | +1.0e-4 |
+
+ν is the weight left on the chains that never reach the injection sphere (below).
+
+**Fixed before the run.**
+1. **A slip of the manager: the scheme has 12 layers, not 13.** The entry
+   before this one says "the 12 layers and the one above 50 km" and "these 13
+   layers". The layers of the scheme are 11 between 0 and 50 km and the one
+   above, 12 in all (`layers.COARSE_KM`). Read: every layer of the scheme; the
+   list per layer has 12 entries. Both members lie in the layer from 34 to
+   42 km. The result file quotes the two earlier texts with the slip; the
+   correction is this entry.
+2. **The 11 chains that never reach the injection sphere.** The inputs carry
+   ν·b0 there, with ν = 1 − Σ c_j ν_j, the bookkeeping of the scheme's own
+   vectors (`family_b.mode_deficit`). G2.11d had 0 there. The text of G2.11e
+   does not say. **Kept as the agent made it.** Reason: G2.11e measures what the
+   truncation of the scheme leaves out, and in the scheme a node's deficit on
+   these chains is Σ c_j ν_j b0 against b0. Size: |ν| at most 2.3e-4; these
+   chains hold 2% of the summed |deficit| of the inputs at n = 26. The ratios
+   to G2.11d differ by this; it is small.
+3. **The guard on memory**, as the agent read it: the process is polled every
+   10 s and killed above 30 GB; a peak above 30 GB by `time -v` stops the
+   driver; no process starts with less than 28 GB available.
+4. Accepted as written in amendment 2: the second measure divides by the Φ_cut
+   of `caps_G29/level1`, as the first; the rms in the ratios is the member's
+   rms over all entries; at n = 51 the script evaluates n = 26 again and stops
+   if it differs from the interim file.
+
+**What the rule picked, and what it leaves out.** Both members are at 35 km and
+cos Z 0.05. No member at 15 km is solved. At n = 26 the held-out members at
+15 km have a worst entry of up to 6.2e-3 and an rms of up to 4.0e-4 (manager's
+check): the same size. This belongs to "what it is not" of G2.11e: two members,
+not the family. G2.13(b) has its own members.
+
+**The manager's verification** (`c2/manager/stageB_check/`; no solve).
+- The three new files read in full.
+- Tests re-run on the cores 20–23: 25 passed (`pytest_N3.log`): those of
+  G2.11e and of the first block, `test_family_b.py`, `test_layers.py`.
+- The inputs recomputed without the script (`G2.11e_check/check_inputs.py`): the
+  residuals by a least-squares fit on the first n vectors. The same two
+  members; Δ_n equal within 1.1e-14; the coefficients within 1.1e-13; ν within
+  2e-15; the deficit on the chains that reach the sphere equal bit for bit, on
+  the others within 2e-16; the four sha256 as in `inputs.json`; the first 60
+  vectors orthonormal to 4e-15; over all held-out members the worst entry and
+  the rms at n = 26 and 51 as in the table above.
+- The lines of the driver that watch the memory, rehearsed on a harmless
+  process: the normal branch and the kill branch both end as written.
+
+**Not tested: the driver with a real solve** (the export, the script on real
+tangents with layers). A failure there loses no solve: finished tangents files
+are kept and a restart skips them. If the script must be corrected after the
+solves, both versions are named here. A weakness of the core-h guard: the time
+file of a stopped process is renamed and not counted; the manager counts by
+hand.
+
+**The order.**
+- The manager starts, on the commit of this entry:
+  `zsh tools/cascade3d/gates/run_g2_11e.sh --commit <SHA> --cores 0-3`.
+- Exit 0: within at n = 26, stop point 1 is lifted. Exit 20: within at n = 51.
+  Exit 30: not within at n = 51, the recommendation to stop, to the PI. Any
+  other exit is a failure of the run, not a result.
+- While it runs the agent prepares, on the cores 4–19, what the first block
+  needs and is not a solve (the entry before this one).
+
+**Compute.** The agent 0.041 core-h (147 core-s by `time -v`). The manager's
+checks 0.03. Stage B stands at 20.65 core-h, no solve.
