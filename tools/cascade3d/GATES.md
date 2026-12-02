@@ -6042,3 +6042,124 @@ hand.
 
 **Compute.** The agent 0.041 core-h (147 core-s by `time -v`). The manager's
 checks 0.03. Stage B stands at 20.65 core-h, no solve.
+
+**2026-12-02, G2.11e is run: not within 0.1% at n = 26 nor at n = 51. By its rule
+the manager recommends to stop the scheme in this form; the matter goes to the
+PI. Stop point 1 is not lifted and the first block is not started.**
+This entry holds nothing of the reference of G2.3. The agent of the solver gets
+it as a copy (`c2/solver/stageA/GATES_STAGE_A_1r.md`).
+
+**The result.** `c2/solver/gates/G2.11e/G2.11e.md` (sha256 2d7a13a7…), `.json`
+(3cb6eac1…); the interim file after n = 26 is `interim_n26.md` (28a72cd2…).
+Largest |ΔK|/K over the 4800 cells, in brackets the cells above 0.1%:
+
+| n | member | rms of Δ_n | all layers alike | own layer [34, 42) km |
+|---|---|---|---|---|
+| 26 | A | 3.31e-4 | 0.1376% (18) | 0.0164% (0) |
+| 26 | B | 5.42e-4 | 0.2229% (405) | 0.0286% (0) |
+| 51 | A | 2.71e-4 | 0.1252% (17) | 0.0155% (0) |
+| 51 | B | 3.15e-4 | 0.0796% (0) | 0.0103% (0) |
+
+- n = 26: both members are above 0.1% at all layers alike. Not within.
+- n = 51: member A is above 0.1% at all layers alike (17 cells; the largest in
+  nue, 0.63–1 GeV, row 0). The other three readings are within. Not within.
+- The script ended with exit 30. By the rule of G2.11e the manager recommends
+  to stop the scheme in this form, and the matter goes to the PI.
+- Also in the file. The ratio of the largest |ΔK|/K to the rms of Δ_n at all
+  layers alike is 4.16 and 4.11 at n = 26, 4.61 and 2.53 at n = 51; for the own
+  layer 0.33 to 0.57. The layers between 14 and 34 km carry most of the
+  response: member A at n = 51 gives 2.1e-4, 4.2e-4 and 4.2e-4 in the three
+  single layers there and 1.6e-4 in its own.
+- G2.13(b) as registered asks for 0.1% in both measures, and its first member
+  is member A. As registered it would fail at both ranks solved here, and the
+  plan has no rank above 51.
+
+**The run.**
+- The driver on commit 9075ac0 from the export `stageB/code_9075ac0`, cores 0–3,
+  one process at a time. A_n26 12:23–13:45, B_n26 13:45–15:02, the evaluation
+  at n = 26 (exit 10, the interim file), A_n51 15:02–16:16, B_n51 16:19–17:37,
+  the evaluation at n = 51 at 17:37 (exit 30).
+- A failure of the run at 16:16:42, not a result (exit 4). The AFS token of the
+  session had expired. numpy lives in the venv on AFS, so the check after the
+  last process of A_n51 could not import it (`module 'numpy' has no attribute
+  'load'`). No check gave a wrong number and no solve was lost. The token was
+  renewed (`aklog`) and the driver started again at 16:18 with the same command
+  and commit (log `run_g2_11e_20261202_restart1.log`; the first log is kept).
+  It checked the four files of A_n51 again, combined them, and went on.
+- Checks, all 16 processes: the primal bit for bit against `caps_G29/level1`;
+  control (i) at most 1.2e-15. In the cells the sum of the layers agrees with
+  all layers within 5e-8, as the script reports it.
+- Memory: polled peak 19.3 GB in the first process of a solve, at most 16.7 GB
+  in the others. No guard acted. The script was not changed after the solves
+  (a11f1311…).
+
+**The manager's checks** (`c2/manager/stageB_check/G2.11e_check/`; no solve).
+- `check_cells.py`: the measure at all layers alike from the combined cells
+  files alone, without the script. The four largest values, their cells, the
+  counts above 0.1% and 0.05% and the rms are those of the result file
+  (`check_cells_4.json`).
+- Said openly: the manager ran this check on A_n51 at 16:25, while B_n51 was
+  running, and knew from then on how the rule would end. The solve was left to
+  finish: the text asks for both members at n = 51.
+
+**What the manager reads beside it (no solve; indications, not gates, and no
+part of the rule).**
+- More vectors (`resid_vs_n2.py`; it reproduces the four inputs exactly). The
+  rms of Δ_n falls slowly: member A 2.7e-4 at n = 51, 2.2e-4 at 100, 1.8e-4 at
+  150; the largest over the 228 held-out members 3.9e-4, 2.9e-4, 2.4e-4 and
+  2.0e-4 at n = 51, 100, 150 and 200. With the largest measured ratio (4.6)
+  member A comes below 0.1% near n = 100 and every held-out member only near
+  n = 200 [e]. The plan ends at 51.
+- How alike the left-overs of the layers are (`layers_coherence.py`). Four
+  lines of sight, (c, φ) = (0.05, 270°), (0.05, 150°), (0.05, 30°) and
+  (0.2, 270°); members without offset at the node altitudes of the 12 layers.
+  At n = 51:
+  - the rms of Δ_n grows with the altitude: on the line of member A 2.1e-4 at
+    17 km, 2.7e-4 at 30 km, 4.3e-4 at 46 and at 50 km;
+  - the cosine between neighbouring layers among 17, 23, 30 and 38 km is 0.53,
+    0.75 and 0.76 on the line of member A, and 0.05 to 0.57 on the other three.
+    They are neither the same, as "all layers alike" takes them, nor unrelated;
+  - a crude combination [e] (the single-layer responses of a solved member,
+    scaled by the rms of each layer, combined with these cosines): 0.03% to
+    0.11% over the four lines and both solved members, the largest 0.107% on
+    the line of member A. The same sizes give 0.132% with all cosines at 1 and
+    0.063% with all at 0.
+- The held-out members at 15 and at 35 km of one line (`resid_vs_n2.py`): mean
+  cosine 0.06 at n = 51. Members of one node with different offsets: 0.55.
+- The reading [e]: at 51 vectors the truncation moves the worst cells by about
+  0.1%. The measure at all layers alike overstates it on most lines, and
+  little on the worst one. No rank of the plan leaves a margin below the limit.
+- A first version of `resid_vs_n2.py` took m alone instead of x. It is kept as
+  `resid_vs_n_VOID.*` with a note and is not used.
+
+**What is put to the PI.** The recommendation fixed in advance: stop the scheme
+in this form. Nothing below is released; each lies outside the plan.
+1. Stop. The solver then has no treatment of the altitude within the plan.
+2. Lower the floor where it arises: tables with more draws. A first step with
+   no solve: a second draw of the 207 tables the family reads ([e] about 25
+   core-h, from the cost of the first draw) and the residuals again. It says
+   whether the floor is the pattern of one draw. Only if it is: more draws,
+   and G2.11e again.
+3. More vectors: [e] 100 to 200, that is 360 to 720 core-h of solves and 5 to
+   11 days at one solve at a time.
+4. Measure the attachment as the scheme makes it, one residual per layer. It
+   changes the registered measure of G2.13(b), which is the PI's decision. By
+   the indication above it would land near the limit, not clearly below it.
+
+**The preparations of the first block (hand-back N4), on record.**
+- `c2/solver/WP_SOLVER_REPORT_N4.md` (a953976c…). No solve. Made: the deficits
+  of the vectors 0 to 6 (`stageB/b3/inputs/mode_00.npz` to `mode_06.npz`,
+  `modes.json` 4b1b549a…); the lattice of step 1 (9504 nodes, 61 coefficients
+  each, 16 parts); the dry run of the driver of the first block on commit
+  9075ac0 (exit 0).
+- The manager's check (`c2/manager/stageB_check/B1_check/`): the 24 sha256; the
+  vectors 1 to 6 rebuilt bit for bit and vector 0 within 9.7e-16; the lattice
+  complete, every node once; its 237 nodes that are training members equal to
+  the family bit for bit.
+- Not tested: the driver of the first block with a real solve. The first block
+  is not started. Its inputs stay.
+
+**Compute.** G2.11e: 13.18 core-h by `time -v` (the four solves 3.47, 3.26,
+3.16 and 3.28; the evaluations 36 core-s), within its 15. The agent's
+preparations of the first block 3.50 (estimate 3). The manager's checks 0.02.
+Stage B stands at 37.35 core-h, four solves.
