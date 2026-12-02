@@ -110,11 +110,14 @@ def main(argv=None):
         res["levels"][lev] = {"r_1e-3": first(w, 1e-3), "r_3e-3": first(w, 3e-3),
                               "worst_entry": w, "sv": (s / s[0]).tolist(),
                               "dim": int(X.shape[1])}
-    r3 = res["levels"]["1"]["r_3e-3"]
-    res["stop_point_1"] = ("r at 0.003 above 150 (or none up to 300): to the PI "
-                           "before any solve" if (r3 is None or r3 > STOP_R3) else
-                           f"r at 0.003 = {r3}, not above 150: the first block may "
-                           "start")
+    # decision 1 of 2026-12-02: stop point 1 holds for the larger of the two r
+    r3s = [res["levels"][k]["r_3e-3"] for k in ("1", "0")]
+    r3 = None if any(x is None for x in r3s) else max(r3s)
+    res["stop_point_1"] = ("r at 0.003 above 150 (or none up to 300) at level 1 or 0:"
+                           " to the PI before any solve" if (r3 is None
+                                                              or r3 > STOP_R3)
+                           else f"the larger r at 0.003 is {r3}, not above 150: the "
+                           "first block may start")
     res.update({"cpu_s": FB.cpu() - c0, "command": " ".join(sys.argv),
                 "script_sha256": sha256(os.path.abspath(__file__)),
                 "ks_sha256": ks_sha})

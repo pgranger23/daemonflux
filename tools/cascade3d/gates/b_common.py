@@ -35,14 +35,14 @@ def solved(n, solves=SOLVES, b3=B3):
     return out
 
 
-def inputs(n, step=1, solves=SOLVES, b3=B3):
+def inputs(n, step=1, solves=SOLVES, b3=B3, base="setting"):
     import assemble_local as AL
     import family_b as FB
     import kernelset as K
     import g2_7
 
     I0, mu0, sv = AL.load_solves(solved(n, solves, b3))
-    lat = FB.load_lattice(b3, step)
+    lat = FB.load_lattice(b3, step, base)
     ks = K.KernelSet.load(g2_7.KS_PATH)
     return I0, mu0, sv, lat, ks
 

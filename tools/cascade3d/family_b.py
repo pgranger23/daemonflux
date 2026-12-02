@@ -11,10 +11,12 @@
   point lies below the ground are left out.
 - Vectors: the registered measure (``family.member_vector``) of the deficit at the
   setting, level 1 of the moments (``boundary.EnergyMoments(1).W``).
-- Basis: the first vector is mode 0, the cap of the site at h = 0 as
-  ``run_solve3d.run_boundary`` builds it at level 1 (grid B, ``cap_weights(10)``),
-  carried as the cap-averaged forbidden shares f_0; then the POD of the training
-  vectors with their part along mode 0 removed.  In forbidden-share space every
+- The setting (decision 3 of 2026-12-02): the deficit of a node at (d, h) is
+  v_0 + [m(d, h) - m(0, 0)], v_0 the registered cap of the site (grid B,
+  ``cap_weights(10)``), m(0, 0) the family's own member at the site at h = 0.
+- Basis: the first vector is v_0 / |v_0| (mode 0, carried as the cap-averaged
+  forbidden shares f_0); then the POD of the training changes m - m(0, 0) with
+  their part along vector 0 removed.  In forbidden-share space every
   vector is a combination of members and f_0, with its "never weight" nu (the
   deficit of a chain that never reaches the injection sphere is nu b0).
 - Modes as deficits: mode 0 is the deficit of ``run_boundary`` at level 1 itself
@@ -268,31 +270,28 @@ def load_family(out):
     return np.stack(Ftr), np.stack(Fho), tr, ho, tabs
 
 
-def cmd_basis(a):
-    path = os.path.join(a.out, "basis.npz")
-    if os.path.exists(path):
-        raise SystemExit(f"{path} exists")
-    import g2_7
-
-    c0 = cpu()
-    ry, ks, ks_sha = g2_7.build_geometry()
-    W1, b0 = level1_weights(ks)
-    Ftr, Fho, tr, ho, tabs = load_family(a.out)
-    f0 = site_cap_forb()
+def build_basis(Ftr, f0, f00, W1, b0):
+    """The basis of the setting (decision 3 of 2026-12-02): vector 0 = v_0 / |v_0|,
+    the others the POD of the training changes m - m(0, 0) with their part along
+    vector 0 removed.  Returns a dict: basis (k + 1, dim), s, fmodes and nu (the
+    forbidden shares and never weights of the first vectors, linear bookkeeping),
+    v0, x00, norm_v0, the carriage error."""
     X = np.stack([vec(f, W1, b0) for f in Ftr])
-    Y = np.stack([vec(f, W1, b0) for f in Fho])
     v0 = vec(f0, W1, b0)
+    x00 = vec(f00, W1, b0)
     n0 = float(np.linalg.norm(v0))
     e0 = v0 / n0
-    cX = X @ e0
-    Xr = X - np.outer(cX, e0)
+    dX = X - x00[None]
+    cX = dX @ e0
+    Xr = dX - np.outer(cX, e0)
     U, s, Vt = np.linalg.svd(Xr, full_matrices=False)
     k = min(N_KEEP - 1, Vt.shape[0])
     basis = np.vstack([e0[None], Vt[:k]])               # (k + 1, dim) orthonormal
-    # forbidden shares of the vectors (and their never weight nu)
     nf = min(N_FMODES, basis.shape[0])
-    Fr = Ftr - (cX / n0)[:, None, None, None] * f0[None]
-    nu_r = 1.0 - cX / n0
+    # forbidden shares of the changes with their part along vector 0 removed;
+    # never weight: 1 per member, so 0 per change, and -c/|v0| from the removal
+    Fr = Ftr - f00[None] - (cX / n0)[:, None, None, None] * f0[None]
+    nu_r = -cX / n0
     fmodes = [f0 / n0]
     nus = [1.0 / n0]
     for j in range(nf - 1):
@@ -300,19 +299,59 @@ def cmd_basis(a):
         fmodes.append(np.tensordot(w, Fr, axes=(0, 0)))
         nus.append(float(w @ nu_r))
     fmodes = np.stack(fmodes)
-    # carriage check: vec(fmode_j) == basis_j
     err = max(float(np.abs(vec(fmodes[j], W1, b0) - basis[j]).max())
               for j in range(nf))
-    if err > 1e-9:
-        raise SystemExit(f"carriage of the modes to forbidden shares: {err}")
-    np.savez(path, basis=basis, s=s[:k], fmodes=fmodes, nu=np.array(nus),
-             norm_v0=np.asarray(n0), f0=f0, coef_train=X @ basis.T,
-             coef_held=Y @ basis.T, held_vectors=Y, carriage_err=np.asarray(err),
+    return {"basis": basis, "s": s[:k], "fmodes": fmodes, "nu": np.array(nus),
+            "v0": v0, "x00": x00, "norm_v0": n0, "carriage_err": err, "X": X}
+
+
+def held_residual(basis, x, n_max=200):
+    """Worst entry of x - P_n x over the rows of x, for n = 0 .. n_max."""
+    C = x @ basis[:n_max].T
+    R = x.copy()
+    w = [float(np.abs(R).max())]
+    for r in range(min(n_max, basis.shape[0])):
+        R -= np.outer(C[:, r], basis[r])
+        w.append(float(np.abs(R).max()))
+    return w
+
+
+def cmd_basis(a):
+    path = os.path.join(a.out, "basis.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    import boundary as B
+    import g2_7
+
+    c0 = cpu()
+    ry, ks, ks_sha = g2_7.build_geometry()
+    W1, b0 = level1_weights(ks)
+    Ftr, Fho, tr, ho, tabs = load_family(a.out)
+    f0 = site_cap_forb()
+    grid = grid_a()
+    Fst, _paths = forb_stack(grid)
+    f00 = member((1.0, 0.0, 0.0, None, 0.0), Fst, grid, B.line_nodes())
+    bb = build_basis(Ftr, f0, f00, W1, b0)
+    if bb["carriage_err"] > 1e-9:
+        raise SystemExit(f"carriage of the modes: {bb['carriage_err']}")
+    basis, v0, x00 = bb["basis"], bb["v0"], bb["x00"]
+    Y = np.stack([vec(f, W1, b0) for f in Fho])
+    xh = v0[None] + (Y - x00[None])             # held-out members in the setting
+    delta = x00 - v0
+    np.savez(path, basis=basis, s=bb["s"], fmodes=bb["fmodes"], nu=bb["nu"],
+             norm_v0=np.asarray(bb["norm_v0"]), f0=f0, f00=f00,
+             p_v0=basis @ v0, p_m00=basis @ x00,
+             delta_max_entry=np.asarray(np.abs(delta).max()),
+             delta_rms=np.asarray(np.sqrt(np.mean(delta ** 2))),
+             held_residual_setting=np.array(held_residual(basis, xh)),
+             held_residual_member=np.array(held_residual(basis, Y)),
+             coef_held_setting=xh @ basis.T, coef_held_member=Y @ basis.T,
+             held_vectors=Y, carriage_err=np.asarray(bb["carriage_err"]),
              members_train=json.dumps(tr), members_held=json.dumps(ho),
              tables=json.dumps(tabs), ks_sha256=ks_sha,
              cpu_s=np.asarray(cpu() - c0))
-    print(f"{path}: {basis.shape[0]} vectors, carriage {err:.1e}, "
-          f"{cpu() - c0:.0f} core-s")
+    print(f"{path}: {basis.shape[0]} vectors, carriage {bb['carriage_err']:.1e}, "
+          f"delta max {np.abs(delta).max():.2e}, {cpu() - c0:.0f} core-s")
 
 
 def mode_deficit(fmode, nu, W1, b0, cw):
@@ -400,7 +439,21 @@ def cmd_lattice(a):
     print(f"{path}: {len(mine)} points, {cpu() - c0:.0f} core-s")
 
 
-def load_lattice(out, step):
+def load_lattice(out, step, base="setting"):
+    """The lattice of projections.  ``base="setting"``: of v_0 + [m - m(0, 0)]
+    (decision 3), i.e. the stored projections of m plus basis . (v_0 - m(0, 0));
+    ``"member"``: of m itself (reported beside the setting)."""
+    s, phi, h, U = _load_lattice_raw(out, step)
+    if base == "member":
+        return s, phi, h, U
+    if base != "setting":
+        raise ValueError(base)
+    bz = np.load(os.path.join(out, "basis.npz"))
+    off = (bz["p_v0"] - bz["p_m00"])[:U.shape[-1]]
+    return s, phi, h, U + off
+
+
+def _load_lattice_raw(out, step):
     import glob
 
     s = phi = h = None

@@ -5704,3 +5704,174 @@ solves run.
 
 **Compute, stage B so far.** B0, the agent: 0.106 core-h, peak 5.1 GB. The
 manager's check: 0.014. The tables: running (4.4 core-h at 02:00).
+
+**2026-12-02, stage B: the wide tables are built; the registered G2.11 is run;
+stop point 1 is MET (r at 0.003: 261 at level 1, 220 at level 0, against 150).
+The work stops and the matter goes to the PI. A calibration in the cells
+(G2.11e) is written here as a proposal; it runs only if the PI releases it.**
+This entry holds nothing of the reference of G2.3. The agent of the solver gets
+it as a copy (`c2/solver/stageA/GATES_STAGE_A_1o.md`).
+
+**The wide tables.** 162 of 162 built, none failed, none left out by the budget
+(`sky_wide/build.json`). 19.94 core-h by `time -v`, against an estimate of 22.1;
+1 h 49 min on 16 cores. The manager checked every table against its `.sha256`
+file: 162 of 162. `sky_wide/` is not written again.
+
+**What came back.** `c2/solver/WP_SOLVER_REPORT_N2.md` (sha256 dfeeeb1a…). The
+plan note has an amendment 1 appended (sha256 now 4efc36c8…). The agent stopped
+at stop point 1, as ordered. Not made: the basis, the deficits of the vectors,
+the lattice, the dry run of the driver with its inputs. No solve has run in
+stage B.
+
+**G2.11 at full scale.** Result file `c2/solver/gates/G2.11/G2.11.md` (sha256
+2d2d5573…), json 3a6fa3ce…, script `gates/g2_11.py` (sha256 e0d04df4…).
+- 207 tables read. 909 of the 931 training members (22 lie below the ground)
+  and the 228 held-out ones. The POD of the training vectors, not centred.
+- **Level 1 (the read of the gate): r at 0.001 none up to 300; r at 0.003 is
+  261.** Level 0: none up to 300; 220.
+- Worst held-out entry, in units of B0, against the rank:
+
+  | r | 6 | 20 | 30 | 50 | 100 | 150 | 300 |
+  |---|---|---|---|---|---|---|---|
+  | level 1 | 1.9e-2 | 9.4e-3 | 7.2e-3 | 5.8e-3 | 5.3e-3 | 4.0e-3 | 3.2e-3 |
+  | level 0 | 1.8e-2 | 8.7e-3 | 6.7e-3 | 5.5e-3 | 5.1e-3 | 4.0e-3 | 3.0e-3 |
+  | s_r/s_0 | 5.1e-3 | 8.1e-4 | 4.5e-4 | 2.1e-4 | 6.2e-5 | 3.3e-5 | 1.2e-5 |
+
+  (s_r/s_0: the singular values at level 1.)
+
+- **Stop point 1 is met at both levels.**
+- The script was changed after the commit ecc0c88, and the gate ran on the
+  changed file before it was committed. The change is the lines that evaluate
+  the stop point (decision 1: the larger of the two r). The measure is
+  untouched (diff read by the manager). It is committed with this entry.
+- Reproduced by the manager into `c2/manager/stageB_check/G2.11_rerun/`: the two
+  curves and the singular values are equal, entry for entry.
+
+**Against the analog of stage A (G2.11b).**
+
+| | analog (two table sets) | full scale, level 1 |
+|---|---|---|
+| r at 0.003 | 17 and 25 | 261 |
+| r at 0.001 | 95 and 111 | none up to 300 |
+| worst entry at r = 20 | 2.8e-3 and 4.0e-3 | 9.4e-3 |
+| worst entry at r = 50 | 2.0e-3 and 2.3e-3 | 5.8e-3 |
+| worst entry at r = 100 | 9.1e-4 and 1.5e-3 | 5.3e-3 |
+
+At the ranks of the plan (26 to 51) the full family is about 3 times worse than
+the analog said, and far more above. G2.11b said of itself that it is not the
+rank of the full family.
+
+**More statistics of the residual, by the manager (reported; no solve).**
+`c2/manager/stageB_check/G2.11_rerun/extra.py`, the family, vectors and basis of
+`g2_11.py`, level 1:
+
+| r | 21 | 26 | 51 | 100 | 150 | 300 |
+|---|---|---|---|---|---|---|
+| rms over all held-out entries | 3.6e-4 | 3.1e-4 | 2.0e-4 | 1.3e-4 | 1.1e-4 | 7.9e-5 |
+| members with an entry above 0.003 (of 228) | 225 | 222 | 94 | 30 | 18 | 6 |
+| median worst entry per member | 5.5e-3 | 4.7e-3 | 2.7e-3 | 1.7e-3 | 1.5e-3 | 9.7e-4 |
+
+- The residual is broad. It is not a few members: at r = 26 nearly every
+  held-out member has an entry above 0.003.
+- From r = 26 on the rms falls about as r to the power −1/2. Every further
+  vector removes little.
+- The rms is 6 times that of the analog near r = 20 and about 15 times near
+  r = 50 (the analog's rms read from the common part and the half difference of
+  G2.11b).
+- The worst members are all on the lowest lines (cos Z 0.05); from r = 26 on
+  they are at 35 km, at the azimuths 150° and 270°.
+
+**What it means.**
+- In the registered measure the family is not held by 150 vectors, nor by 300.
+  The plan has at most 51.
+- The registered measure is per entry and counts the drawn pattern of the
+  tables. The cells average over many entries. G2.11d measured this once, on
+  the analog: a residual with a worst entry of 2.7e-3 moved no cell by more
+  than 0.015% (r = 21), one of 2.05e-3 by 0.025% (r = 50).
+- Scaled with these two numbers to full scale: by the worst entry, 0.04% to
+  0.09% at n = 26 and 0.03% to 0.07% at n = 51; by the rms, about 0.1% at
+  n = 26 and about 0.4% at n = 51. The limit of G2.12 and G2.13 is 0.1%. These
+  are scalings from one member of an analog, not measurements. The manager
+  cannot say on which side of the limit the scheme falls.
+- Whether the floor is the pattern of the tables or a dependence that the
+  vectors miss is not known (the agent says the same).
+- What is at stake. G2.12 gives its first answer after 26 solves (about 94
+  core-h, 31 h on 4 cores) and its last after 51 (about 184 core-h).
+- The manager knows the results of G2.3. None of them enters here.
+
+**The work stops** (point 3 of the manager's reading of the release). Nothing of
+stage B runs until the PI has answered.
+
+**Code since ecc0c88** (committed with this entry; no solver setting of the
+state is touched).
+- `family_b.py`: decision 3. Vector 0 is the registered cap of the site,
+  normalised; the others are the POD of the training changes m − m(0, 0) with
+  their part along vector 0 removed; the never weights follow the same linear
+  bookkeeping; the lattice is loaded in the setting or with the member itself.
+  The agent saw no reason to keep the basis as first coded.
+- `gates/b_block_report.py`, `gates/b_common.py`: control (iii) as a line of
+  the block report; the cells with the member itself and δ, reported.
+- `gates/g2_11.py`: decision 1 (above).
+- `test_family_b.py`: a test of the basis, the never weights and control (iii)
+  on a small problem. The same assembly with the member itself does not give
+  the cells of vector 0; with the setting it does, to 1e-12.
+- New: `gates/run_b3.sh`, the runner of step B3; it stops at stop point 1.
+- The manager's re-run of the four test files on the cores 20–23: 20 passed
+  (`c2/manager/stageB_check/pytest_N2.log`).
+
+**Put to the PI.** Three choices.
+1. A calibration in the cells first (G2.11e below): two solves, about 7 core-h
+   and 2.5 h, after about an hour of preparation. It measures what the
+   truncation at n = 26 moves, with what follows fixed in advance. **The
+   manager recommends this.**
+2. Lift the stop without it. The first block starts and G2.12 decides after 26
+   to 51 solves.
+3. Stop the altitude treatment in this form.
+
+**G2.11e. What the truncation of the basis moves in the cells, at full scale (a
+calibration with a rule; a proposal, written before its run; it runs only if
+the PI releases it).**
+- State: level 1, the machinery and settings of `caps_G29/level1` (cap of 10°,
+  grid B, M = 8). The runner with `--layers`.
+- Basis: the basis of the setting (decision 3), from the training members.
+- Input: Δ_n = x − P_n x. x is a held-out member in the setting,
+  v_0 + m − m(0, 0). P_n is the projection on the vectors 0 to n − 1. Δ_n
+  enters with its sign, in the units of the deficit, as in G2.11d.
+- n = 26, the first n at which G2.12 is tested.
+- Two members, one solve each. Member A: the held-out member whose Δ_n has the
+  largest entry (the first member of G2.13(b)). Member B: the one whose Δ_n has
+  the largest rms; if that is member A, the second largest.
+- Read in the 4800 cells: ΔK/K, the response to Δ_n divided by the Φ_cut of
+  `caps_G29/level1`. Two measures, as fixed for G2.13(b): the residual at all
+  layers alike; the response from the layer of the member's own altitude alone.
+- Reported per solve: the member; the worst entry and the rms of Δ_n; the
+  largest |ΔK|/K and its cell in both measures; the largest |ΔK|/K of every
+  single layer; the cells above 0.1% and above 0.05%; the rms; the pattern over
+  species, bands and rows; the ratios to the worst entry and to the rms of Δ_n.
+- Controls: for every process the primal against `caps_G29/level1` and control
+  (i), as in the driver of the first block.
+- What follows, fixed now.
+  - Both members within 0.1% in both measures: stop point 1 is lifted. The
+    first block starts and the plan goes on as registered.
+  - Otherwise: the same two members at n = 51, the largest n of the plan, two
+    more solves. Both within 0.1% in both measures: the plan goes on, and the
+    PI is told that the basis will need about 51 vectors.
+  - Otherwise: the manager recommends to stop the scheme in this form, and the
+    matter goes to the PI. What would lower the floor (tables with more draws)
+    lies outside the plan.
+- What it is not. Two members, not the family. The attachment at all layers
+  alike is not a bound in either direction for the node-local one. It does not
+  replace G2.12 or G2.13. If G2.12 later passes at an n that was solved here,
+  the solve of member A at that n is the first solve of G2.13(b) and is not run
+  twice.
+- One script, `gates/g2_11e.py`, one result file,
+  `c2/solver/gates/G2.11e/G2.11e.md`, never overwritten; it quotes this text
+  from the agent's copy. The solves go through one driver with the guards of
+  the driver of the first block, from an exported commit, started by the
+  manager, one process at a time on the cores 0–3.
+- Compute: two solves at most 7.5 core-h (four at most 15); the basis, the
+  inputs, the script and its tests at most 0.5.
+
+**Compute, stage B so far: 20.58 core-h, no solve.** The tables 19.94. The
+agent 0.56 (B0 0.106; the family 0.41, G2.11 0.03, tests 0.02). The manager's
+checks 0.075.
