@@ -6163,3 +6163,179 @@ in this form. Nothing below is released; each lies outside the plan.
 3.16 and 3.28; the evaluations 36 core-s), within its 15. The agent's
 preparations of the first block 3.50 (estimate 3). The manager's checks 0.02.
 Stage B stands at 37.35 core-h, four solves.
+
+**2026-12-02, evening. The PI's answer on G2.11e: the scheme is not stopped and
+the manager chooses the way. The choice: more draws of the tables. A measurement
+with a rule first (G2.11f); what follows it, fixed now; the order.**
+This entry holds nothing of the reference of G2.3. The agent of the solver gets
+it as a copy (`c2/solver/stageA/GATES_STAGE_A_1s.md`).
+
+**What was put to the PI.** The result of G2.11e (not within 0.1% at n = 26 nor
+at n = 51), the recommendation fixed in advance (stop the scheme in this form)
+and four choices: (1) stop the scheme; (2) test whether the floor is the drawn
+pattern of the tables, with a second draw; (3) more vectors, 100 to 200; (4)
+another measure. The manager added that only the second tells something new.
+
+**The PI's answer, in full:** "Do whatever you think is best except option 1. I
+want this to succeed. I know you can do it".
+
+**The manager's reading.**
+1. The scheme is not stopped. The way forward is the manager's choice, work
+   outside the plan included (more draws, more vectors, another measure).
+2. The gate rules stand. G2.11e stays on record as not within its limit. No
+   limit is moved after a run: the 0.1% of G2.12, of G2.13 and of the
+   calibration stays. "I want this to succeed" is not read as leave to lower a
+   bar.
+3. Compute is counted and reported. The manager sets a ceiling for the step
+   below and reports to the PI after every result.
+4. All other limits stand: 24 cores, 35 GB, one boundary solve at a time, the
+   blindness rules, no contact outside.
+5. Not released: C3, any Monte Carlo, stage C, the re-run of G2.3 before the
+   altitude treatment is in.
+6. The manager knows the results of G2.3. None of them enters the choice.
+
+**The choice: lower the floor at its source, with more draws of the tables.**
+- What failed. G2.11: the worst held-out entry flattens near 3e-3 to 6e-3 from
+  r = 50 on. G2.11e: member A at n = 51 moves a cell by 0.1252% with all layers
+  alike (limit 0.1%); the rms of its Δ_n falls slowly, 3.31e-4 at 26 and
+  2.71e-4 at 51, and by the manager's check without a solve 2.18e-4 at 100 and
+  1.56e-4 at 200.
+- What a table is. For every state (45 line nodes, 36 sectors, 31 rungs) one
+  direction is traced: one azimuth drawn in the sector, one rigidity drawn in
+  the half-interval, verdict 0 or 1. The draws come from one seed and are the
+  same in all tables (`boundary.SkyTable.states`). What the scheme stands for
+  is the forbidden share of the sector and interval. One draw samples it with
+  one point.
+- Why the floor is likely this pattern. G2.11b: with two disjoint table sets
+  the residuals of the same members correlate at +0.03 to +0.18, and their
+  half difference is as large as their common part. The residual belongs to
+  the table set more than to the member. The design note names it (risk R1).
+  The slow fall of the rms with n is what a pattern without structure gives.
+  At full scale it is not measured. G2.11f measures it.
+- Why not the other ways first. More vectors fit the pattern without removing
+  it: about 100 for member A and about 200 for all members [e], 360 to 720
+  core-h. Another measure changes a registered gate and, by the manager's
+  check of the layers, lands at the limit. A draw costs about 25 core-h and no
+  solve, and brings the family nearer to what it stands for.
+- How. A member reads the tables by sector and is linear in them
+  (`family.column_many`): the member of the mean of K draws is the mean of the
+  members. A draw is the full set of the 207 tables of the family with another
+  seed, in a new directory, built by the builder of the registered tables (the
+  export `code_d7ede51`) with the same settings.
+- What does not change. The registered tables (`sky/`, `sky_wide/`: draw 1)
+  and every solver setting of the state. The base of the scheme stays the
+  registered state at zero altitude, v_0 (decision 3).
+- What changes if G2.11f says go (rule 4: a setting changed after a failed
+  gate, with its reason). The family reads the mean of K = 4 draws instead of
+  one draw: the changes m − m(0, 0), the basis, the lattice. Reason: G2.11
+  (stop point 1 met) and G2.11e.
+
+**G2.11f. The share of the draw in the residual (no solve; a measurement with a
+rule; written before its run).**
+- Tables: draw 2, seed 20261202, into `c2/solver/sky_draws/d2/`. First the
+  tables that m(0, 0) and the held-out members read: 125 of the 207 by the
+  manager's count (`c2/manager/stageB_check/draws_check/tables_read.json`),
+  about 14 core-h.
+- Control of the builder, before the first table: one registered table built
+  again with the registered seed 20261123 into a scratch directory has the
+  verdicts of the registered one, bit for bit.
+- Basis: the registered one (`stageB/b3/basis.npz`, draw 1). P_n as in G2.11e.
+- For every held-out member X and k = 1, 2: x_k = v_0 + m_k(X) − m_k(0, 0),
+  with m_k read from the tables of draw k alone; r_k = x_k − P_n x_k; n = 26
+  and 51.
+- Control: r_1 of the members A and B of G2.11e has the rms of
+  `gates/G2.11e/G2.11e.json` (3.311e-4 and 5.423e-4 at 26; 2.715e-4 and
+  3.151e-4 at 51), to four digits.
+- The measure: τ = (r_1 · r_2) / (r_1 · r_1). If r_k is a part common to the
+  draws plus a part of draw k, and the parts of the two draws are unrelated,
+  r_1 · r_2 estimates the square of the common part, and τ is its share in
+  the registered residual. For one member; and pooled, with the sums of
+  r_1 · r_2 and of r_1 · r_1 over the held-out members.
+- Reported at n = 26 and 51: per member τ, the rms of r_1 and of r_2, their
+  cosine, the rms of their mean and of x_2 − x_1; the pooled τ.
+- The rule, read at n = 51.
+  - Pooled τ at most 0.5 and τ of member A of G2.11e at most 0.64: the floor
+    is mostly the draw. The rest of draw 2 and the draws 3 and 4 are built,
+    and what is fixed below follows.
+  - Otherwise: no further table is built. The manager weighs the other ways
+    (more vectors; the gradient source about each node, stage 2 of the design
+    note) and writes the choice here before any run. The PI is told.
+- Why these numbers. With K draws the variance of the drawn part falls to 1/K
+  [e: unrelated draws]. Member A at n = 51 needs its response times 0.8
+  (0.1252% to 0.1%), a variance times 0.64. With four draws,
+  τ + (1 − τ)/4 ≤ 0.64 gives τ ≤ 0.52. With any number of draws, τ ≤ 0.64.
+  One member's τ is less sure than the pool's, so member A gets the wider
+  bound.
+- What it is not. Two draws. The basis is that of draw 1 and has taken up a
+  part of the pattern of draw 1, so r_2 is expected larger than r_1; τ does
+  not need them equal. It says nothing on the cells: that is G2.11g.
+- One script, `gates/g2_11f.py`, one result file,
+  `c2/solver/gates/G2.11f/G2.11f.md`, never overwritten; it quotes this text
+  from the agent's copy.
+- Compute: the 125 tables about 14 core-h; the script at most 0.3.
+
+**What follows a go, fixed now.**
+- The other 82 tables of draw 2. Draws 3 and 4: seeds 20261203 and 20261204,
+  into `sky_draws/d3/` and `d4/`. K = 4 with draw 1. About 25 core-h a draw.
+- The family of every draw, and their mean. The basis of the setting from the
+  mean of the training members (vector 0 stays v_0). All in a new directory,
+  `stageB/b4/`; `stageB/b3/` is not touched.
+- Reported without a solve, for K = 2, 3 and 4 (the mean of the first K
+  draws): G2.11 in its registered measure, into `gates/G2.11_K2/`, `_K3/`
+  and `_K4/`; the rms of Δ_n of the held-out members against n; Δ_n of the
+  members A and B of G2.11e. The registered result of G2.11 stands.
+- G2.11g, the calibration in the cells on the family of four draws: the text
+  of G2.11e and its fixed points, word for word, with these changes only. The
+  family, the basis and the two members are those of the four draws (the
+  members chosen by the rule of G2.11e in the new family). Solves and inputs
+  go to `c2/solver/caps_G211g/`, the result to `c2/solver/gates/G2.11g/`. The
+  limit is 0.1% in both measures, as before.
+  - Both members within at n = 26: stop point 1 is lifted. The first block
+    starts on the new family (new inputs, new lattice) and the plan goes on
+    as registered.
+  - Otherwise the same two members at n = 51. Both within: the plan goes on,
+    and the PI is told that the basis needs about 51 vectors.
+  - Otherwise: the matter goes to the PI with the numbers. The next lever
+    (more draws, more vectors, the gradient source) is chosen with what was
+    measured and written here before any run.
+- Stop point 1 holds for the first block until G2.11g lifts it.
+- The inputs of the first block made from one draw (`stageB/b3/inputs/`, the
+  lattice at step 1) are kept and not used.
+- The PI gets a report after G2.11f and after G2.11g, and can stop the work at
+  any time.
+
+**The ceiling of this step, set by the manager.** Tables: three draws, about 75
+core-h. Families, bases, lattice, inputs: about 10. G2.11g: at most 15. The
+agent: at most 3. About 105 core-h in all. The plan of stage B said 110 to 265
+core-h without any of this. What goes beyond is told to the PI before it is
+spent.
+
+**The order.**
+- The agent (resumed). No boundary solve, no table of a draw, no commit. On the
+  cores 4–19 while no table builds, on the cores 20–23 while tables build; at
+  most 10 GB. Two hand-backs, so that the tables can start early.
+- First hand-back (`c2/solver/WP_SOLVER_REPORT_O1.md`):
+  - a note of what is fixed, before any run: `stageB/PHASE_B2_PLAN.md`;
+  - the builder of a draw: the draw's number gives its seed and its directory;
+    nodes of `sky/` are allowed in a draw directory; `sky/` and `sky_wide/`
+    are refused as output; the seed, the nodes and the code record go into
+    `build.json`; lanes of 4 on the cores 0–19, every table under `time -v`,
+    a guard on the core-h, nothing overwritten, a restart goes on where the
+    build stopped; the control of the builder as an option; its dry run;
+  - the node lists: the 125 (its own count, checked against the manager's)
+    and the other 82.
+- The manager verifies, commits, and starts the 125 tables of draw 2.
+- Second hand-back (`c2/solver/WP_SOLVER_REPORT_O2.md`), while they build:
+  - `family_b.py`: the tables of a draw, the family of a draw, the mean of
+    draws, the basis and the lattice of the mean; the registered path (draw 1,
+    `stageB/b3/`) bit for bit as before;
+  - `gates/g2_11f.py` with its tests;
+  - a runner of the family chain (families, means, bases and the G2.11 report
+    for K = 2, 3, 4) on at most 4 cores.
+- The manager verifies, commits, runs G2.11f, and by its rule starts the other
+  tables.
+- G2.11g (its script, its driver, its inputs) is prepared by the agent while
+  the draws build. The manager starts it.
+
+**Compute.** The manager's count of the tables read: 217 core-s (0.06 core-h).
+Stage B stands at 37.41 core-h, four solves.
