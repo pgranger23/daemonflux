@@ -5365,3 +5365,192 @@ its budget and these remarks, and the question of when G2.3 is re-run. No
 compute starts before the PI has answered. The wide tables stay on hold: no
 plan for them fits what is left of stage A. Stage B, stage C, C3, the
 registered G2.11 and the re-run of G2.3 stay unreleased.
+
+**2026-12-02. The PI's answer ("Run the required jobs. It's fine to use CPU
+time"): stage B is released. Its gates, written before their runs. The wide
+tables start now (plan A). The order of stage B, phase 1.** This entry holds
+nothing of the reference of G2.3. The agent of the solver gets it as a copy
+(`c2/solver/stageA/GATES_STAGE_A_1m.md`).
+
+**What was put to the PI.** The plan of stage B as in the entry before this one:
+110 to 265 core-h, five stop points, what is not known, the manager's remarks.
+The manager recommended a first part only (up to the first cells with the
+node-local attachment, at most 50 core-h). The other choices named were the
+whole plan with its stop points, or to stop the altitude treatment. The second
+question was when G2.3 is re-run; the manager wrote that he does not run it
+unless the PI says so.
+
+**The PI's answer, in full:** "Run the required jobs. It's fine to use CPU time".
+
+**The manager's reading.**
+1. Stage B is released: the steps B0 to B7 of the plan, with the changes below.
+2. Compute is not the limit. The cap of 50 core-h of the recommendation falls.
+   Compute is still counted (`/usr/bin/time -v`) and reported at every stop
+   point. What lies outside the plan goes to the PI before it is spent: more
+   than 51 modes, the gradient source, a second draw of the tables, a cap of 5°,
+   stage C.
+3. The stop points stay. At each one the PI gets a report. Where a stop point
+   has a criterion and the criterion is met, the work stops until the PI has
+   answered. Otherwise the next step starts without waiting, and the PI can
+   stop it at any time.
+4. The answer does not name the re-run of G2.3. It is not run now. It is run
+   once, when the altitude treatment is in, as rule 4 asks, unless the PI says
+   otherwise. The PI is told this again.
+5. Not released: stage C, C3, any Monte Carlo.
+6. The other limits stay: at most 24 cores at any time over all jobs and
+   agents, at most 35 GB, one boundary solve at a time. No existing table or
+   result is touched. The blindness rules are unchanged.
+
+**Stage A is closed** at 16.50 of its 26 core-h. From here compute is booked on
+stage B.
+
+**The stop rule of the registered G2.11 is changed, before its run.**
+- As registered: "r > 30 goes to the PI before any solve."
+- New (stop point 1 of the plan): if r at 0.003 is above 150, the matter goes to
+  the PI before any solve.
+- Unchanged: r at 0.001 and at 0.003, the singular values and the worst entry
+  against the rank are reported as registered, in the registered measure.
+- Reason. G2.11b gave r of the analog on two table sets as 95 to 111 at 0.001,
+  so r above 30 is expected. G2.11d showed that a truncation at 21 moves no
+  cell of the analog by more than 0.015%. The measure per entry does not set
+  the rank that the cells need. The rank is fixed in the cells (G2.12).
+- The PI was given the plan with this stop point and released it.
+
+**The tables: plan A.** 162 new ground tables on 5° × 2.5° over the disk of
+24.76° about the site (h_max = 50 km), one draw, the settings and the seed of
+`sky/`, into `c2/solver/sky_wide/`. Node list `stageA/nodes_wide_A.txt`.
+- Why A and not R10, which the plan names for the lower budget. Compute is not
+  the limit any more. A has no coarse rows, so one unknown of the plan (whether
+  the outer rows of R10 stay below 0.5%) does not arise. R10 and R15 are
+  subsets of A, so what coarse rows would cost can be shown by leaving rows
+  out, with no solve. The grid is uniform per axis and needs no new grid class.
+- Cost, an estimate: 22.1 to 29.7 core-h (`TABLES_PLAN.md`), against 13.6 to
+  18.4 for R10. With it the plan stands at about 118 to 276 core-h.
+- The build: `gates/build_sky_wide.py` (committed in 06a94fa, unchanged) with
+  the builder of the tables of `sky/` in its exported copy `code_d7ede51`. It
+  reads neither the working tree nor git. Four lanes on the cores 0–15, guard
+  `--budget 36`. Started by the manager on the commit of this entry.
+- No existing table is touched: the script refuses a node of `sky/` and never
+  overwrites.
+
+**The gates of stage B.** Each has one script and one result file (rule 3); the
+script refuses to overwrite. Where a detail is left to the agent, the agent
+fixes it in a note before the run and the manager enters it here with a date.
+
+**G2.12 Convergence over the modes (gated).** The cells of the site (4800) with
+the node-local attachment, as partial sums over the first n vectors of the
+basis, from one set of solves. Mode 0, the cap of the site at h = 0, counts as
+the first vector.
+- Pass at n: the partial sums at n − 5 and at n differ by at most 0.1% of K in
+  every cell (|ΔK| / K ≤ 0.001), and so do those at n − 10 and at n − 5.
+- First test at n = 26. Then n = 31, 36, 41, 46, 51.
+- The second condition is the manager's addition to the plan's text: a series
+  that converges slowly can pass one block.
+- Reported at every n: the largest |ΔK| / K of every block of 5 from the first
+  on and of every single mode, the cell where it lies, the pattern over rows
+  and bands.
+- Pass: the setting is n modes, and step B6 follows. No pass at n = 51: to the
+  PI, and no further solve.
+- Script `gates/g2_12.py`, one result file per n.
+
+**G2.13 The lattice of coefficients and the held-out members (gated).**
+- (a) The cells of the site assembled with the lattice of the scheme and with a
+  lattice of half the step differ by at most 0.05% of K in every cell. Reported
+  with it: the coefficients of the 228 held-out members read from the lattice
+  against their own projections on the basis.
+- (b) Three residual solves at full scale, at the n that G2.12 fixed. The
+  members: the held-out member with the largest residual entry, and two drawn
+  from the other 227 in their stored order with
+  `numpy.random.default_rng(20261202).choice(227, 2, replace=False)`. Each
+  residual (the member minus its projection on the n modes) is solved as one
+  boundary with the layered output.
+- Pass of (b): for each of the three, the largest |ΔK| / K is at most 0.1%, both
+  with the residual attached at all layers alike (the measure of G2.11d) and
+  attached as the scheme attaches the member.
+- The plan has one member and names a second as an option. Three are taken
+  because item V could not rank the members.
+- Fail of (a) or (b): to the PI with the numbers.
+
+**G2.4(c) Attachment (gated). It takes the place of G2.4(b) for the node-local
+treatment.** G2.4(b) stands as failed for the uniform attachment.
+- (c1) The attachment of every node is moved by L = 25 km: east, west, north,
+  south, up and down the line, with the coefficients of the members with
+  offsets, without a solve. Pass: the half-difference of opposite moves is at
+  most 0.5% in every cell (the design note's test, with L its parent scale).
+  Reported: every single move against the unmoved cells; the half-sums;
+  L = 12.5 and 50 km, to show the order.
+- (c2) The spacing of the layers halved moves no cell by more than 0.1%.
+- (c3) Reported: h_max = 50 km against 40 km.
+- Fail of (c1) or (c2): to the PI. The gradient source of the design note
+  would be the next step. It is not in the plan and not released.
+
+**G2.14 Tangent chains by branch (reported, with a rule for the setting).** The
+cells with the tangent chains attached by branch (in, out) against the
+convention of the tables, with the same modes and the k modes that the union
+family adds. If a cell moves by more than 0.5%, the attachment by branch
+becomes the setting (rule 4) and its modes stay. If no cell does, the
+convention stays and the extra modes are not solved (stop point 5).
+
+**Control of the layered output (a stop inside the driver of the first block).**
+Mode 0 is solved first. Before mode 1 starts, the driver checks:
+- (i) the sum over layers and branches of the layered response against the
+  unsplit response of the same solve;
+- (ii) the cells of mode 0 from its unsplit response against
+  `caps_G29/level1/cells_M8.npz`.
+The agent writes in its plan note, before any run, the agreement that it expects
+in (i) and in (ii) and why. The driver stops if either is outside. (i) is
+checked for every later solve as well and reported.
+
+**The stop points, as the manager holds them.**
+- 0 (added): step B0 is reported to the manager before any solve.
+- 1: r at 0.003 above 150: to the PI before any solve.
+- 2: after the first block (modes 0 to 6), the first cells with the node-local
+  attachment against the uniform cells of `caps_G29/level1`. If no cell moves
+  by more than 0.5%, the treatment is not needed in this form: stop, to the PI.
+- 3: G2.12, as above.
+- 4: G2.13 and G2.4(c), as above.
+- 5: G2.14, as above.
+
+**Reported after every block, no gate.** The cells of a uniform attachment at
+15 km rebuilt from the modes and the lattice, against the direct solve on
+record (`caps15_M8`, the variant of G2.4(b), a move of up to 12.63%). The
+agent says before the first block what agreement it expects, given the tables
+(G2.10), the grid and the step from level 0 to level 1.
+
+**The order of stage B, phase 1** (to the agent of the solver).
+- A new directory `c2/solver/stageB/` for notes and data. Before any run, the
+  agent writes what it will do and compute in `stageB/PHASE_B1_PLAN.md`.
+- **B0, now, while the tables build.** As step B0 of the plan: the layered and
+  branched response behind a new option of the runner; the export of modes as
+  deficits at level 1; the lattice of coefficients; the assembly of the
+  node-local cells; the scripts of the gates; the driver of the first block
+  with the control above and a dry run.
+  - Without the new option every existing path gives its result bit for bit.
+    A test shows it.
+  - The tests of the plan: the sum over the layers equals the unsplit response
+    to 1e-12 on a small geometry; one layer that holds everything gives the
+    frozen path bit for bit.
+  - Existing source files may be changed: no solve driver is running, and the
+    table build reads only `code_d7ede51`. `gates/build_sky_wide.py`,
+    `code_d7ede51/` and `sky_wide/` are not touched by the agent.
+- **In the plan note, before any run:** which vectors n counts (G2.12); what
+  the deficit of mode 0 is against the one of `caps_G29/level1`, with the
+  agreement expected in the control; how the halving of the layer spacing of
+  G2.4(c2) is had without a second set of solves; the measure of G2.13(b)
+  "as the scheme attaches the member".
+- **When the tables are there** (`sky_wide/build.json` with nothing failed and
+  nothing left out): the registered G2.11 on the family at full scale, with its
+  result file; step B3 (family, basis, lattice, the check of the lattice by
+  halving its step); the inputs of the first block (modes 0 to 6 as deficits).
+  If the build has not ended when B0 is done, the agent hands back B0 and
+  stops; the manager resumes it.
+- **No boundary solve by the agent.** The manager verifies, commits and starts
+  the driver of the first block on that commit, if stop point 1 allows it.
+- Limits. Cores 16–19 while the tables build; after that at most 16 of the
+  cores 0–19. At most 15 GB. `time -v` on every run. No table, no Monte
+  Carlo. The agent does not commit.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_N.md`. One report, then the agent
+  stops.
+
+**Compute.** Stage B starts at 0. The estimate with plan A is about 118 to 276
+core-h; it is reported at every stop point against what was spent.
