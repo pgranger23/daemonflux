@@ -74,10 +74,26 @@ def cmd_run(a):
     tl = tangents_of(Dc, ks, a.orders)
     ts = S3.TangentSolver(ry, ks, guard=S3.GUARD_PROTOTYPE)
     w1, c1 = time.time(), RS.cpu()
-    r = A3.run_tangents(ts, tl, a.batch, log=lambda s: print(s, flush=True))
+    extra = {}
+    if getattr(a, "layers", False):
+        # stage B: the response split by altitude layer and branch (layers.py);
+        # every other output by the same calls as run_tangents
+        import layers as LY
+
+        mask = LY.masks(ry, LY.FINE_KM)
+        r = LY.run_tangents_layered(ts, tl, a.batch, mask,
+                                    log=lambda s: print(s, flush=True))
+        extra = {"dI_layers": r["dI_layers"],
+                 "layer_edges_km": np.asarray(LY.FINE_KM, float),
+                 "layer_coarse_km": np.asarray(LY.COARSE_KM, float),
+                 "n_branch": np.asarray(LY.N_BRANCH)}
+    else:
+        r = A3.run_tangents(ts, tl, a.batch, log=lambda s: print(s, flush=True))
     w2, c2 = time.time(), RS.cpu()
     where = dict(FROZEN, deficit_file=os.path.abspath(a.deficit_file),
                  deficit_sha256=B._sha256(a.deficit_file))
+    if extra:
+        where["layers"] = True
     cost = {"setup_cpu_s": c1 - c0, "solve_cpu_s": c2 - c1, "total_cpu_s": c2 - c0,
             "total_wall_s": w2 - w0,
             "peak_rss_GB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -96,7 +112,7 @@ def cmd_run(a):
              d_res=r["d_res"], d_up_res=r["d_up_res"],
              orders=np.array([t[0] for t in r["tangents"]]),
              parts=np.array([t[1] for t in r["tangents"]]),
-             cost_json=json.dumps(cost), ground_mu0=ry.ground_mu0)
+             cost_json=json.dumps(cost), ground_mu0=ry.ground_mu0, **extra)
     return 0
 
 
@@ -107,6 +123,9 @@ def main(argv=None):
     ap.add_argument("--orders", default="all")
     ap.add_argument("--batch", type=int, default=5)
     ap.add_argument("--tag", required=True)
+    ap.add_argument("--layers", action="store_true",
+                    help="stage B: also store the response split by altitude "
+                    "layer and branch (layers.FINE_KM), key dI_layers")
     a = ap.parse_args(argv)
     os.makedirs(a.outdir, exist_ok=True)
     return cmd_run(a)

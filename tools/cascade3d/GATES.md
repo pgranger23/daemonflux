@@ -5554,3 +5554,153 @@ agent says before the first block what agreement it expects, given the tables
 
 **Compute.** Stage B starts at 0. The estimate with plan A is about 118 to 276
 core-h; it is reported at every stop point against what was spent.
+
+**2026-12-02, stage B, step B0 on record. Four decisions of the manager before
+the runs: the level of G2.11, the second measure of G2.13(b), the base of the
+scheme (the registered state at zero altitude), 4 cores per solve. The order
+continues.** This entry holds nothing of the reference of G2.3. The agent of the
+solver gets it as a copy (`c2/solver/stageA/GATES_STAGE_A_1n.md`).
+
+**What came back.** `c2/solver/WP_SOLVER_REPORT_N.md` (sha256 7639f0ab…), part
+B0 only: the tables were still building, so the agent stopped as ordered. Plan
+note `stageB/PHASE_B1_PLAN.md` (sha256 45b3dbbe…). No solve has run.
+- **A deviation, said by the agent first.** The plan note was written after the
+  first tests of B0 and one cost measurement, not before any run. None of these
+  runs is a gate or a product. On record; nothing is redone.
+- The note gives the tests as 0.13 core-h. The time files give 157 core-s
+  (0.044 core-h). The report's total is right.
+
+**The layered response** (`layers.py`; option `--layers` of
+`gates/run_resid_solve.py`).
+- The response of the ground intensity is split by the segment in which the
+  neutrino is emitted: 23 layers of altitude (edges 0, 0.5, 1, 1.5, 2, 3, 4, 5,
+  6, 8, 10, 12, 14, 17, 20, 23, 26, 30, 34, 38, 42, 46, 50 km and above) times
+  two branches (in, out): 46 parts per tangent.
+- The scheme uses 12 layers, each the sum of two stored ones (edges 0, 1, 2, 4,
+  6, 10, 14, 20, 26, 34, 42, 50 km), and the layer above 50 km, attached at
+  50 km. The halving of G2.4(c2) is then a second assembly of stored parts.
+- Measured on the frozen geometry with drawn emissivities, no solve
+  (`stageB/scratch/layered_cost.json`): the sum of the 46 parts against the
+  unsplit response 6.5e-16 relative; one part that holds everything, bit for
+  bit; 131 core-s per batch of 5 tangents, about 3% of a solve; 4.4 MB per
+  tangent, about 75 MB per solved vector.
+- Without `--layers` the runner takes its old path (read in the diff by the
+  manager: the old call stays in the `else` branch). A test with a stubbed
+  solver shows every old output bit for bit with and without the option.
+
+**Code of B0.** Changed: `gates/run_resid_solve.py`. New: `layers.py`,
+`family_b.py`, `assemble_local.py`, `gates/g2_11.py`, `gates/g2_12.py`,
+`gates/b_common.py`, `gates/b_block_report.py`, `gates/check_block_B1.py`,
+`gates/run_block_B1.sh`, `test_layers.py`, `test_family_b.py`,
+`gates/test_block_B1.py`. Not yet written: the scripts of G2.13, G2.4(c),
+G2.14.
+
+**The driver of the first block** (`gates/run_block_B1.sh`, read in full by the
+manager). It exports the commit named on its command line (without GATES.md and
+RESULTS_C2.md) into `stageB/code_<sha7>/` and runs from there. One process at a
+time under `time -v`. After every process: the primal against
+`caps_G29/level1` and control (i). After vector 0: control (ii). It never
+overwrites, restarts where it stopped, needs 28 GB available, and has a guard
+of 30 core-h.
+
+**What the agent fixed in its note, as the entry before this one asked.**
+- n counts the vectors from 0. Vector 0 is the cap of the site at h = 0 on grid
+  B with the weights of the frozen state, normalised. The first block is n = 7;
+  n = 26 is the vectors 0 to 25.
+- The deficit of vector 0 is the one of `caps_G29/level1`, by the same function.
+- Control (i): at most 1e-12 (expected about 1e-15).
+- Control (ii): bit for bit expected on 4 cores; the driver accepts 1e-10 per
+  cell and says which it was.
+- The rebuilt uniform cells at 15 km against `caps15_M8/V_A_rot`: the pattern
+  of the move reproduced (correlation above 0.9); differences of a few percent
+  at n = 7 and about 1% after G2.12; five causes that cannot be separated in
+  advance. Not gated.
+
+**Checks by the manager.**
+- The four test files run again on the cores 20–23: 19 passed
+  (`c2/manager/stageB_check/pytest_B0.log`, 50 core-s).
+- Files written since the release lie in `solver/stageB/`, `solver/logs/`,
+  `solver/pytest_tmp/` and the report; `sky_wide/` is written by the build
+  only.
+- The keys that the controls read exist in `caps_G29/level1`.
+
+**Decision 1. The level at which G2.11 is read.** The registered text names no
+level; when it was written there was one. r is read on the vectors at level 1,
+the setting, which are the vectors that are solved. Level 0 is reported beside
+it. The basis of the reading is the registered one: the POD of the training
+vectors, not centred. Stop point 1 holds for the larger of the two values of r
+at 0.003.
+
+**Decision 2. The second measure of G2.13(b).** "Attached as the scheme
+attaches the member" is read as the agent proposes: the response of the
+residual from the layer of the member's own altitude alone, over all cells.
+The first measure stays the residual at all layers alike. Both must be within
+0.1%. Reported with them: the largest |ΔK| / K of every single layer.
+
+**Decision 3. The base of the scheme: the registered state at zero altitude.**
+- What the agent coded. The family is on grid A (5° × 2.5°), because the rows
+  of grid B at 1.25° exist only inside ±10°, and its cap average is a
+  quadrature of 128 points. Vector 0 is the registered cap of the site (grid B,
+  `cap_weights(10)`). A node takes the projection of its member m(d, h) on the
+  vectors. At zero altitude the scheme then gives the site cap of the family,
+  not the registered one: grid A in the place of grid B (up to 0.39% in the
+  cells, G2.4(a)) and another cap average.
+- The rule. A setting changed after the freeze follows from the numerical gate
+  that failed and from nothing else. G2.4(b) failed on the altitude. No gate
+  asks for another grid or another cap average at the site.
+- **The setting.** The deficit of a node at (d, h) is
+  v_0 + [m(d, h) − m(0, 0)]: the registered cap of the site, plus the change of
+  the family's member against the family's own member at the site at h = 0.
+  Both members come from the same grid and the same quadrature, so what they
+  have in common drops out of the change.
+- With every layer at h = 0 the cells are those of `caps_G29/level1`. This is
+  **control (iii)**: a test now, and a line of every block report (the assembly
+  with all layers at h = 0 against the unsplit cells of vector 0, to 1e-12).
+- The basis. Vector 0 as coded. The other vectors: the POD of the training
+  changes m − m(0, 0), with their part along vector 0 removed. If the agent
+  sees a numerical reason for the basis as coded, it keeps it and says why;
+  the setting above holds in both.
+- The family stays on grid A everywhere: a change is then a difference of like
+  with like.
+- Read on the cells of this setting: stop point 2, G2.12, G2.13, G2.4(c),
+  G2.14.
+- Reported beside it, no gate: the cells with m(d, h) itself (the scheme as
+  first coded), and δ = m(0, 0) − v_0 in the registered measure.
+- The manager knows the results of G2.3. None of them enters here: the choice
+  follows from the rule above.
+
+**Decision 4. Cores.** All solves of the first block run on 4 cores, the cores
+0–3. A control (ii) that is bit for bit is worth more than a number for the
+scaling. On 4 cores a solve uses about 2 (efficiency near 50%, the agent's
+number from the record).
+
+**Not tested by the plan, on record.** The step of the location grid for the
+node-local treatment: G2.4(a) tested it for the cap of the site only, and
+outside ±10° there are no tables at half the step. Added to step B6, reported,
+no solve: the changes m(d, h) − m(0, 0) from a family with every second node
+left out (10° × 5°), against plan A, in the cells through the solved vectors,
+with the part of the difference outside their span given in the registered
+measure. A wide set of tables at half the step is a new set of tables and
+would go to the PI.
+
+**Cost of step B3.** The agent now estimates about 15 core-h (family 0.4, the
+lattice at two steps 3 and 11, G2.11 0.2), against 0.9 to 3.4 in the plan. On
+record. The finer lattice is needed for G2.13(a) only and is built while the
+solves run.
+
+**The order, continued.**
+- Now, while the tables build (cores 16–19): decision 3 in the code, with its
+  test (control (iii) on the small geometry); the plan note amended, with the
+  correction of its compute line.
+- When the build has ended (`sky_wide/build.json`, nothing failed, nothing
+  left out; at most 16 of the cores 0–19, at most 15 GB): the registered G2.11
+  with its result file; the family; the basis; the deficits of the vectors 0
+  to 6; the lattice at the coarser step; the dry run of the driver.
+- Not before the hand-back: the finer lattice, the scripts of G2.13, G2.4(c)
+  and G2.14, the grid check of step B6. They follow while the solves run.
+- If stop point 1 is met, the agent stops and says so.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_N2.md`, then the agent stops. No
+  boundary solve by the agent; no commit.
+
+**Compute, stage B so far.** B0, the agent: 0.106 core-h, peak 5.1 GB. The
+manager's check: 0.014. The tables: running (4.4 core-h at 02:00).

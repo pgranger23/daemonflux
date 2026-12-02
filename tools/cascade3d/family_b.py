@@ -1,0 +1,436 @@
+"""The family, the basis, the modes and the lattice of coefficients of stage B
+(steps B0 and B3).  ``$N3/c2/solver/stageB/PHASE_B1_PLAN.md``.
+
+- Location grid: plan A, ``LocationGrid((5, 2.5), 25)`` (5 deg x 2.5 deg over
+  |x|, |y| <= 25 deg).  A node takes its table from ``sky_wide/`` if there, else
+  from ``sky/``; nodes with neither (corners outside the disk of 24.76 deg) are NaN,
+  and a member that reads one stops the run.
+- Members: ``G2.11_family.md`` at full scale (931 training, 228 held out),
+  ``family.member_many`` in forbidden-share space, 128 cap points (n_quad 8), 4
+  sub-azimuths, the tables' convention for the tangent nodes; members whose moved
+  point lies below the ground are left out.
+- Vectors: the registered measure (``family.member_vector``) of the deficit at the
+  setting, level 1 of the moments (``boundary.EnergyMoments(1).W``).
+- Basis: the first vector is mode 0, the cap of the site at h = 0 as
+  ``run_solve3d.run_boundary`` builds it at level 1 (grid B, ``cap_weights(10)``),
+  carried as the cap-averaged forbidden shares f_0; then the POD of the training
+  vectors with their part along mode 0 removed.  In forbidden-share space every
+  vector is a combination of members and f_0, with its "never weight" nu (the
+  deficit of a chain that never reaches the injection sphere is nu b0).
+- Modes as deficits: mode 0 is the deficit of ``run_boundary`` at level 1 itself
+  (bit for bit that of ``caps_G29/level1``); mode j >= 1 is the deficit at level 1
+  of its forbidden shares on the chains, without clip, never-chains nu_j b0.
+- Lattice: the projections u_j of members with node displacement alpha =
+  s alpha(0, h) towards the azimuth phi, at altitude h, no offset, on nodes in
+  (s, phi, h); step 1 (s every 0.1, phi every 15 deg) and step 2 (half of both).
+
+Subcommands (each writes into OUT, never overwriting)::
+
+    family OUT --part k --nparts N      members of the slice k of N
+    basis OUT                           basis.npz from the family parts
+    modes OUT --n 7                     inputs/mode_00..06.npz and modes.json
+    lattice OUT --step 1 --part k --nparts N
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+
+import numpy as np
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _HERE)
+sys.path.insert(0, os.path.join(_HERE, "gates"))
+
+N3 = os.environ.get("N3", "/home/pigrange/mc3d_work/runs/native3d")
+SKY = os.path.join(N3, "c2", "solver", "sky")
+SKY_WIDE = os.path.join(N3, "c2", "solver", "sky_wide")
+RADIUS = 10.0
+NQUAD = 8
+DIRS = ("E", "W", "N", "S", "up", "down")
+N_KEEP = 200            # vectors of the basis kept
+N_FMODES = 61           # vectors carried to forbidden shares (mode 0 + 60)
+H_MAX = 50.0
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for blk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(blk)
+    return h.hexdigest()
+
+
+def cpu():
+    t = os.times()
+    return t.user + t.system
+
+
+def grid_a():
+    import boundary as B
+
+    return B.LocationGrid((5.0, 2.5), 25.0)
+
+
+def table_of(x, y):
+    """Path of the table of a node: sky_wide, else sky, else None."""
+    import boundary as B
+
+    for d in (SKY_WIDE, SKY):
+        p = B.table_path(d, (x, y), 0.0)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def forb_stack(grid, need=None):
+    """(n, nn, 36, nr) forbidden shares of the grid's tables; NaN where no table."""
+    import boundary as B
+
+    out, paths = None, {}
+    for p in range(grid.n):
+        path = table_of(float(grid.x[p]), float(grid.y[p]))
+        if path is None:
+            continue
+        t = B.SkyTable.load(path)
+        grid.check_table(t, p)
+        if float(t.h_ref_km) != 0.0 or np.any(np.asarray(t.never)):
+            raise SystemExit(f"{path}: h_ref or never lines")
+        f = 1.0 - np.asarray(t.allowed, float)
+        if out is None:
+            out = np.full((grid.n,) + f.shape, np.nan)
+        out[p] = f
+        paths[int(p)] = path
+    return out, paths
+
+
+def members_full():
+    """Training and held-out lists of G2.11_family.md (full scale), as written."""
+    hs_tr = (0.0, 5.0, 10.0, 20.0, 30.0, 40.0, 50.0)
+    off_tr = [(None, 0.0)] + [(d, 25.0) for d in DIRS]
+    off_ho = [(None, 0.0)] + [(d, L) for L in (12.5, 25.0, 50.0) for d in DIRS]
+    tr = [(c, float(p), h, o, L) for c in (0.0, 0.1, 0.3) for p in range(0, 360, 60)
+          for h in hs_tr for o, L in off_tr]
+    tr += [(1.0, 0.0, h, o, L) for h in hs_tr for o, L in off_tr]
+    ho = [(c, float(p), h, o, L) for c in (0.05, 0.2) for p in (30, 150, 270)
+          for h in (15.0, 35.0) for o, L in off_ho]
+    return tr, ho
+
+
+def above_ground(m):
+    import boundary as B
+    import family as F
+
+    try:
+        F.offset_point(B.pos_from_xy(0.0, 0.0)[0], m[2], m[1], m[0], m[3], m[4])
+        return True
+    except ValueError:
+        return False
+
+
+def used_lists():
+    tr, ho = members_full()
+    return [m for m in tr if above_ground(m)], [m for m in ho if above_ground(m)]
+
+
+def level1_weights(ks):
+    import assemble3d as A3
+    import boundary as B
+
+    _idx, b0 = A3.b0_rows(ks)
+    b0 = np.asarray(b0, float)
+    EM = B.EnergyMoments(ks.e_bins, ks.e_grid, b0, 1, model="GSFG:GH")
+    return EM.W, b0
+
+
+def vec(f, W, b0):
+    """Registered vector of forbidden shares f (nn, ns, nr) at level 1."""
+    import family as F
+
+    return F.member_vector(np.einsum("ijr,xkr->ijkx", f, W), b0)
+
+
+def member(m, Fst, grid, nodes):
+    import family as F
+
+    out = F.member_many(*m, Fst, grid, nodes, radius_deg=RADIUS, n_quad=NQUAD)
+    if not np.all(np.isfinite(out)):
+        raise SystemExit(f"member {m} reads a node without a table")
+    return out
+
+
+def site_cap_forb():
+    """f_0: the cap of the site at h = 0 as run_boundary builds it (grid B,
+    cap_weights(10)), as cap-averaged forbidden shares on the line nodes."""
+    import boundary as B
+
+    g = B.LocationGrid((5.0, 1.25), 10.0)
+    W = g.cap_weights(RADIUS)
+    f0 = None
+    for p in np.flatnonzero(W):
+        t = B.SkyTable.load(B.table_path(SKY, (g.x[p], g.y[p]), 0.0))
+        g.check_table(t, p)
+        x = W[p] * (1.0 - np.asarray(t.allowed, float))
+        f0 = x if f0 is None else f0 + x
+    return f0
+
+
+def alpha_of_c(c, h):
+    z = np.arccos(np.clip(c, -1, 1))
+    R = 6371.0
+    return np.degrees(z - np.arcsin(np.sin(z) * R / (R + h)))
+
+
+def c_of_alpha(alpha, h, tol=1e-13):
+    """Ground cos Z whose node at altitude h lies alpha degrees from the ground
+    point (bisection; alpha in [0, alpha(0, h)])."""
+    lo, hi = 0.0, 1.0                       # alpha decreases with c
+    amax = alpha_of_c(0.0, h)
+    if alpha >= amax:
+        return 0.0
+    if alpha <= 0.0:
+        return 1.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if alpha_of_c(mid, h) > alpha:
+            lo = mid
+        else:
+            hi = mid
+        if hi - lo < tol:
+            break
+    return 0.5 * (lo + hi)
+
+
+def lattice_nodes(step):
+    """(s, phi, h) nodes of the lattice of the given step (1 or 2)."""
+    import layers as LY
+
+    s = np.linspace(0.0, 1.0, 10 * step + 1)
+    phi = np.arange(24 * step) * (15.0 / step)
+    fe = np.asarray(LY.FINE_KM, float)
+    ce = np.asarray(LY.COARSE_KM, float)
+
+    def mids(e):
+        e2 = np.where(np.isfinite(e), e, H_MAX)
+        m = 0.5 * (e2[:-1] + e2[1:])
+        m[~np.isfinite(e[1:])] = H_MAX
+        return m
+
+    h = np.unique(np.round(np.concatenate([mids(fe), mids(ce), [0.0, 15.0]]), 9))
+    return s, phi, h
+
+
+# ------------------------------------------------------------- subcommands
+def cmd_family(a):
+    path = os.path.join(a.out, f"family_part{a.part:02d}of{a.nparts:02d}.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    import boundary as B
+
+    c0 = cpu()
+    tr, ho = used_lists()
+    allm = [("t", i, m) for i, m in enumerate(tr)] + [("h", i, m)
+                                                       for i, m in enumerate(ho)]
+    mine = allm[a.part::a.nparts]
+    grid = grid_a()
+    Fst, paths = forb_stack(grid)
+    nodes = B.line_nodes()
+    F = np.stack([member(m, Fst, grid, nodes) for _k, _i, m in mine])
+    os.makedirs(a.out, exist_ok=True)
+    np.savez(path, F=F, kind=np.array([k for k, _i, _m in mine]),
+             index=np.array([i for _k, i, _m in mine]),
+             members=json.dumps([m for _k, _i, m in mine]),
+             tables=json.dumps(paths), cpu_s=np.asarray(cpu() - c0))
+    print(f"{path}: {len(mine)} members, {cpu() - c0:.0f} core-s")
+
+
+def load_family(out):
+    import glob
+
+    tr, ho = used_lists()
+    Ftr = [None] * len(tr)
+    Fho = [None] * len(ho)
+    tabs = None
+    for p in sorted(glob.glob(os.path.join(out, "family_part*.npz"))):
+        d = np.load(p)
+        for f, k, i in zip(d["F"], d["kind"], d["index"]):
+            (Ftr if str(k) == "t" else Fho)[int(i)] = f
+        t = json.loads(str(d["tables"]))
+        if tabs is None:
+            tabs = t
+        elif t != tabs:
+            raise SystemExit("the parts read different tables")
+    if any(f is None for f in Ftr + Fho):
+        raise SystemExit("a member is missing from the parts")
+    return np.stack(Ftr), np.stack(Fho), tr, ho, tabs
+
+
+def cmd_basis(a):
+    path = os.path.join(a.out, "basis.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    import g2_7
+
+    c0 = cpu()
+    ry, ks, ks_sha = g2_7.build_geometry()
+    W1, b0 = level1_weights(ks)
+    Ftr, Fho, tr, ho, tabs = load_family(a.out)
+    f0 = site_cap_forb()
+    X = np.stack([vec(f, W1, b0) for f in Ftr])
+    Y = np.stack([vec(f, W1, b0) for f in Fho])
+    v0 = vec(f0, W1, b0)
+    n0 = float(np.linalg.norm(v0))
+    e0 = v0 / n0
+    cX = X @ e0
+    Xr = X - np.outer(cX, e0)
+    U, s, Vt = np.linalg.svd(Xr, full_matrices=False)
+    k = min(N_KEEP - 1, Vt.shape[0])
+    basis = np.vstack([e0[None], Vt[:k]])               # (k + 1, dim) orthonormal
+    # forbidden shares of the vectors (and their never weight nu)
+    nf = min(N_FMODES, basis.shape[0])
+    Fr = Ftr - (cX / n0)[:, None, None, None] * f0[None]
+    nu_r = 1.0 - cX / n0
+    fmodes = [f0 / n0]
+    nus = [1.0 / n0]
+    for j in range(nf - 1):
+        w = U[:, j] / s[j]
+        fmodes.append(np.tensordot(w, Fr, axes=(0, 0)))
+        nus.append(float(w @ nu_r))
+    fmodes = np.stack(fmodes)
+    # carriage check: vec(fmode_j) == basis_j
+    err = max(float(np.abs(vec(fmodes[j], W1, b0) - basis[j]).max())
+              for j in range(nf))
+    if err > 1e-9:
+        raise SystemExit(f"carriage of the modes to forbidden shares: {err}")
+    np.savez(path, basis=basis, s=s[:k], fmodes=fmodes, nu=np.array(nus),
+             norm_v0=np.asarray(n0), f0=f0, coef_train=X @ basis.T,
+             coef_held=Y @ basis.T, held_vectors=Y, carriage_err=np.asarray(err),
+             members_train=json.dumps(tr), members_held=json.dumps(ho),
+             tables=json.dumps(tabs), ks_sha256=ks_sha,
+             cpu_s=np.asarray(cpu() - c0))
+    print(f"{path}: {basis.shape[0]} vectors, carriage {err:.1e}, "
+          f"{cpu() - c0:.0f} core-s")
+
+
+def mode_deficit(fmode, nu, W1, b0, cw):
+    """Deficit on the chains (Nl, 36, nE, 2) of a vector's forbidden shares, at
+    level 1, no clip; never-chains nu b0."""
+    D_lines = np.einsum("ijr,xkr->ijkx", fmode, W1)
+    i0, i1, w0, w1, never = cw
+    D = w0[:, None, None, None] * D_lines[i0] + w1[:, None, None, None] * D_lines[i1]
+    D[never] = nu * np.asarray(b0, float).T[None]
+    return D
+
+
+def cmd_modes(a):
+    import argparse as ap_
+    import boundary as B
+    import g2_7
+    import run_solve3d as RS
+
+    outd = os.path.join(a.out, "inputs")
+    js = os.path.join(outd, "modes.json")
+    if os.path.exists(js):
+        raise SystemExit(f"{js} exists")
+    os.makedirs(outd, exist_ok=True)
+    ry, ks, ks_sha = g2_7.build_geometry()
+    W1, b0 = level1_weights(ks)
+    bz = np.load(os.path.join(a.out, "basis.npz"))
+    cw = B.chain_weights(ry, B.line_nodes())
+    rec = {"modes": {}, "ks_sha256": ks_sha,
+           "basis_sha256": sha256(os.path.join(a.out, "basis.npz"))}
+    args0 = ap_.Namespace(spacing="5,1.25", half_width=10.0, shift="0,0", cap=10.0,
+                          xy="0,0", sky_dir=RS.SKY_DIR, h_ref=0.0, e_sub=1,
+                          e_moments=1)
+    for j in range(a.n):
+        p = os.path.join(outd, f"mode_{j:02d}.npz")
+        if os.path.exists(p):
+            raise SystemExit(f"{p} exists")
+        if j == 0:
+            Dc, used, where = RS.run_boundary(args0, ry, ks)
+            scale = float(bz["norm_v0"])     # the solve carries |v0| e0
+            # the same deficit through the forbidden shares, to rounding
+            alt = mode_deficit(bz["fmodes"][0] * scale, float(bz["nu"][0]) * scale,
+                               W1, b0, cw)
+            chk = float(np.abs(alt - Dc).max() / np.abs(Dc).max())
+        else:
+            scale = 1.0
+            Dc = mode_deficit(bz["fmodes"][j], float(bz["nu"][j]), W1, b0, cw)
+            chk = None
+        np.savez(p, Dc=Dc, vector_index=np.asarray(j), scale=np.asarray(scale))
+        rec["modes"][str(j)] = {"file": p, "sha256": sha256(p), "scale": scale,
+                                "rel_check_vs_forbidden_shares": chk,
+                                "max_abs": float(np.abs(Dc).max())}
+        print(json.dumps(rec["modes"][str(j)]), flush=True)
+    with open(js, "w") as fh:
+        json.dump(rec, fh, indent=1)
+
+
+def cmd_lattice(a):
+    path = os.path.join(a.out, f"lattice_step{a.step}_part{a.part:02d}of"
+                        f"{a.nparts:02d}.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    import boundary as B
+    import g2_7
+
+    c0 = cpu()
+    _ry, ks, _sha = g2_7.build_geometry()
+    W1, b0 = level1_weights(ks)
+    bz = np.load(os.path.join(a.out, "basis.npz"))
+    basis = bz["basis"][:N_FMODES]
+    s, phi, h = lattice_nodes(a.step)
+    pts = [(i, j, k) for k in range(h.size) for j in range(phi.size)
+           for i in range(s.size)]
+    mine = pts[a.part::a.nparts]
+    grid = grid_a()
+    Fst, _paths = forb_stack(grid)
+    nodes = B.line_nodes()
+    U = np.zeros((len(mine), basis.shape[0]))
+    for q, (i, j, k) in enumerate(mine):
+        al = s[i] * alpha_of_c(0.0, h[k])
+        c = c_of_alpha(al, h[k]) if h[k] > 0 else 1.0
+        f = member((c, float(phi[j]), float(h[k]), None, 0.0), Fst, grid, nodes)
+        U[q] = basis @ vec(f, W1, b0)
+    np.savez(path, U=U, idx=np.array(mine), s=s, phi=phi, h=h,
+             cpu_s=np.asarray(cpu() - c0))
+    print(f"{path}: {len(mine)} points, {cpu() - c0:.0f} core-s")
+
+
+def load_lattice(out, step):
+    import glob
+
+    s = phi = h = None
+    U = None
+    for p in sorted(glob.glob(os.path.join(out, f"lattice_step{step}_part*.npz"))):
+        d = np.load(p)
+        if U is None:
+            s, phi, h = d["s"], d["phi"], d["h"]
+            U = np.full((s.size, phi.size, h.size, d["U"].shape[1]), np.nan)
+        for (i, j, k), u in zip(d["idx"], d["U"]):
+            U[i, j, k] = u
+    if U is None or not np.all(np.isfinite(U)):
+        raise SystemExit(f"lattice step {step} incomplete")
+    return s, phi, h, U
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=("family", "basis", "modes", "lattice"))
+    ap.add_argument("out")
+    ap.add_argument("--part", type=int, default=0)
+    ap.add_argument("--nparts", type=int, default=1)
+    ap.add_argument("--n", type=int, default=7)
+    ap.add_argument("--step", type=int, default=1)
+    a = ap.parse_args(argv)
+    os.makedirs(a.out, exist_ok=True)
+    {"family": cmd_family, "basis": cmd_basis, "modes": cmd_modes,
+     "lattice": cmd_lattice}[a.cmd](a)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
