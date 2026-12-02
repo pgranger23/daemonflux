@@ -6339,3 +6339,197 @@ spent.
 
 **Compute.** The manager's count of the tables read: 217 core-s (0.06 core-h).
 Stage B stands at 37.41 core-h, four solves.
+
+**2026-12-02, night. G2.11f run and on record: no go. By its rule no further
+table is built. The manager's choice, before any run: the first block starts;
+one solve for the size of a draw in the cells (G2.11h, reported); the limit of
+G2.13(b) goes to the PI before that gate runs. The order.**
+This entry holds nothing of the reference of G2.3. The agent of the solver gets
+it as a copy (`c2/solver/stageA/GATES_STAGE_A_1t.md`).
+
+**What was done under the entry before this one.**
+- Hand-backs O1 and O2 of the agent (`WP_SOLVER_REPORT_O1.md` 49a83820…,
+  `O2.md` f46ca5d3…): the builder of a draw, the family of a draw, the script
+  of G2.11f, the runner of the chain. Commits `f41a2e0` and `0cfd3ca`. No solve.
+- The manager's checks (`c2/manager/stageB_check/draws_check/`): the tests (5
+  and 21 passed); the two node lists made independently, equal to the agent's
+  (125 tables for the held-out members and m(0, 0), 82 others); the builder's
+  control (a registered table rebuilt with the registered seed: bit for bit).
+- A slip of the manager: its brief wrote m(0, 0) with c = 0. The code has
+  c = 1, no shift, no altitude, no offset. No effect: the node lists do not
+  depend on it, and the checks below use the member of the code.
+- Added to the script of G2.11f before its run: a second control (the held-out
+  members of draw 1 made afresh against the stored vectors, at most 1e-10). It
+  changes neither the measure nor the rule.
+- The 125 tables of draw 2 (seed 20261202; `c2/solver/sky_draws/d2/`,
+  `build_20261202_182234.json` 544136b1…): exit 0, nothing failed, 13.71
+  core-h, 60 min on 20 cores.
+
+**G2.11f, the result (run once; `c2/solver/gates/G2.11f/G2.11f.md` dad3bcd1…,
+`.json` a1ec5b79…, read-only).** Exit 10: **no go.**
+
+| | pooled τ | τ of member A | τ of member B |
+|---|---|---|---|
+| n = 26 | 0.674 | 0.497 | 0.552 |
+| n = 51 | **0.618** (limit 0.5) | **0.680** (limit 0.64) | 0.384 |
+
+- Both controls exact (0.0e+00): the rms of A and of B against G2.11e; draw 1
+  made afresh against the stored vectors.
+- Pooled rms per entry at n = 51: the residual in draw 1 2.00e-4; the same
+  members of draw 2 in the same basis 1.26e-3; the change of a member between
+  the two draws 1.34e-3.
+- τ over the 228 members at n = 51: median 0.67, from −0.22 to 1.21.
+- Cost 0.136 core-h, 1.7 GB.
+- The manager's own check (`tau_check.py`: its own stack of draw 2 from the 125
+  files, its own projection): τ of every member equal to the gate's within
+  3e-14; the pooled values equal.
+
+**By the rule: no further table is built.** The 82 other tables of draw 2 and
+the draws 3 and 4 are not built. The chain of the draws, the families of the
+mean and G2.11g do not follow. G2.11e and G2.11f stand as they are.
+
+**What the manager reads beside it (no solve, no table; indications, no gate;
+`common_part.py` and `real_rank.py` in the same directory).**
+- What τ is, exactly: τ = 1 + r_1·(x_2 − x_1) / |r_1|², with r_1 the residual
+  in draw 1. It is the part of the residual that does not lie along the
+  member's own change between the draws.
+- The model behind the rule keeps the subspace as it is and divides the drawn
+  part by the number of draws: with four draws member A at n = 51 comes to
+  about 0.109% [e], not within. A basis made from the mean of the draws could
+  do better than this model. By how much is not known, and by the rule it is
+  not measured.
+- The content of the vectors 26 to 50 of member A (88% of its square is not
+  common to the draws) moves the cells with the same ratio (3.8 per rms entry)
+  as the residuals do (2.5 to 4.6). The cells do not look away from the drawn
+  pattern: no gain from a basis ordered by what the cells see.
+- More vectors of the registered basis: the rms residual of member A is
+  2.72e-4 at 51, 2.18e-4 at 100, 1.81e-4 at 150, 1.56e-4 at 200. With the
+  ratio 4.6: about 0.100%, 0.083% and 0.072% at 100, 150 and 200 [e].
+- One draw itself: the change of a member between two draws is 1.34e-3 rms per
+  entry, about 0.95e-3 for one draw. That is 4.7 times the residual at 51
+  vectors (2.00e-4). What it moves in the cells of the scheme has not been
+  measured by any gate.
+- `real_rank.py` (the spectrum of the part common to both draws inside the
+  held-out members): run, not used. The 228 held-out members are 12 lines with
+  19 attachments each; a spectrum taken inside them says nothing on the family.
+
+**The ways, weighed.**
+1. More draws. Closed by the rule. The model gives member A about 0.109% with
+   four draws: not clearly within either.
+2. The gradient source about each node (stage 2 of the design note). It aims
+   at the error of the attachment in the later generations (G2.4(c1)), not at
+   the truncation of the basis. It does not answer G2.11e. Not now.
+3. More vectors than 51. Member A near 0.100% at 100 and 0.083% at 150 [e]:
+   165 to 330 core-h and 3 to 6 days beyond n = 51, for a margin of a fifth at
+   best. Not chosen now. The registered G2.12 ends at 51.
+4. Another scheme (candidate E of the design note, exact): 1500 to 2000
+   core-h. Not chosen.
+5. The measure or the limit of G2.13(b): the PI's decision (below).
+
+**The choice.** The solves of the registered basis start now, with the gates
+as registered.
+- Why now. The PI has excluded stopping. No further table is built, so the
+  registered basis (`stageB/b3/basis.npz`, draw 1) is final and its vectors
+  are nested: every way that is left uses the vectors 0, 1, 2, … in this
+  order. A solved vector stays usable in any later basis. The first block is
+  the first test of what the scheme is for: stop point 2, and the cells of a
+  uniform attachment at 15 km rebuilt against the direct solve (a move of up
+  to 12.63%). No calibration has replaced that test.
+- **Stop point 1.** It went to the PI, as it asks, and the PI answered twice.
+  The manager had tied the start of the first block to a calibration within
+  0.1% (G2.11e, then G2.11g). G2.11e is not within; G2.11g does not run. The
+  manager lifts its own hold with this entry, under the PI's word of 18:15
+  ("Do whatever you think is best except option 1"). Said openly: the hold is
+  lifted without the calibration having passed. No gate is changed by it.
+- **Known in advance, and said.** G2.13(b) as registered tests member A at all
+  layers alike and at its own layer, each within 0.1%. G2.11e measured member
+  A at n = 51: 0.125% at all layers alike (17 cells above 0.1%), 0.016% at its
+  own layer. So at every n of the registered G2.12 (26 to 51) G2.13(b) would
+  not pass on its first measure. The manager changes neither the measure nor
+  the limit. The question goes to the PI now and is to be answered before
+  G2.13 runs. Until then G2.13(b) stands as registered and is not run.
+- **The manager's recommendation to the PI on G2.13(b), fixed now**, before the
+  first block and before G2.11h: the measure at the member's own layer keeps
+  0.1%; the measure at all layers alike is reported with the limit that the
+  design note proposed for the basis in the cells, 0.5%. Reasons, all open:
+  the scheme never puts one member on all layers at once (cosines of 0.05 to
+  0.76 between the layers of a line; the crude combination gave 0.03% to
+  0.11%); the grid of locations is accepted at 0.39% against 0.5% (G2.4(a));
+  0.1% in the first measure needs 100 to 150 vectors [e]. If the PI keeps the
+  gate as registered, way 3 is what is left, and the list of G2.12 is to be
+  extended before its run.
+- G2.12 stays as registered (n = 26, then 31 to 51; within 0.1% in every cell;
+  no pass at 51: to the PI, and no further solve). Stop points 2 to 5 stay.
+- The manager knows the results of G2.3. None of them enters the choice or
+  the recommendation.
+
+**G2.11h The size of one draw of the tables in the cells (one solve; reported,
+no gate, no rule).** Written before its run.
+- Input: Δ = x_2 − x_1 of member A (held-out member 113; (0.05, 270°, 35 km,
+  down 50)), with x_k = v_0 + m_k − m_k(0, 0) as in G2.11f: the member from the
+  125 tables of draw 2 minus the same member from draw 1. v_0 drops out.
+- Solved as one boundary with the layered output, like the inputs of G2.11e
+  (17 tangents, four processes, cores 0–3), from an exported commit.
+- Reported, in the measures of G2.11e: the largest |ΔK|/K over the 4800 cells
+  and the number of cells above 0.1%, at all layers alike and at the member's
+  own layer; the rms of Δ per entry; the ratio of the two.
+- What it is: the change between two draws. One draw against the mean of many
+  is about 0.7 of it [e]. Beside it stands the truncation of member A at
+  n = 51 in the same measures (0.125% and 0.016%).
+- What it is for: the size of the frozen draw of the tables in the cells of
+  the altitude scheme, which no gate has measured (risk R1 of the design
+  note). It goes to the PI. No gate hangs on it. If it is large, more draws
+  for the sake of the tables themselves would be a question for the PI: the
+  rule of G2.11f stands for the manager.
+- Controls: the input equals the difference of the vectors of G2.11f to 1e-12;
+  the primal as in G2.11e; the sum over the layers against the unsplit
+  response.
+- Compute: one solve, about 3.5 core-h.
+
+**The sequence, fixed now.**
+1. The first block (vectors 0 to 6): `gates/run_block_B1.sh --commit 9075ac0
+   --cores 0-3`, from the export on record (`stageB/code_9075ac0/`), the code
+   of the four solves of G2.11e and of the driver's dry runs (the second one
+   tonight, `stageB/dryrun_block_B1_20261202_evening.log`, exit 0). Since
+   9075ac0 `family_b.py` gained the functions of the draws, its registered path
+   bit for bit, and new files were added; nothing else changed. About 25
+   core-h, 9 to 10 hours. Its controls stop it by themselves.
+2. Its report: stop point 2, control (iii), the rebuild at 15 km. To the PI.
+   If stop point 2 is met (no cell moves by more than 0.5%): stop, to the PI.
+3. G2.11h, one solve. To the PI.
+4. The second block (vectors 7 to 25; about 66 core-h, 25 hours), then G2.12
+   at n = 26. It starts without waiting for an answer, unless a control of the
+   first block fails or the rebuild at 15 km does not show the pattern of the
+   direct solve (the agent expected a correlation above 0.9): then it waits
+   and the PI is told. The PI can stop the work at any time.
+
+**The order to the agent of the solver (order P).** While the first block runs
+on the cores 0–3 from the export:
+- P1. The script of G2.11h (the input from the tables of both draws by the
+  code of G2.11f; the evaluation in the measures of G2.11e; the controls), its
+  tests, its driver from an exported commit, a dry run. No solve.
+- P2. The second block, vectors 7 to 25: their deficits (new files beside the
+  seven; nothing on record is overwritten); the driver (as the first: one
+  process at a time, the checks after every process, a guard of 75 core-h,
+  restart without overwriting, the report at n = 26); a dry run. G2.12 at
+  n = 26 ready to run at the driver's end. No solve.
+- Not now: the finer lattice, the scripts of G2.13, G2.4(c) and G2.14. They
+  follow during the second block.
+- Limits. At most 12 of the cores 4–19; at most 10 GB; `time -v` on every
+  run; at most 3 core-h. No table, no boundary solve, no Monte Carlo, no
+  commit. Only new source files: no existing one is changed while the driver
+  runs. New data go to `stageB/b5/`. A short plan note first
+  (`stageB/PHASE_B3_PLAN.md`).
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_P.md`, then the agent stops.
+- The closed material and the memory directory stay closed, as before.
+
+**The ceiling of this step, set by the manager.** The first block 30 (its
+guard), G2.11h 4, the second block 75 (its guard), the agent 3, G2.12 and the
+reports 1: about 113 core-h. Of the 105 announced for the draws 14.1 were
+spent; the rest lapses with the rule. Beyond n = 26 nothing is spent before
+the PI has been told the result at 26.
+
+**Compute.** Since the last entry: the agent (O1, O2) 0.12 core-h; the
+builder's control 0.02; the manager's checks 0.06 before the build and 0.08
+after it; the 125 tables 13.71; G2.11f 0.14.
+Stage B stands at 51.53 core-h, four solves.
