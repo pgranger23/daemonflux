@@ -8776,7 +8776,7 @@ measurement by itself.
 
 Stage B stands at 106.08 core-h, twelve solves (the second block running).
 
-**2026-12-03, 13:20. G2.15(a2) run once on the committed script: FAIL, as its
+**2026-12-03, 13:23. G2.15(a2) run once on the committed script: FAIL, as its
 dry run said; what it shows and what it does not; order W written before its work
 (a note on the form of the term and on what is left at the 30 km node; no gate
 registered by this entry; no solve).**
