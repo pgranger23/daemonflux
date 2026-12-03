@@ -7989,3 +7989,142 @@ checks: 22 core-s = 0.01 core-h. The second block: 10.2 core-h used at 10:39
 of the entry before stand.
 
 Stage B stands at 102.96 core-h, twelve solves (the second block running).
+
+**2026-12-03, 11:20. G2.15(a1) run once on the committed script: PASS, with the
+item of (i) as changed before the run. What it shows and what it does not. A toy
+on the sphere is ordered, its note first (order V, after order U).**
+
+**The script.**
+- The agent changed `gates/g2_15a.py` (sha256 596d9f45ddccb440…, was 9ce4732a…)
+  and `gates/test_stage2_toy.py` (6ca8942355d30029…, was d75d7240…) as the entry
+  before this one says, and reported the hashes at about 11:02.
+- The manager read the change line by line. In the script: the item of (i) as
+  changed (the three halvings, 3.5 to 4.5, at both nodes) in place of the 1e-10;
+  the quote of the change from the copy `_2a` beside the registered text from
+  the copy `_1y`; the four values and the three ratios of the item at each node;
+  the ratios of (iii) over all 72 directions, with no limit; the docstring. In
+  the test file: the three halvings, the gate's own item at 30 km, the quote.
+  No limit of (ii), (iii), (iv) and no other limit of (i) is touched.
+  `stage2_toy.py` (99f5927b…) and the preview helper (dedebb70…) are unchanged.
+- The manager's run of the tests: 6 passed (6 core-s). The two files are
+  committed before the run (commit `e4383af`, pushed).
+
+**The run.** Once, by the manager, at HEAD `e4383af`, 11:03:54:
+`taskset -c 8 $PY tools/cascade3d/gates/g2_15a.py`, exit 0, 16 core-s. Result
+`gates/G2.15a/G2.15a.md` (sha256 7a13622ec26809a1…) and `G2.15a.json`
+(c482746c4ec177ca…), read-only. **G2.15(a1): PASS.**
+
+| item | limit | node 20 km | node 30 km |
+|---|---|---|---|
+| (i) source of (B) over the field | ≤ 1e-12 | 5.3e-18 | 1.1e-17 |
+| (i) term of (B) over the field | ≤ 1e-12 | 6.6e-18 | 2.6e-18 |
+| (i) parts of (A), ratio per halving | 3.5–4.5 | 4.00, 4.00, 4.00 | 3.96, 3.99, 4.00 |
+| (i) the first note's term over the field | > 1e-3 | 0.31 | 0.57 |
+| (ii) reference − (stage 1 + (B)), of \|e1\| | ≤ 2% | 0.52% | 0.53% |
+| (ii) the same at twice the step | not smaller | 2.08% | 2.14% |
+| (ii) (A) against (B), of \|e1\| | ≤ 2% | 0.02% | 0.08% |
+| (ii) with the first note's term, of \|e1\| | > 20% | 1088% | 829% |
+| (iii) ratio at each doubling of L | 3.5–4.5 | 4.03, 4.05 | 4.00, 4.00 |
+| (iii) over all 72 directions (no limit) | | 4.00, 4.00 | 4.00, 4.00 |
+
+(iv): the errors are at most 4.1e-16 (limit 1e-14). The sum of the parts of (A)
+over the larger part, at the steps 0.2, 0.1, 0.05 and 0.025 km: 1.44e-4, 3.61e-5,
+9.01e-6, 2.25e-6 at 20 km; 6.08e-4, 1.53e-4, 3.85e-5, 9.62e-6 at 30 km. The run
+gives the numbers of the dry run and of the manager's own check.
+
+**What the result is worth.**
+- For the item of (i) as changed, the run is a record of the code's state and no
+  blind test: its numbers were known when the change was entered (the entry
+  before this one says so).
+- The other limits were registered before the toy existed. Two readings in them
+  were the agent's: the set of directions and the finest step. The manager's
+  check of the entry before shows that neither carries the result: (iii) over
+  all directions gives 4.00, and the 0.5% of (ii) falls by 4 at each halving of
+  the step. At twice the step (ii) stands at 2.1%, above the 2%: what is left at
+  0.025 km is the error of the grid, not a remainder of the term.
+- It shows: in flat geometry, form (B) gives the first order of what stage 1
+  misses, to the order of the grid; forms (A) and (B) agree; the first note's
+  term is wrong by many times the effect; the residual for a quadratic D falls
+  as the second order; the coupling of the azimuth orders is exact.
+- It does not show: the term in the solver's curved geometry; the size of the
+  term in the cells; anything about a solver code of stage 2, which does not
+  exist.
+
+**The toy on the sphere, weighed (decision 4 of the entry before).**
+- Stage 2 is likely to be needed: the preview of G2.4(c1) at n = 7 stands at
+  1.74% (north–south) and 1.12% (up–down) against 0.5%.
+- The term is largest in the rows near the horizon (elevation 3° to 12° in the
+  second note). There the paths to the top are 50 to 700 km. Over 700 km the
+  local vertical turns by 700 / 6371 = 0.11 rad, about 6° [e, the manager's]:
+  as much as the elevation itself. The second note bounds the terms from the
+  turning at 1e-2 of the term for paths of 50 km; that bound does not cover
+  these rows. The flat toy says nothing there.
+- Without a toy on the sphere, the first test of the turning is G2.4(c1) with
+  the term in the solver: after 4 to 6 days of code [e] and a pilot of about 23
+  core-h [e]. A toy costs about a day of the agent's work [e], under 1 core-h
+  and no solve. The agent is free after order U until the reading of k has
+  ended.
+- So it is ordered, in two parts, the note first. The 1e-10 of (i) was a limit
+  the manager set without the equations of the grid. This time the texts of
+  the tests come from a note that is written before any code of the toy runs,
+  with limits given as orders of convergence or as inequalities that follow
+  from the equations. The manager registers the gate from them, before the code.
+
+**Order V (to the solver agent; written before its work; it starts after the
+hand-back of order U).** No solve.
+- V1, the note `stageB/STAGE2_SPHERE_NOTE.md` (at most 150 lines). No code of a
+  toy on the sphere is written or run for it; existing files may be read.
+  - (a) The term (B) as it would be built in the solver's column on the sphere:
+    the equations, with the terms from the turning of the frames. Which
+    gradients of the member enter (at a fixed position and frame), how each is
+    read from the lattices in the convention "in", and the identity that takes
+    the place of Ω·∇m = 0. To what order stage 1 + (B) is right on the sphere,
+    and for which D, if any, it is exact.
+  - (b) Size [e]: the part of the term that the flat form would miss, by row,
+    for paths of 50 to 700 km. Whether the bound 1e-2 of the second note holds
+    in the rows near the horizon, and if not what takes its place.
+  - (c) The smallest toy that has the turning. A proposal: the directions in the
+    plane of a great circle, the Earth's radius, the atmosphere and the kernels
+    of the flat toy; each primary reads the deficit of its own line where the
+    line meets the top; the reference along the characteristics back from the
+    node, with no column; stage 1 as the solver's column treats the curvature,
+    the member attached at the node. The agent may propose another.
+  - (d) The tests, as texts the manager can register. For each: what it shows,
+    how it can fail, its limit. No limit that needs an exact cancellation on a
+    grid. Among them at least: the limit of a large radius gives the flat toy
+    back; one test where the flat form of the term (no turning) fails by a
+    stated margin and the form of (a) passes; the forward-only limit; the nodes
+    and directions include elevations of 3° to 12°, or the note says why not.
+  - (e) What this toy cannot show.
+  - Hand-back: the note, and a short message to the manager. Then the agent
+    waits.
+- V2, only after the manager has registered G2.15(a2) in this file and given its
+  copy: the toy and its gate script in new files (`stage2_toy_sphere.py`,
+  `gates/g2_15a2.py`, `gates/test_stage2_toy_sphere.py`); a dry run into a new
+  directory `stageB/stage2/toy_sphere/`; guard 1 core-h. If a limit cannot be
+  read as registered for a reason of the toy, the agent says so with the reason
+  before the run, and the manager enters the change before the run. The agent
+  does not run the script into the results directory.
+- Limits: as order U (no boundary solve; no table built; cores 8–19, at most 12
+  at a time; memory 10 GB in all; everything timed; nothing written in the
+  results directory `c2/solver/gates/`; nothing overwritten; no commit; new
+  files only; the closed material and the memory directory stay closed).
+
+**Decisions of the manager.**
+1. G2.15(a1) stands as passed, with the change of (i) and its reason on record.
+   After the run rule 2 holds.
+2. The pass releases nothing by itself. Not released: any solver code of stage
+   2, any solve of stage 2, the pilot (about 23 core-h [e], told to the PI).
+   The other gates of stage 2 are registered before the first solve of stage 2.
+3. Order V as above. G2.15(a2) is registered from the note of V1 before any
+   code of the toy on the sphere is written. If the note shows that the turning
+   changes the term in the rows near the horizon by more than the term's own
+   size, that goes to the PI with the numbers before V2.
+4. Order U goes on. Its limits stand.
+
+**Compute.** The agent's change and dry run: about 40 core-s [the agent's
+figure]. The manager's tests and the run of the gate: 22 core-s. Together 0.02
+core-h. The second block: 11.2 core-h used at 11:03 (vector 10 running), guard
+75. The ceilings of the entry of 09:15 stand.
+
+Stage B stands at 102.98 core-h, twelve solves (the second block running).
