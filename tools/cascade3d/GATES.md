@@ -7557,3 +7557,268 @@ are read (else the test could not fail).
 - Beyond n = 26 nothing is spent before the PI has been told the result at 26.
 
 Stage B stands at 102.23 core-h, twelve solves (the second block running).
+
+**2026-12-03, 09:15. The first part of order T (T1) handed back and checked: the
+sizing of the attachment by branch, without a solve. The reading of k for G2.14
+is registered, with the order of its modes and its ceiling, before any extra
+mode is solved. The second block is kept running. Order U, written before its
+work.**
+
+**Hand-back of T1, and the manager's checks.**
+- Report `WP_SOLVER_REPORT_T1.md` (182 lines, sha256 d4197060…), handed back at
+  08:57. No boundary solve, no table, nothing in the results directory, no
+  commit. No existing source file changed (`git status`: new files only; the
+  sha256 of `lattice_interp.py`, `assemble_coef.py`, `family.py` and
+  `solver3d.py` as before).
+- New sources, committed unchanged before any gate runs (commit 744808d):
+
+  | file | lines | sha256 |
+  |---|---|---|
+  | `gates/t1_branch_sizing.py` | 241 | d1628317… |
+  | `gates/preview_t1d.py` | 89 | fb1b5e2d… |
+  | `gates/run_block_extra_in.sh` | 164 | 99b1ad39… |
+- New data, read-only. In `stageB/b9_in/`: the inputs of ten extra modes
+  `extra_01.npz` … `extra_10.npz` (their sha256 in `extra_sha256.txt`,
+  e66d8b77…), `modes.json` (8de59323…), `t1_sizing.json` (1a339579…), the dry
+  run of the driver. In `stageB/preview_n07/`: the preview
+  `T1d_partial_sums_in_n07_preview` (md e574f197…).
+- The manager's check (`manager/stageB_check/T1_check/look_t1.{py,log,time}`;
+  open material only). The shares held and the worst entries of T1(b), computed
+  again by another route (the Gram matrix of the members in place of the
+  agent's decomposition), agree with `t1_sizing.json` to 1e-13, for n = 7 and
+  n = 26 and every k. The ten vectors of the input files have unit length, are
+  orthogonal to each other (2e-15) and to the first 26 registered vectors
+  (9e-14), and are the manager's own weighted modes (|dot| = 1 to 1e-14). The
+  deficits of the ten files, computed again from their forbidden shares, equal
+  the stored ones exactly, and have the shape that the solve reads. The compute
+  of T1 from its time files: 419 core-s, as reported.
+
+**What T1 finds (no gate; no solve).**
+- (a) The manager's finding is confirmed from the code: the cells read ground
+  chains only, a ground chain descends all the way, so every segment that has
+  weight in the cells is on the branch "in". What "in" on every segment leaves
+  out: the particles that pass a point ascending, their tangent point behind
+  them. Their survival without a collision along the line behind (90 g/cm2):
+  below 1e-8 for tangent heights up to 25 km, 1e-4 at 30 km, about 1e-2 at
+  35 km, 0.1 at 40 km, 0.35 at 45 km. The emission per km at 40 to 50 km is 3%
+  to 0.6% of that at the ground. The agent's estimate [e]: well below 1% of
+  the change between the conventions. Not in the cells; a limit of the reading,
+  kept on the list of what stage 1 leaves out.
+- (b) The family "in" outside the first n registered vectors, on the 228
+  held-out members, modes from the 909 training members (rms per entry; the
+  share held is a share of the squared norm):
+
+  | extra modes | 0 | 5 | 10 | 20 | 30 | 40 | 60 |
+  |---|---|---|---|---|---|---|---|
+  | n = 26: share held | 0 | 0.971 | 0.983 | 0.987 | 0.994 | 0.995 | 0.996 |
+  | n = 26: rms left (1e-3) | 5.43 | 0.93 | 0.70 | 0.62 | 0.41 | 0.37 | 0.33 |
+  | n = 26: worst entry | 0.175 | 0.041 | 0.039 | 0.036 | 0.013 | 0.015 | 0.014 |
+  | n = 7: share held | 0 | 0.961 | 0.977 | 0.985 | 0.988 | 0.995 | 0.996 |
+  | n = 7: rms left (1e-3) | 5.69 | 1.12 | 0.87 | 0.71 | 0.62 | 0.41 | 0.34 |
+
+  The spectrum at n = 26: 1, 0.29, 0.24, 0.12, 0.11, 0.08, then 0.018 at 20,
+  0.010 at 40. The worst entry stays near 0.04 up to about 20 modes and then
+  falls to 0.014, the floor of the tables' drawn pattern (G2.11). Where the
+  change sits (n = 26): 91% on tangent nodes (tangent heights 0 to 10 km 56%);
+  azimuth order 1 46%, order 2 23%, order 3 11%; primary energies of about 4 to
+  13 GeV; members of high altitude (35% from 50 km, 27% from 40 km, 2% from
+  5 km).
+- (c) The proposed order: the same decomposition with each member weighted by
+  the emission share of its altitude (`stageA/emis/emis_profile.npz`; per km
+  0.056 at the ground, 0.041 at 10 km, 0.022 at 20 km, 0.007 at 30 km, 0.002 at
+  40 km, 0.0003 at 50 km). Weighted spectrum: 1, 0.30, 0.21, 0.14, 0.11, 0.077,
+  0.063, 0.060, 0.056, 0.054. The size in the cells of what lies outside the
+  span, without a solve [e]: 0.03 to 0.3% of K after 10 modes, 0.02 to 0.2%
+  after 30 (with the ratios of G2.11e and G2.11h, which were not measured for
+  this change).
+- (d) The preview at n = 7 (no run of a gate): the single registered vectors 1
+  to 6 add 9.2, 3.3, 3.3, 1.4, 1.6, 0.44% in the reading "in" (tables: 9.3,
+  2.2, 3.4, 1.0, 0.62, 0.19%). The sum over the registered vectors converges
+  more slowly in "in"; "in" against the tables grows from 0.82% with one vector
+  to 2.78% with seven.
+- (e) On the manager's reading of k: sound; fix the order before the first
+  solve; register a ceiling of about 6 blocks; ask also that the expected size
+  of the tail be below 0.1% of K, since two blocks that the cells barely see
+  could end the reading early.
+- (f) Built again if "in" becomes the setting [e, 2.08 core-s per point]: the
+  lattice of step 1 at the 36 altitudes 5.5 core-h; the finer lattice of
+  G2.13(a) 7 at the 12 coarse altitudes (21 at all); the lattice with offsets
+  of G2.4(c1) 11, with its vertical node. About 24 to 38 core-h. The family
+  and the lattice "out" are not needed.
+- (g) The driver `gates/run_block_extra_in.sh` solves into `stageB/solves_in/`
+  and refuses to start before the second block has ended (dry run: exit 0 on
+  the checks, "the extra modes wait").
+
+**The manager's reading of T1 (open material; the looks are in `look_t1.log`).**
+- The share held is a share of the squared norm. After 10 modes 13% of the
+  norm of the change is still outside, after 30 modes 8%, at the floor 6%.
+- In the proposed order (n = 26, held-out members; rms left per entry in 1e-3,
+  worst entry):
+
+  | extra modes | 5 | 10 | 15 | 20 | 25 | 30 | 60 |
+  |---|---|---|---|---|---|---|---|
+  | rms left | 0.95 | 0.71 | 0.55 | 0.48 | 0.45 | 0.43 | 0.32 |
+  | worst entry | 0.076 | 0.057 | 0.057 | 0.020 | 0.019 | 0.016 | 0.013 |
+- The order does not hang on the weight. With the square of the stored
+  response per km of vector 0, by layer, in place of the emission share (it
+  peaks at 15 to 20 km and is small at the ground), 4 of the first 5
+  directions and 9 of the first 10 are the same (principal cosines 1.00, 1.00,
+  1.00, 0.95, 0.06 and 1.00 … 0.90, 0.07).
+  The change is small where the two weights differ most (low altitudes).
+- The size in the cells is not known before the solves. The part of the change
+  that the first 7 registered vectors hold (about 3.5e-3 rms per entry) moves a
+  cell by 2.8% in the preview; with that ratio what is left after 10 modes
+  could be up to 0.6% and after 30 up to 0.35% [e, upper side: it supposes the
+  parts add in one cell]. The manager expects 3 to 6 blocks.
+- The tail (the agent's point): a limit on an estimate of the tail cannot be a
+  rule here. Any estimate from the norm that is left meets the floor of the
+  tables' drawn pattern (6% of the norm) and would not come below 0.1% at any
+  number of modes. The rule stays the one told to the PI. The estimate is
+  reported with every block (below), and goes to the PI with the result.
+- With hindsight on the second block. Registered vectors 7 to 25 take little
+  of the family "in": the rms outside falls from 5.69e-3 (n = 7) to 5.43e-3
+  (n = 26). At an equal rms left (0.48e-3) the basis is 7 + 30 from n = 7 and
+  26 + 20 from n = 26: 9 solves more, about 32 core-h and 12 h. Stopping the
+  block now (n = 9) would save 17 solves and cost about 9 more extra modes:
+  about 28 core-h and 11 h less in all [e, in the measure of the vectors, not
+  in the cells].
+- A defect in the driver of T1(g), on the safe side: its guard adds the time
+  of all extra modes 1 to 10 against the 18 core-h of one block, so a second
+  block would stop at once (exit 5); it takes modes 1 to 10 only. The file is
+  committed as handed back; the corrected driver is a new file (order U).
+
+**The reading of k for G2.14 (registered here, before any extra mode is
+solved; the PI was told its rule on 2026-12-03 at 09:00 and can say otherwise
+at any time).**
+- What is measured. C(k): the 4800 cells of the site with the node-local
+  attachment in the convention "in" (every segment reads the lattice "in"; the
+  tangent point ahead), in the scheme's reading of the lattice (step 1, cubic),
+  on the coarse layers, summed over the first 26 registered vectors and the
+  first k extra modes. The coefficient of an extra mode at a node is the
+  projection of the node's member "in" on the mode's vector.
+- The extra modes and their order. Mode j is the j-th direction of the
+  decomposition of T1(c): the 909 training members "in", their part outside
+  the first 26 registered vectors, weighted by the emission share of the
+  member's altitude. Modes 1 to 10 are the input files of `stageB/b9_in/`
+  (sha256 of `extra_01.npz` … `extra_10.npz`: 3d09bd1a…, ac3a0bd7…, 1e14a19c…,
+  5e096632…, ae24cb15…, dadfb39a…, 67d76741…, 8b72e29d…, 15fab5f6…, a8ef6aea…).
+  Modes 11 to 30 are the next directions of the same decomposition; their
+  input files are made under order U, and their sha256 are entered in this
+  file before the first extra mode is solved. The order is not changed after
+  that.
+- Blocks. Block b is the extra modes 5b − 4 to 5b. Its move is the largest
+  |C(5b) / C(5b − 5) − 1| over the cells, the |ΔK| / K of the script of G2.12.
+- The rule. The reading ends at the first b ≥ 2 at which block b − 1 and block
+  b each move no cell by more than 0.1% of K. Then k = 5b: every solved mode
+  stays in the basis.
+- The ceiling. 6 blocks (30 modes; about 105 core-h [e], guard 18 per block).
+  If the reading has not ended at b = 6: no further mode is solved, and it goes
+  to the PI with the numbers.
+- Reported with every block, without a rule: the move of every single mode
+  and its cell; the count of cells above 0.1%; the pattern over rows and bands;
+  "in" against the tables with the same modes (the measure of G2.14, its 0.5%
+  beside it); and an estimate of the tail [e]: the largest move per unit of rms
+  coefficient among the solved modes, times the rms over the lattice of what
+  the members hold outside the solved basis. The estimate goes to the PI with
+  the result of the reading.
+- One script evaluates it (`gates/g2_14k.py`, new, order U) and writes one
+  result file per block in `gates/G2.14/` (rule 3). The script is committed
+  before the first extra mode is solved; the manager runs it.
+- What follows. G2.14 itself runs once, as registered, with the 26 registered
+  vectors and the k modes, in both conventions. If "in" becomes the setting
+  (rule 4), this reading is at the same time the measure of G2.12 for that
+  setting: the sequence is the 26 registered vectors followed by the extra
+  modes, the measure and the limit are those of G2.12.
+- No extra mode is solved before the second block has ended and the PI has
+  been told the result of G2.12 at 26 (both readings of the lattice).
+- The manager's recommendation for after the result at 26, fixed before that
+  result exists: whatever G2.12 says at 26 in the tables' convention, the next
+  solves are the extra modes and not the registered vectors 26 to 30. The
+  registered vectors beyond 26 serve the tables' convention, and the preview of
+  G2.14 puts that convention 2.8% away from the attachment by branch; what the
+  scheme needs is the convergence in "in". If G2.12 is not within its limit at
+  26, that is reported as such (rule 2), and the PI decides whether the
+  registered sequence is continued as well.
+
+**Decisions of the manager.**
+- 1. T1 is taken as a sizing. Nothing in it is a gate result.
+- 2. The reading of k is registered as above.
+- 3. The second block is not stopped. G2.12 is registered with its first test
+  at 26 in the tables' convention; no gate text is changed on a preview; the
+  PI has been told that the extra modes come after the result at 26; the 26
+  solves stay in the basis in either convention. What the block costs beyond
+  a basis made for "in" from the start is said above (about 28 core-h and
+  11 h [e]) and is told to the PI, who can stop the block.
+- 4. One boundary solve at a time stays the limit. Order U asks for the sizing
+  of two at a time inside the limits of cores and memory (smaller tangent
+  batches). If the manager changes the limit, the change is entered here with
+  its reason before it is used, and told to the PI.
+- 5. Not released by this entry: any extra mode; the lattices "in" for
+  G2.13(a) and G2.4(c) (about 24 to 38 core-h [e]; released when the reading
+  of k is under way); any solver code and any solve of stage 2; anything named
+  as not released in the entry before this one.
+- 6. T2 (the toy of stage 2, G2.15(a1)) is under way since 09:00, as ordered.
+
+**Order U (to the solver agent; written before its work; it starts after T2 is
+handed back).** No boundary solve.
+- U1 (guard 0.3 core-h). The inputs of the extra modes 11 to 30, from the same
+  decomposition as T1(c), by a new script. The script first makes the vectors
+  of modes 1 to 10 again and stops if one differs from the stored `vector` of
+  its input file by more than 1e-12 (sign included). New files
+  `stageB/b9_in/extra_11.npz` … `extra_30.npz`, `modes_11_30.json`,
+  `extra_sha256_11_30.txt`, read-only. Nothing that exists is overwritten.
+- U2. The corrected driver as a new file `gates/run_block_extra_in2.sh`: modes
+  1 to 30; the guard counts the modes named on its command line only (3.6
+  core-h for each); as before it refuses to start before the second block has
+  ended. It must be safe if a second instance is ever started on other modes
+  and other cores (no mode solved twice, no file written by two instances).
+  Whether two instances are ever run is not decided here. Dry run only.
+- U3 (guard 4.5 core-h). The lattices for the reading, in a new directory
+  `stageB/b10_in/`: at the nodes of the registered lattice (step 1) and the 12
+  coarse altitudes, in the convention "in" and in the tables' convention, the
+  coefficients of the node's member on the first 26 registered vectors and on
+  the 30 extra vectors, and the squared norm of what the member holds outside
+  the 26 and the first k extra vectors for k = 0, 5, …, 30. Check: the
+  coefficients on the registered vectors equal those of
+  `b8_g214/lattice_in_coarseh` and of the registered lattice to 1e-12.
+- U4. The script of the reading, `gates/g2_14k.py`, and its test
+  `gates/test_g2_14k.py`, new files, as the text above says: `--blocks b`
+  reads the solves of `stageB/solves/` (vectors 0 to 25) and of
+  `stageB/solves_in/` (modes 1 to 5b), writes `gates/G2.14/G2.14_k_bNN.md` and
+  `.json`, refuses to overwrite, quotes the text of the reading, the numbers,
+  "the reading ends: yes or no", the command, the sha256 of the inputs. A mode
+  `--preview-n07` for the test only, which writes to `stageB/preview_n07/`:
+  with 7 registered vectors and no extra mode it gives the cells "in" of the
+  preview of G2.14 of order S (2.776% at [0, 4, 0, 11] against the tables).
+  The agent does not run the script into the results directory.
+- U5. Two solves at a time inside the limits (24 cores and 35 GB in all, the
+  agent's and the manager's jobs included): from the time files of the solves
+  so far, the memory and the time of a solve by size of the tangent batch;
+  what a batch of 2 or 3 costs in core-h and in wall time; whether the result
+  depends on the batch size (from the code), and the cheapest check that would
+  show it. No solve is run for this.
+- Hand-back: `WP_SOLVER_REPORT_U.md`.
+- Limits: no boundary solve; no table built; cores 8–19, at most 12 at a time;
+  memory 10 GB in all; everything timed; nothing written in the results
+  directory `c2/solver/gates/`; nothing overwritten; no commit; no existing
+  source file of `tools/cascade3d/` is changed (new files only); the closed
+  material and the memory directory stay closed, as in every order.
+
+**Compute.**
+- T1 [m, the agent's time files]: 0.12 core-h (419 core-s) against its guard of
+  0.5. The manager's check of T1: 0.01 core-h (42 core-s) [m].
+- Guards: T2 1 core-h (under way); order U 5.5 core-h.
+- The ceiling of the step of the entry of 2026-12-02 stays at about 142
+  core-h. Spent of it so far: about 50.6 (the first block 23.39, G2.11h 3.53,
+  order Q 12.78, order R 8.01, order S 2.80, T1 0.12). The second block (guard
+  75) runs: vector 8 of 7 to 25 is in its last part (6.12 core-h used at
+  09:03).
+- The ceiling for the extra modes, set here and told to the PI: 6 blocks,
+  about 105 core-h [e] (guards 108) and about 40 h with one solve at a time;
+  with order U about 114 core-h. Not in it: the lattices "in" for G2.13(a) and
+  G2.4(c), about 24 to 38 core-h [e].
+- If all of it is used, stage B ends near 320 core-h [e], above the 118 to 276
+  of the plan's estimate. The PI is told.
+- Beyond n = 26 nothing is spent before the PI has been told the result at 26.
+
+Stage B stands at 102.36 core-h, twelve solves (the second block running).
