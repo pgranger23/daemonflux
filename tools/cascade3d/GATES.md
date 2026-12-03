@@ -6649,3 +6649,81 @@ bins.
 manager's checks 0.003; the first block 23.29, its untimed checks and report at
 most 0.10 [e]. Of the ceiling of this step (about 113): 23.4 spent.
 Stage B stands at 74.93 core-h, eleven solves.
+
+**2026-12-03, 05:45. The order to the agent for the time of G2.11h and of the
+second block (order Q): the finer lattice, the scripts of G2.13, G2.4(c) and
+G2.14, and previews at n = 7 (reported, no gate). Written before the result of
+G2.11h, to use the time; G2.11h started at 05:09 and runs.**
+
+**Why now.** The seven solves of the first block are on record. The steps of B6
+that need no solve can be prepared on them, and looked at with seven vectors,
+while the cores 0–3 solve. A fault of the lattice step, of the layer spacing or
+of the attachment test would then be known a day earlier than at n = 26.
+
+**What a preview is.** A script of a gate run at n = 7 on the solves of the
+first block.
+- It is no run of the gate. The gate runs once, at the n that G2.12 fixes, and
+  writes its one result file then (rule 3). A preview never writes into
+  `gates/`.
+- A preview writes to `stageB/preview_n07/`, carries the word "preview" in its
+  title, gives the gate's limit beside its numbers and no PASS or FAIL. It
+  quotes the sha256 of the script that made it.
+- Seven vectors are not the converged sum (that is the matter of G2.12): a
+  preview shows the order of a number, no more.
+- No gate text and no limit is changed on a preview. A preview outside a gate's
+  limit goes to the PI with the numbers.
+
+**Order Q.**
+- Q0. Preview of the partial sums: the node-local cells with the first k
+  vectors, k = 1 … 7. For every single vector 1 … 6 the largest |ΔK| / K that it
+  adds, the cell, the largest per band and per row (the measure of G2.12, which
+  itself starts at n = 26).
+- Q1. The finer lattice: half the step of the registered one, by the code that
+  built the registered one, into a new directory `stageB/b6/` in parts. The
+  registered lattice and `stageB/b3/` are not touched. About 11 core-h [e]; a
+  guard of 14: if the projection after the first parts is above it, the agent
+  stops and says so.
+- Q2. G2.13(a): its script (the cells with the lattice of the scheme and with
+  the finer one, limit 0.05% of K; with it the coefficients of the 228 held-out
+  members read from the lattice against their own projections), its tests, and
+  its preview at n = 7.
+- Q3. G2.4(c): its script for (c1) (the six moves by L = 25 km, the
+  half-differences of opposite moves, limit 0.5%; every single move, the
+  half-sums, L = 12.5 and 50 km reported), (c2) (the layer spacing halved, limit
+  0.1%) and (c3) (h_max = 50 against 40 km, reported), without a solve; its
+  tests; its preview at n = 7.
+- Q4. G2.13(b): the script (the three members at the n of G2.12 as registered:
+  the largest residual entry, and two by
+  `numpy.random.default_rng(20261202).choice(227, 2, replace=False)`; their
+  residuals as deficits; the evaluation in both measures; the rule as
+  registered), the driver from an exported commit (one process at a time, the
+  checks, a guard, restart without overwriting), tests, a dry run. No solve.
+  The limit of the measure at all layers alike is with the PI: the script holds
+  the registered rule, and the gate does not run before the PI has answered.
+- Q5. G2.14: first a note of what it needs (the members in both conventions,
+  the tables it reads, k, the solves, the cost), written before any run. If it
+  needs a table that does not exist, the agent says so and leaves the item
+  there: by the rule of G2.11f no table is built. Then the script and its
+  tests; a preview at n = 7 only if it needs no table and no solve.
+- Limits. At most 16 of the cores 4–19; at most 10 GB; `time -v` on every run;
+  at most 3 core-h besides the lattice. No table, no boundary solve, no Monte
+  Carlo, no commit. Only new source files: no existing one is changed (the
+  drivers that run are read from the working tree). Where an existing file
+  would have to change, the agent writes beside it and says so.
+  `stageB/solves/`, `stageB/b3/`, `stageB/b5/`, `caps_G211h/` and `gates/` are
+  read only. New data go to `stageB/b6/` and `stageB/preview_n07/`. A short
+  plan note first (`stageB/PHASE_B4_PLAN.md`).
+- The scripts of the previews are committed by the manager after the hand-back,
+  unchanged (the sha256 in each preview shows it), before any gate runs.
+- Hand-back: `c2/solver/WP_SOLVER_REPORT_Q.md`, then the agent stops.
+- The closed material and the memory directory stay closed, as before.
+
+**The ceiling of this step, raised before the spending.** From about 113 to
+about 127 core-h: the guard of 14 of the finer lattice. Its 11 core-h are in the
+estimate of the stage-B plan (step B3, the check of the lattice by halving its
+step) and were left for later in the last ceiling; G2.13(a) needs it at any n.
+The agent's 3 core-h were in the ceiling already (order P took 0.007). The PI
+is told with the report of the first block.
+
+**Compute.** Since the last entry nothing has ended.
+Stage B stands at 74.93 core-h, eleven solves (G2.11h running).
