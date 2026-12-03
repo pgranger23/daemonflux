@@ -8346,3 +8346,250 @@ core-h used at 11:23 (vector 10, its third process), guard 75. The ceilings of
 the entry of 09:15 stand.
 
 Stage B stands at 105.04 core-h, twelve solves (the second block running).
+
+**2026-12-03, 12:05. The addendum to the note of V1 is in; G2.15(a2) registered
+before any code of the toy on the sphere exists; the second part of order V
+released.**
+
+**The addendum.** `stageB/STAGE2_SPHERE_NOTE_ADD.md`: 70 lines, sha256
+dbf397f4b2b47f6a34aa5ce72db03ff2f3ce559754d15de0571bfeaaa4aa4760, written 11:35,
+read-only. No code, no run, no compute. The note itself is unchanged
+(766a2d9c…). What it answers to the five points of 11:33:
+1. A node: altitude 20 and 30 km at arc 0 (40 km in the test of the turning
+   only). The field on 360 directions in the plane (step 1°, offset ½°). Λ: the
+   depressions 2.5° to 12.5°. Every test read on the cut of (a1).
+2. The large radius: R_E × 1, 2, …, 64 on one grid; differences between
+   successive radii; the bracket 1.7 to 2.3 read where q = (Hs/R)/tan² e is at
+   most 0.05; the flat toy met by an inequality between measured quantities.
+3. The turning at a long decay length: 2% is not expected at 150 km. Proposed:
+   decay lengths of 150, 75 and 37.5 km and three limits on how the measures
+   fall with the decay length.
+4. Four variants: F0, the flat form; F1, with the rotation (i) only; F2, with
+   the conversion (ii) only; F, with both. The manager's estimate of (ii) in
+   the toy (0.6 at 3°) is corrected: the primaries at 3° are absorbed, the low
+   directions are fed by primaries 30° to 60° from the vertical, and for those
+   (ii) is 0.01 to 0.03 of the term [e]. The forward-only test isolates each
+   part.
+5. The test of the rotation: exact in the toy's representation of the
+   directions and, in the solver's, for the rotation of the azimuth at orders
+   up to M; the mixing of μ is not tested. The quadratic test: a report, with a
+   rule for where it is read.
+
+It also sizes the grids (the toy and its gate at about 0.5 core-h [e]) and
+describes the measurement proposed as the first step: the size of (ii) in the
+real members, from files that exist.
+
+**The manager's reading of it** ([e] the manager's estimates; nothing was run).
+- Point 4, the correction, is taken. One remark: at the 30 km node a primary
+  at 3° crosses only about 2 interaction lengths [e], so for the lowest
+  directions there (ii) may reach 0.1 to 0.4 of the term [e]. No limit stands
+  on (ii) in the tests with the angular law (as the agent proposes); F1 is
+  reported beside F and will show it.
+- The order of the two parts. (ii) is of first order: without it the term is
+  wrong by a share of itself that does not fall with the lever. (i) is of
+  second order in the lever (δ² ∇m / R), the order of what the form neglects
+  by the note's own account ("O(δ² ∇²m) and O(δ² ∇m / R)"). At low elevation
+  it is the largest of these by a factor of about 1/e: 4 to 15 times the rest
+  by the manager's estimate, 2.5 to 10 by the agent's. So with the angular law
+  no order of convergence in the decay length separates F from F2. Both leave
+  a remainder of the same order, with different coefficients.
+- The test of the turning as proposed is therefore not registered:
+  - "falls by at least 3 per halving": by the reading above the remainder of F
+    over |e1| is of first order in the lever, and about 2 is expected, not 4.
+    The manager cannot say which holds without the run. "At most 2% at 37.5
+    km" follows from the agent's 0.04 to 0.25 at 150 km only if the fall is
+    quadratic.
+  - "|F2 − F| falls by 1.7 to 2.3" does not say over what it is taken.
+  - "|F2 − F| ≥ 2 |ref − F|" lies near the low end of the agent's own estimate,
+    and a rotation wrong by a factor of 2 meets it.
+
+  Registered instead: the quantities, reported for the four variants at the
+  three decay lengths; and limits that both readings give. At 150 km the form
+  with the rotation is not further from the reference than the form without,
+  and the two differ by enough for that to be read.
+- The exact test of both parts is the forward-only one. There stage 1 is
+  exact on the sphere and the true term is zero. The term of F vanishes, to
+  the order of the grid, only if (i) and (ii) are both right in sign and size;
+  F1 and F2 each leave a term that does not fall with the grid. Three things
+  are added to its text:
+  - the reading set and the norm: the cut of (a1) asks |e1| ≥ 1% of the field,
+    and e1 is zero here; and the field for the linear D passes through zero in
+    some direction (D does). The term is taken over the field of stage 1 for
+    the constant deficit 1, which is positive in every direction, and read
+    where that field exceeds 1e-3 of its largest value;
+  - the quantity: the source lives on the whole column; the limit is put on
+    the term at the node;
+  - the directions: the largest value over a set that changes with the grid
+    follows the edge of the set; the grids are nested and the test is read on
+    the directions of the coarsest. The first halving starts from a step of 4°
+    and carries no factor.
+- The large radius. The bracket is put on the largest difference over the read
+  directions, not on each direction: where the first-order coefficient passes
+  through zero the ratio of one direction says nothing. The ratio by direction
+  is reported. q ≤ 0.03 in place of 0.05: with X = X_flat + a/R + b/R² the
+  ratio is 2 (1 + 1.5 ε) / (1 + 0.75 ε), ε the second order over the first at
+  the smaller radius. At q = 0.05 and the agent's 3q² that is 2.20 against
+  2.3. At q = 0.03 the bracket holds up to about 8q². In the flat limit the
+  grid change of the toy on the sphere is added to the allowance: two codes
+  with different grids are compared.
+- The linear test, the quadratic report and the test of the rotation of the
+  frame are taken as proposed.
+
+**G2.15(a2) The toy of stage 2 on the sphere (code gate).** Registered here,
+before the toy exists.
+
+*The toy.* The plane of a great circle: positions (r, θ), directions in the
+plane. Radius R_E = 6371 km unless a test names another. The atmosphere and
+the kernels of the flat toy as run for (a1) (`stage2_toy.py`: Hs 7 km, top at
+70 km; `kernelset.toy_cascade`: interaction length 90 g/cm², g 0.25, κ 2, decay
+length 4 km unless a test names another). Each primary reads the deficit D of
+its own line at the arc a (km) where the line meets the top circle; linear
+case D = 1 + 0.005 a. A node: altitude 20 km and 30 km, at arc 0.
+- The reference: the field at the node from a solve along the straight lines,
+  with no column.
+- Stage 1: the column as the solver treats the curvature (chains by impact
+  parameter, fields in (r, μ)); each chain reads the member of the node at the
+  direction the chain has at the node's radius. e1 = reference − stage 1.
+- The term: H of eq. (2) of the note, at the node. Four variants from one code
+  with two switches: F0 (no rotation, the gradient at a fixed local frame);
+  F1 (the rotation (i) only); F2 (the conversion (ii), eq. (3), only); F
+  (both).
+- The parameters named in this text are not changed to meet a limit.
+
+*What is read.*
+- e: the angle between a direction and the local horizontal at the node.
+- The cut: the directions where the field of stage 1 exceeds 1e-3 of its
+  largest value over the directions, and |e1| is at least 1% of the field in
+  the same direction. It is taken once per test, on the test's finest grid
+  (in test 1 at the largest radius), and is the same set at every step, radius
+  or scale of that test.
+- Λ: the directions of motion that descend at 2.5°, 3.5°, …, 12.5° below the
+  horizontal, on both sides: 22 directions.
+- "Over |e1|": the ratio by direction, and its largest value over the read
+  directions (as in (a1)).
+
+*Test 1, the large radius* (linear D, the angular law, 4 km). Radii R = R_E ×
+1, 2, 4, …, 64; all else fixed; one grid. X by direction at the node: e1, and
+the term of F. Δ(R) = X(R) − X(2R). S(R): the directions of the cut with
+q = (Hs/R)/tan² e ≤ 0.03.
+- (a) For R = R_E × 1, 2, 4, 8, 16, for both X and at both nodes, where S(R) is
+  not empty: the largest |Δ(R)| over S(R) is between 1.7 and 2.3 times the
+  largest |Δ(2R)| over S(R).
+- (b) The flat limit, on S(32 R_E), for both X and at both nodes, X_flat from
+  the flat toy of (a1) (unchanged; the same D, node and step): the largest
+  |X(64 R_E) − X_flat| is at most twice the largest |X(32 R_E) − X(64 R_E)|, plus
+  twice the sum of the largest changes of X_flat and of X(64 R_E) when the step
+  is halved.
+- Reported: the ratio of (a) by direction, its smallest and largest value over
+  the directions where |Δ(2R)| is at least a tenth of its largest.
+
+*Test 2, forward-only* (kernels that keep every direction; linear D).
+W: the field of stage 1 at the node for the constant deficit D = 1 in the same
+toy (positive in every direction). T(V): the largest over the read directions
+of |the term of the variant V at the node| over W in the same direction. The
+step in z and the step of the directions are halved together three times (the
+agent's: from 0.2 km and 4° to 0.025 km and ½°). The direction grids are
+nested: each grid's directions are among those of the next finer one. Read:
+the directions of the coarsest grid at which W, on the finest grid, exceeds
+1e-3 of its largest value; the same directions at every step. At each node:
+- (a) decay length 4 km: T(F) does not grow at the first halving and falls by a
+  factor of at least 3 at each of the two that follow. A step at which T(F) is
+  below 1e-10 counts as met.
+- (b) decay length 4 km, the finest step: T(F1) ≥ 10 T(F).
+- (c) decay length 150 km, the finest step: T(F2) ≥ 10 T(F).
+- Reported: T of the four variants at every step and both decay lengths; the
+  norm of the source of each; |e1| over W at every step (in this case the
+  error of the toy's grids).
+
+*Test 3, linear D* (the angular law, 4 km). At each node: the largest over
+the cut of |reference − (stage 1 + the term of F)| over |e1| is at most 2% on
+the finest grid, and not larger there than on the grid of twice the step.
+- Reported: the same measure for F0, F1 and F2; the number of directions in
+  the cut, and how many of Λ are among them.
+
+*Test 4, the turning* (linear D, the angular law, decay lengths 150, 75 and
+37.5 km; nodes 20 and 30 km, and 40 km reported). Read on Λ ∩ cut. N(V): the
+largest over Λ ∩ cut of |reference − (stage 1 + the term of V)| over |e1|. At
+150 km, at each of the nodes 20 and 30 km:
+- (a) at least 11 of the 22 directions of Λ are in the cut;
+- (b) the largest |term of F2 − term of F| over |e1| is at least 5% (else (c)
+  could not fail);
+- (c) N(F) ≤ N(F2).
+- Reported, no limit: N of the four variants at the three decay lengths and
+  the three nodes; the largest |F2 − F| and |F1 − F| over |e1| there; the
+  ratios of N(F) and of |F2 − F| over |e1| between successive decay lengths.
+
+*Test 5, quadratic D* (the D of (a1), `QA` and `QL` of `gates/g2_15a.py`, with
+the arc in place of x_t; the angular law, 4 km). No limit. Reported: the
+largest over the cut of |reference − (stage 1 + the term of F)| at the scales
+L, 2L and 4L, and its ratio at each doubling. A ratio is not read where the
+value at 4L is below 3 times its change when the step is halved.
+
+*Test 6, the rotation of the frame* (algebra). An analytic field cos mψ +
+sin m′ψ turned by an angle: in the toy's representation of the directions in
+the plane; and, for the rotation of the azimuth, in the solver's
+representation (`boundary.fourier_sectors`) at orders m, m′ ≤ M = 8. Limit:
+equal to the analytic turned field to 1e-14 of its largest value. The mixing
+of μ under a rotation about a horizontal axis is not tested.
+
+*Pass:* every limit of tests 1, 2, 3, 4 and 6. Test 5 and what is named
+"reported" carry no limit. One script (`gates/g2_15a2.py`) evaluates them and
+writes one result file (`gates/G2.15a2/G2.15a2.md`, with its `.json`). The
+manager runs it once, after the files are committed.
+- The steps of the grids are the agent's (addendum). A finer step may be used;
+  the result says so.
+- If the agent finds, before the script is run, that a limit cannot be read as
+  written for a reason of the toy's construction, the agent says so with the
+  reason, and the manager enters the change before the run. A change asked
+  with the numbers of a dry run known is entered with those numbers quoted.
+- After the run rule 2 holds.
+
+*What the gate does not show.*
+- The turning of the azimuth out of the plane of the great circle.
+- The solver's discretisation; real kernels, energies and species; the size
+  of the term in the cells; the bending of muons.
+- That the rotation (i) is right is shown exactly only in the forward-only
+  case (test 2). With the angular law, test 4 shows that it does not make the
+  worst direction worse, and reports the rest.
+- The size of (ii) in the real members (the measurement below).
+
+**Order V, second part (to the solver agent; written before its work).**
+- V2a, the toy and its gate script, in new files only (`stage2_toy_sphere.py`,
+  `gates/g2_15a2.py`, `gates/test_stage2_toy_sphere.py`). A dry run into the
+  new directory `stageB/stage2/toy_sphere/`. Guard 1 core-h. The agent does
+  not run the script into the results directory (`gates/G2.15a2/`).
+- V2b, the measurement of the addendum: (∂_μ m)/(R |∇_⊥ m|) in the real
+  members, in both conventions, from `stageB/b3/family_part*.npz` and
+  `stageB/b8_g214/family_in_part00of01.npz` (read only). A new script in a new
+  file; it writes `stageB/v2_ratio/ratio.json`. Guard 0.2 core-h. By training
+  line, and summed up by altitude and by the cos Z of the ground line (0 to
+  0.1, 0.1 to 0.2, above 0.2): the median and the value that 90% of the lines
+  stay below. It is a measurement and carries no rule: nothing follows from it
+  by itself.
+- The hand-back: `WP_SOLVER_REPORT_V2.md`, at most 150 lines: the sha256 of
+  the new files; the numbers of the dry run beside each limit; any limit that
+  cannot be read as registered, with the reason; the measurement; the time
+  files.
+- Limits as for order U: no boundary solve; no table built; cores 8 to 19, at
+  most 12 at a time; memory 10 GB in all; everything timed with
+  `/usr/bin/time -v`; nothing written in `c2/solver/gates/`; nothing
+  overwritten; no existing file changed; no commit; closed material and the
+  memory directory stay closed; this file only through the copies.
+
+**Decisions of the manager.**
+1. G2.15(a2) is registered as above. The six tests are those of the note and
+   the addendum, with the changes and the reasons given in this entry.
+2. The second part of order V is released: the toy behind its gate, and the
+   measurement.
+3. A pass of G2.15(a2) releases nothing by itself. Not released: any solver
+   code and any solve of stage 2; the lattices "in" for G2.13(a), G2.4(c) and
+   for stage 2; the pilot; any extra mode (not before the second block has
+   ended and the PI has been told the result of G2.12 at 26 in both readings
+   of the lattice); anything named as not released in the entries before this
+   one. The other gates of stage 2 are registered before its first solve.
+
+**Compute.** The addendum: none. The manager: reading only, nothing counted.
+The second block: 13.7 core-h used at 12:00 (vector 11 starting), guard 75.
+The ceilings of the entry of 09:15 stand.
+
+Stage B stands at 105.04 core-h, twelve solves (the second block running).
