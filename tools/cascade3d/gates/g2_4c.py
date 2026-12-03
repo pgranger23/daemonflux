@@ -1,0 +1,209 @@
+"""Gate G2.4(c), attachment (stage B; text: ``stageA/GATES_STAGE_A_1m.md``; plan
+``stageB/PHASE_B4_PLAN.md`` Q3).  No solve.
+
+- (c1) The attachment of every node moved by L = 25 km (E, W, N, S, up, down the
+  line) with the coefficients of the members with offsets: the change of the
+  coefficients Δu_o(c, phi, h) = u(m(c, phi, h, o, 25)) - u(m(c, phi, h)) of the
+  training family (``stageB/b3`` parts; setting of decision 3), interpolated (linear
+  in s = alpha(c, h)/alpha(0, h), periodic linear in phi, linear in h; a member
+  below the ground takes the nearest altitude that has one) and added to the
+  lattice coefficient.  Pass: the half-difference of opposite moves at most 0.5% in
+  every cell.  Reported: every single move and the half-sums against the unmoved
+  cells; L = 12.5 and 50 km in coefficient space on the held-out lines (the only
+  members with those L), as the rms of the half-differences against L.
+- (c2) The layer spacing halved (fine layers against the coarse ones): at most 0.1%.
+- (c3) Reported: h_max = 50 km against 40 km (the layers above 40 km take the
+  coefficient of 40 km).
+A gate run writes ``gates/G2.4c/G2.4c_n<NN>.*`` once with its verdict; ``--preview``
+writes ``stageB/preview_n<NN>/`` without one.
+
+Usage::
+
+    taskset -c 4 $PY tools/cascade3d/gates/g2_4c.py --n 7 --preview
+    taskset -c 4 $PY tools/cascade3d/gates/g2_4c.py --n N --b3 $S/stageB/b5/view
+"""
+
+import argparse
+import json
+import os
+import sys
+
+import numpy as np
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_HERE, ".."))
+sys.path.insert(0, _HERE)
+
+import b_common as BC  # noqa: E402
+import b_preview as P  # noqa: E402
+
+LIM_C1 = 5e-3
+LIM_C2 = 1e-3
+PAIRS = (("E", "W"), ("N", "S"), ("up", "down"))
+DIRS = ("E", "W", "N", "S", "up", "down")
+
+
+def training_du(tr, U, n_keep):
+    """{o: (cs, phis, hs, D)} with D (nc, nphi, nh, n_keep): Δu of the training
+    family on its grid; missing members (below the ground) from the nearest h."""
+    idx = {tuple(m[:5]) if m[3] is not None else (m[0], m[1], m[2], None, 0.0): q
+           for q, m in enumerate(tr)}
+    cs = sorted({m[0] for m in tr})
+    phis = sorted({m[1] for m in tr if m[0] != 1.0})
+    hs = sorted({m[2] for m in tr})
+    out = {}
+    for o in DIRS:
+        D = np.full((len(cs), len(phis), len(hs), n_keep), np.nan)
+        for ic, c in enumerate(cs):
+            for ip, ph in enumerate(phis):
+                p0 = 0.0 if c == 1.0 else ph
+                for ih, h in enumerate(hs):
+                    a = idx.get((c, p0, h, None, 0.0))
+                    b = idx.get((c, p0, h, o, 25.0))
+                    if a is not None and b is not None:
+                        D[ic, ip, ih] = U[b, :n_keep] - U[a, :n_keep]
+                # nearest altitude for the missing ones
+                ok = np.flatnonzero(np.isfinite(D[ic, ip, :, 0]))
+                if ok.size == 0:
+                    raise SystemExit(f"no member with offset {o} at c {c}")
+                for ih in range(len(hs)):
+                    if not np.isfinite(D[ic, ip, ih, 0]):
+                        k = ok[np.argmin(np.abs(np.asarray(hs)[ok] - hs[ih]))]
+                        D[ic, ip, ih] = D[ic, ip, k]
+        out[o] = (np.array(cs), np.array(phis), np.array(hs), D)
+    return out
+
+
+def du_func(grid):
+    """Δu(h, s, phi) interpolated from the training grid of one offset."""
+    import family_b as FB
+
+    cs, phis, hs, D = grid
+    dphi = phis[1] - phis[0]
+
+    def at_h(ih, s, phi):
+        h = max(hs[ih], 1e-9)
+        sc = np.array([FB.alpha_of_c(c, h) / FB.alpha_of_c(0.0, h) for c in cs])
+        order = np.argsort(sc)
+        sc, Dh = sc[order], D[order, :, ih]
+        jf = (phi % 360.0) / dphi
+        j0 = int(np.floor(jf)) % phis.size
+        j1 = (j0 + 1) % phis.size
+        tp = jf - np.floor(jf)
+        Dp = (1 - tp) * Dh[:, j0] + tp * Dh[:, j1]        # (nc, n)
+        i = int(np.clip(np.searchsorted(sc, s) - 1, 0, sc.size - 2))
+        t = float(np.clip((s - sc[i]) / (sc[i + 1] - sc[i]), 0.0, 1.0))
+        return (1 - t) * Dp[i] + t * Dp[i + 1]
+
+    def f(h, s, phi):
+        j = int(np.clip(np.searchsorted(hs, h) - 1, 0, hs.size - 2))
+        t = float(np.clip((h - hs[j]) / (hs[j + 1] - hs[j]), 0.0, 1.0))
+        return (1 - t) * at_h(j, s, phi) + t * at_h(j + 1, s, phi)
+    return f
+
+
+def held_L_scaling(ho, Uh, n):
+    """rms per entry of the half-differences of opposite moves on the held-out
+    lines, for L = 12.5, 25, 50 (coefficient space, first n)."""
+    idx = {(m[0], m[1], m[2], m[3], m[4]): q for q, m in enumerate(ho)}
+    res = {}
+    for L in (12.5, 25.0, 50.0):
+        r = {}
+        for o1, o2 in PAIRS:
+            v = [0.5 * (Uh[idx[(*k[:3], o1, L)], :n] - Uh[idx[(*k[:3], o2, L)], :n])
+                 for k in idx if k[3] is None and (*k[:3], o1, L) in idx
+                 and (*k[:3], o2, L) in idx]
+            r[f"{o1}-{o2}"] = float(np.sqrt(np.mean(np.square(v)))) if v else None
+        res[str(L)] = r
+    return res
+
+
+def main(argv=None):
+    import assemble_coef as AC
+    import assemble_local as AL
+    import family_b as FB
+    import g2_7
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, required=True)
+    ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--solves", default=BC.SOLVES)
+    ap.add_argument("--b3", default=BC.B3)
+    ap.add_argument("--outdir", default=None)
+    a = ap.parse_args(argv)
+    md, js = P.out_paths("G2.4c", a.n, a.preview, a.outdir)
+    text = P.gate_text("**G2.4(c) Attachment (gated).", "**G2.14")
+    I0, mu0, sv, lat, ks = BC.inputs(a.n, 1, a.solves, a.b3)
+    # coefficients of the family in the setting (as the lattice), first 61
+    _ry, kss, _sha = g2_7.build_geometry()
+    W1, b0 = FB.level1_weights(kss)
+    bz = np.load(os.path.join(a.b3, "basis.npz"))
+    Ftr, Fho, tr, ho, _t = FB.load_family(FB.B3)
+    nk = lat[3].shape[-1]
+    off = FB.vec(bz["f0"], W1, b0) - FB.vec(bz["f00"], W1, b0)
+    Ut = np.stack([FB.vec(f, W1, b0) + off for f in Ftr]) @ bz["basis"][:nk].T
+    Uh = np.stack([FB.vec(f, W1, b0) + off for f in Fho]) @ bz["basis"][:nk].T
+    hl = list(AL.layer_mids("coarse"))
+    u0 = AC.lattice_coef(lat, hl)
+    grids = training_du(tr, Ut, nk)
+    ref = AL.cells(I0, mu0, sv, lat, ks, a.n, "coarse")
+    moved = {}
+    for o in DIRS:
+        f = du_func(grids[o])
+        moved[o] = AC.cells(I0, mu0, sv, ks, a.n,
+                            ucoef=lambda l, s, ph, f=f: u0(l, s, ph) + f(hl[l], s, ph))
+    c1 = {"single": {o: P.move(moved[o], ref) for o in DIRS},
+          "half_difference": {}, "half_sum": {}}
+    for o1, o2 in PAIRS:
+        hd = 0.5 * (moved[o1] - moved[o2]) + ref
+        hs_ = 0.5 * (moved[o1] + moved[o2])
+        c1["half_difference"][f"{o1}-{o2}"] = P.move(hd, ref)
+        c1["half_sum"][f"{o1}-{o2}"] = P.move(hs_, ref)
+    c1["L_scaling_held_out_coefficients"] = held_L_scaling(ho, Uh, a.n)
+    fine = AL.cells(I0, mu0, sv, lat, ks, a.n, "fine")
+    c2 = P.move(fine, ref)
+    hl40 = [min(h, 40.0) for h in hl]
+    c3 = P.move(AC.cells(I0, mu0, sv, ks, a.n, hl=hl40, lat=lat), ref)
+    m1 = max(v["max"] for v in c1["half_difference"].values())
+    ok = bool(m1 <= LIM_C1 and c2["max"] <= LIM_C2)
+    res = {"gate": "G2.4c", "n": a.n, "preview": a.preview,
+           "limits": {"c1": LIM_C1, "c2": LIM_C2}, "c1": c1, "c2": c2, "c3": c3,
+           "c1_max_half_difference": m1,
+           "script_sha256": P.sha256(os.path.abspath(__file__)),
+           "command": " ".join(sys.argv)}
+    if not a.preview:
+        res["verdict"] = "PASS" if ok else "FAIL"
+        res["what_follows"] = ("pass" if ok else "fail of (c1) or (c2): to the PI; "
+                               "the gradient source would be the next step, not "
+                               "in the plan and not released")
+    L = P.header("G2.4(c): attachment", os.path.abspath(__file__), a.preview, a.n,
+                 text)
+    if not a.preview:
+        L += [f"## Result: **{res['verdict']}**", "", res["what_follows"], ""]
+    L += ["(c1) half-differences of opposite moves by 25 km (largest |ΔK|/K):", ""]
+    for k, v in c1["half_difference"].items():
+        L.append(f"- {k}: {P.fmt(v, LIM_C1)}; cells above 0.5%: {v['n_above_5e-3']}")
+    L += ["", "Reported: single moves and half-sums against the unmoved cells:", ""]
+    for o in DIRS:
+        L.append(f"- {o}: {P.fmt(c1['single'][o])}")
+    for k, v in c1["half_sum"].items():
+        L.append(f"- half-sum {k}: {P.fmt(v)}")
+    L += ["", "L = 12.5, 25, 50 km on the held-out lines, coefficient space (rms of "
+          "the half-differences, first n):", ""]
+    for Lk, r in c1["L_scaling_held_out_coefficients"].items():
+        L.append(f"- L = {Lk} km: " + ", ".join(
+            f"{k} {v:.2e}" if v is not None else f"{k} -" for k, v in r.items()))
+    L += ["", f"(c2) the layer spacing halved: {P.fmt(c2, LIM_C2)}; cells above "
+          f"0.1%: {c2['n_above_1e-3']}", "",
+          f"(c3) reported, h_max 40 km against 50 km: {P.fmt(c3)}", "",
+          "How (c1) is had: the change of the coefficients by the move from the "
+          "training family (c 0, 0.1, 0.3, 1; phi every 60 deg; h 0, 5, 10, 20, 30, "
+          "40, 50 km; L 25 km), interpolated and added to the lattice; members below "
+          "the ground take the nearest altitude.", "",
+          "Command:", "", f"    {res['command']}"]
+    P.write(md, js, res, L)
+    return 0 if (a.preview or ok) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
