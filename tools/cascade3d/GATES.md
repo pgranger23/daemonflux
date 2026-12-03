@@ -8904,3 +8904,169 @@ second block: 17.05 core-h used at 13:20 (vector 12 starting), guard 75. The
 ceilings of the entry of 09:15 stand.
 
 Stage B stands at 106.97 core-h, twelve solves (the second block running).
+
+**2026-12-03, 13:45. Order W handed back and checked: the form of the term is (A), a
+horizontal gradient only; what is left at the 30 km node is not the second order; the
+manager's reading on the directions that a detector at the ground reads; one reading
+of the next gate goes to the PI; order X written before its work (a short addendum;
+no code, no run).**
+
+**The hand-back** (13:39; `WP_SOLVER_REPORT_W.md`, 83 lines, sha256
+70f349a2aacbd86b…; read-only from now on). No gate run, no solve, no table, no
+commit by the agent, no existing file changed.
+- `stageB/STAGE2_FORM_NOTE.md`, 141 lines, sha256 99fe420c436fa982… (read-only).
+- `stageB/stage2/toy_sphere/w/`: `EXPECTATION_W2.md` (be75f5fc597abc91…), the two
+  base files and the ten variations by direction, with logs and time files
+  (read-only).
+- `stageB/v2_ratio/w/w1_v2b.json` (6ed4178801c463a6…) with its time files
+  (read-only).
+- Two new scripts, committed unchanged (commit `34e7f63`): `gates/w2_resid.py`
+  (f36ac84c5c5b0cc5…) and `gates/w1_v2b.py` (6858c6cdbd613746…).
+- Compute: 921.8 core-s = 0.256 core-h against the guard of 0.5 (the manager's sum
+  of the time files). The runs were sized first. The guard was kept.
+
+**The manager's checks.**
+- `git status`: the two new scripts and nothing else. The four files of order V2
+  have the hashes of the entry of 13:05.
+- `w2_resid.py` read in full: the toy as committed, the variants it already
+  reports, the cut taken in the base run and held; no new variant.
+- The two base rows give the numbers of the gate's run (0.47%, 3.16%, 5.92%,
+  10.68%).
+- The expectation: the file system gives 13:26:34 for `EXPECTATION_W2.md`; the
+  first run of W2 started at about 13:27 (it ended 13:29:35 after 2 min 22 s). So it
+  was written before the runs. The hour written in it and in the note (13:35) is not
+  the clock's; the file system's is taken.
+
+**What the note says.**
+- *The form.* Stage 1 reads each chain in the node's member, at the direction the
+  chain has where it crosses the node's radius. What it leaves is the change of the
+  member between that crossing point and the node. To first order that is
+
+      g_d = P^T grad_perp m,   P = I − Ω r̂^T / (Ω·r̂)        (A)
+
+  Only the horizontal gradient at a fixed local frame enters: what the members E,
+  W, N, S at 25 km measure. No derivative in the zenith, in the azimuth or in the
+  radius. In the plane (A) is the g_d of the hand-back of order V2.
+- *What falls in the sphere note:* eq. (3); the need of the lattice at neighbouring
+  altitudes and of the member's own derivatives; the size estimate of its section
+  (b); "right to first order" for the chains near the horizontal at the node's
+  radius, where (A) is singular. *What stands:* eq. (1); eq. (2) with the response
+  to g_d; the rotation (i).
+- *The solver.* One value per chain, held along it (`boundary.chain_weights`,
+  `boundary.deficit_chains`, `solver3d.py` lines 608–609 and 650). The line nodes of
+  a member are built in `family.column_many`. It is the toy's reading for the ground
+  chains and, in the convention "in", for the tangent chains. In the tables'
+  convention a tangent chain whose tangent point is below the node is read at the
+  line tangent above the node's ground point: an error of zeroth order on those
+  chains. The agent did not trace the attachment step.
+- *What is left at 30 km.* The agent wrote first what each cause would show.
+  Measured: the 5.92% sits in one pair of directions, ±90.5° (ascending by 0.5° at
+  the node). There it falls to 0.01% at twice the radius and to 0.47% at half the
+  interaction length. A second order in 1/R would halve. So it is not the second
+  order. It is the chains near the horizontal at the node's radius, which the
+  expansion cannot hold (weight about e^-5 at 30 km, e^-20 at 20 km [e]). Every
+  other direction of the cut is at 1.08% or below. A floor of about 0.4% does not
+  move with the radius: the grid. The second order shows at the decay length of
+  16 km (2.48% at 20 km).
+- *Order V2b.* The norm of the zenith derivative is carried by the nodes at the
+  zenith and by pairs of nodes that nearly coincide: an artefact of the difference.
+  All 19 points at the ground agree because the members used are the same there bit
+  for bit. The form (A) holds no such derivative: V2b sizes nothing in it.
+- *What the solver needs [e]:* the offset lattice "in" at 25 km, about 11 core-h;
+  two components in place of three; no lattice at neighbouring altitudes. There is
+  no form yet for the chains near the horizontal.
+- *The agent's proposal for a gate (a3):* the limits of (a2) kept for the tests
+  forward only, turning, algebra, and large radius at 20 km. For the closure and for
+  the large radius at 30 km: either the reading of (a2), known to fail, or a reading
+  without the directions fed by chains within 3° of the horizontal. Two new tests:
+  the part near the horizontal falls by 5 or more at twice the radius and at half
+  the interaction length; (A) against differences out of the plane.
+
+**The manager's reading of the files by direction** (`stageB_check/W_check/`,
+`w2_read.py` and `w2_read_field.py`; open material; no rule).
+- The cut of the gate is mostly directions that go up at the node: 145 of 180 at
+  20 km, 166 of 184 at 30 km.
+- A detector at the ground reads, at a node of altitude h, the direction of its line
+  of sight and no other. That line descends at the node by at least the dip of the
+  horizon, arccos(R / (R + h)): 4.53° at 20 km, 5.55° at 30 km. (This is the
+  manager's reading of the assembly. The agent is asked to confirm it with file and
+  line.)
+- On those directions (25 at 20 km, 9 at 30 km), the largest value:
+
+  | node, decay length | stage 1 alone | with (A), of the field | with (A), of e1 |
+  |---|---|---|---|
+  | 20 km, 4 km | 2.44% | 0.004% | 0.15% |
+  | 30 km, 4 km | 2.89% | 0.011% | 1.01% |
+  | 20 km, 8 km | 4.84% | 0.005% | 0.32% |
+  | 30 km, 8 km | 5.56% | 0.046% | 2.45% |
+  | 20 km, 16 km | 9.41% | 0.053% | 2.48% |
+  | 30 km, 16 km | 10.31% | 0.12% | 4.15% |
+
+  ("stage 1 alone" and "of the field": over the field of stage 1. "of e1": over
+  |e1|, the measure of the gate.)
+- The 5.92% is at a direction that goes up. The 1.08% are directions that go up at
+  77° to 84° from the horizontal. Neither is read from the ground.
+- With the form of the sphere note (F) the same directions give 2.04% and 10.62% of
+  |e1| at 4 km.
+- All these numbers are known from now on.
+
+**What goes to the PI.** The gate (a3) of the form (A) is registered before any
+code of it exists. One reading of it differs from (a2), and the manager does not
+set it (entry of 13:05):
+- *As (a2):* tests 1 and 3 read on every direction of the cut. Known: not met at
+  30 km (5.92%) unless a form for the chains near the horizontal is added first.
+  That form does not exist, and its cost is not known.
+- *On the directions that a detector at the ground reads:* the limits of (a2)
+  unchanged on those directions (2% in test 3; 1.7 to 2.3 in test 1); the other
+  directions of the cut reported. Known: 0.15% and 1.01%. With two additions whose
+  numbers are not known and which can fail: the agent's test of the part near the
+  horizontal as a pass item, and test 3 at a node of 40 km on the directions read,
+  with the same 2% (there that part weighs about e^-1 and not e^-5 [e]).
+- The manager's recommendation is the second, stated as such: the product is the
+  flux at the ground, and the first asks for a form that the product does not read.
+  It is the PI's to say.
+- Told to the PI with it: at decay lengths of 8 and 16 km the directions read stand
+  at 2.45% and 4.15% of |e1| at 30 km (0.05% and 0.12% of the field). The 2% of
+  (a2) stood at 4 km only, and (a3) keeps that structure. What that part is worth is
+  judged in the cells, where the 0.5% of G2.4(c) stays.
+
+**Order X (the agent; an addendum, no code, no run).** A file
+`stageB/STAGE2_FORM_NOTE_ADD.md`, at most 60 lines:
+1. With file and line: which directions of the field at a layer of altitude h enter
+   the cells of a detector at the ground. Is it the line of sight alone? Does any
+   other direction at that layer enter (a later generation, the muon)?
+2. The text of a reading "the directions that a detector at the ground reads" for
+   tests 1 and 3, in the toy's variables, with no number to choose. (The 3° of the
+   proposal was chosen with the numbers known; it is not taken.)
+3. Test 3 at a node of 40 km and 4 km decay on those directions: can the toy as
+   committed do it (cut, grid, cost [e])? The expected value is written down; it is
+   not run.
+4. The chains near the horizontal and the chains that ascend at the node: is there
+   a form (the crossing point taken exactly, the gradient linear)? What would the
+   solver need, at what cost [e]? What do these chains do to stage 1 at the nodes
+   of 40 and 50 km, on the directions read [e]? At most 20 lines.
+5. The tables' convention on the tangent chains below the node: what it means for
+   G2.12 and for G2.14, in three lines.
+
+Reading the files of W2 is free; there is no new run. Hand-back
+`WP_SOLVER_REPORT_X.md`, at most 40 lines. Limits as for order W.
+
+**Decisions.**
+1. Order W is in. Its two scripts are committed unchanged; its note and its data are
+   read-only.
+2. The form (A) is the form that the next gate tests. Nothing of it is coded before
+   that gate is registered.
+3. The gate (a3) is not registered by this entry. Its reading of tests 1 and 3
+   waits for the PI. Its other tests are drafted from the note and from the
+   addendum.
+4. The agent's finding on the tables' convention is entered. It changes nothing in
+   the running block and in no gate's text. It bears on G2.14, which tests the
+   convention; nothing follows from it before that gate.
+5. Not released, as before: any code of a new toy or variant; any solver code and
+   any solve of stage 2; the lattices "in"; the pilot; any extra mode.
+
+**Compute.** Order W: 0.256 core-h. The manager's readings: about 3 core-s. The
+second block: 18.01 core-h used at 13:44 (vector 12), guard 75. The ceilings of the
+entry of 09:15 stand.
+
+Stage B stands at 107.23 core-h, twelve solves (the second block running).
