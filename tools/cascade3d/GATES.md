@@ -6727,3 +6727,228 @@ is told with the report of the first block.
 
 **Compute.** Since the last entry nothing has ended.
 Stage B stands at 74.93 core-h, eleven solves (G2.11h running).
+
+**2026-12-03, 06:50. G2.11h ended (exit 0) and is reported. Order Q handed back
+and checked: two previews at n = 7 lie outside the limit of their gate and go to
+the PI. The second block started at 06:39. Order R, written before its work.**
+
+**G2.11h, the size of one draw of the tables in the cells (reported, no gate, no
+rule).**
+- Command: `gates/run_g2_11h.sh --commit bc12f7d --cores 0-3`, from the export
+  `stageB/code_bc12f7d/`. Start 05:09:24, driver exit 0 at 06:32:24.
+- Checks: the primal bit for bit in all four processes; the sum over the layers
+  against the unsplit response 8.2e-16 at most in the four processes (control
+  (i)) and 2.6e-07 in the cells; the input against the vectors of G2.11f 0.0
+  (rms at 26 and at 51) and 1.0e-15 (the largest entry carried).
+- Result, member A, Δ = x_2 − x_1 (worst entry 1.60e-2, rms 1.45e-3 of B0):
+
+  | measure | largest \|ΔK\|/K | cells > 0.1% / > 0.05% | truncation at 51 |
+  |---|---|---|---|
+  | all layers alike | 0.183% | 50 / 739 | 0.125% (17 cells > 0.1%) |
+  | own layer, [34, 42) km | 0.034% | 0 / 0 | 0.016% |
+
+  The largest cells: nue, 1.58–2.51 GeV, row 0 (all layers); numu, 2.51–3.98
+  GeV, row 0 (own layer). The largest of a single layer: 0.069% at [26, 34) km.
+- Files (read-only): `gates/G2.11h/G2.11h.md` (sha256 2f4c5f3a…), `.json`
+  (1c653497…), `logs/run_g2_11h_20261203.log` (1fe9708f…), the solve in
+  `caps_G211h/A/`.
+- Compute [m]: 3.53 core-h (12 717 core-s), peak 18.85 GB.
+
+**Reading of G2.11h (manager).**
+- The change between two draws of the tables moves the cells by more than the
+  truncation of the same member at 51 vectors does: 1.5 times at all layers
+  alike, 2.2 times at its own layer.
+- One draw against the mean of many is about 0.7 of it [e]: 0.13% and 0.024%.
+- In the measure "all layers alike" the frozen draw of the tables alone is thus
+  at the 0.1% of G2.13(b). More vectors cannot bring a member below what the
+  tables themselves carry. In the measure of its own layer the two draws differ
+  by a third of 0.1%.
+- This is an input to the question on G2.13(b), which is with the PI. G2.13(b)
+  stands as registered and is not run before the PI has answered. No table is
+  built (rule of G2.11f).
+
+**The second block runs.**
+- Command: `gates/run_block_B2.sh --commit 9075ac0 --cores 0-3`, started
+  06:39:07 on HEAD 59dedbd, log `logs/run_block_B2_20261203.log`.
+- Before the start: G2.11h had ended; the dry run on the real path (28 of 28
+  files of the first block, its report present, the 19 inputs equal to their
+  sha256); 55 GB available; the Kerberos ticket and the AFS token renewed (valid
+  to 2026-12-04 07:38) and renewed again every six hours by a background job.
+- Neither condition that would have held it back is met (entry of the early
+  morning): no control of the first block failed, and the rebuild at 15 km
+  shows the pattern of the direct solve.
+- Expected end: 2026-12-04, about 07:30 to 08:30 [e]; then the block report and
+  G2.12 at n = 26.
+
+**Hand-back of order Q, and the manager's checks.**
+- Report `WP_SOLVER_REPORT_Q.md` (sha256 68efc958…, 200 lines). Nine new source
+  files, no existing file changed (`git status`: nothing modified). No solve, no
+  table, nothing in `gates/`.
+- The sha256 of every script equals the one in the report and the one quoted in
+  its preview. The nine files are committed unchanged (commit 43626a6), before
+  any gate runs.
+- The tests in my run: 8 passed (15.9 core-s, cores 8–11).
+- The finer lattice: 36 288 points in `stageB/b6/`, 11.79 core-h [m] (guard 14).
+- The agent says that it removed `gates/__pycache__` (bytecode only). No source
+  file is concerned.
+- My checks, `c2/manager/stageB_check/Q_check/` (open material only):
+  - Q0: the last partial sum equals the cells of the block report bit for bit.
+    The six single additions recomputed with the cells at n = 7 as the
+    denominator: 9.7, 2.1, 3.6, 1.0, 0.62, 0.19%, in the same cells, the counts
+    above 0.1% equal to within one cell (the preview's denominator differs).
+  - G2.4(c1) in coefficient space, from `basis.npz` alone (the 12 held-out
+    lines, the members with true offsets, the first 7 coefficients): the
+    preview's numbers at L = 12.5, 25 and 50 km recomputed, equal to 1e-14.
+
+**The previews at n = 7 (no run of a gate; seven vectors are not the converged
+sum).**
+
+| preview | number | limit of the gate | cells above |
+|---|---|---|---|
+| G2.13(a), half the lattice step | 0.072% at [0, 3, 0, 3] | 0.05% | 84 |
+| G2.4(c1), east–west | 0.130% | 0.5% | 0 |
+| G2.4(c1), north–south | 1.732% at [0, 2, 1, 3] | 0.5% | 2361 |
+| G2.4(c1), up–down the line | 1.003% (not reliable) | 0.5% | 476 |
+| G2.4(c2), layer spacing halved | 0.021% | 0.1% | 0 |
+| G2.4(c3), h_max 40 against 50 km | 0.086% | reported | – |
+
+- Q0, the largest |ΔK|/K that each single vector adds: 9.3, 2.2, 3.4, 1.0, 0.61,
+  0.19% (vectors 1 to 6); 53 cells above 0.1% for vector 6.
+- G2.13(a): the held-out members without offset, read from the lattice against
+  their projections: 2.0e-4 at the registered step, 5.1e-5 at half the step
+  (rms per entry). A factor 3.9: second order in the step. The nodes that both
+  lattices share are equal bit for bit.
+- G2.4(c1), how the preview has the moves: the change of the coefficients from
+  the training family, interpolated. The agent's check against the held-out
+  members with true offsets: north and south within 3 to 8%; up and down 17% at
+  the median and up to 100%; east and west 60 to 150% of a change that is eight
+  times smaller. The half-sum up–down is 17.8%: an artefact of the fill near
+  the ground. The half-sums east–west and north–south are 0.007% and 0.023%.
+- G2.14: all 627 members checked in both conventions read only nodes that hold
+  a table. No preview of it (the lattices of both conventions are not built).
+
+**Reading of the previews (manager).**
+- North–south is physical [e]. 25 km is 0.22° of latitude, and the cutoff
+  changes with latitude. In coefficient space, with true offsets, the
+  half-difference is carried by vectors 0 and 1 (0.11 and 0.22 at 25 km). It
+  grows linearly with L (0.047, 0.095, 0.190 at 12.5, 25, 50 km), and its
+  half-sum is 1.6% of it at 25 km.
+- It will not fall below the limit with more vectors [e]: the change sits in
+  vectors 0 and 1, and the vectors beyond 6 add less than 0.2% of K each.
+  G2.4(c1) is expected to fail at the n of G2.12.
+- Up–down is not measured by the preview. With true offsets the change of the
+  coefficients up–down is 0.83 of the north–south one and as linear (half-sum
+  6% of it at 25 km). About 1% in the cells is expected there as well [e].
+- The design note foresaw the case: about 0.8% expected, a possible fail in the
+  horizon row. The preview shows twice that, and broadly (2361 cells).
+- What (c1) measures: by how much the cells would move if every attachment were
+  off by one parent scale in one direction. It bounds the error of the later
+  generations; it is not that error. The first order of that error is what the
+  gradient source of the design note (its stage 2) computes. The half-sums
+  (0.02%) show the size of what stays after it.
+- G2.13(a): at n = 7 the registered step is too coarse by a factor 1.4, and the
+  error is second order in the step.
+
+**Decisions (manager), written before any further run.**
+1. No gate text and no limit is changed (the rule on previews). G2.13(a) and
+   G2.4(c) run as registered, once, at the n that G2.12 fixes.
+2. The previews outside a limit go to the PI now, with these numbers.
+3. The agent's readings.
+   - G2.4(c1), "the coefficients of the members with offsets": for the gate
+     they are those of members with offsets built at the nodes of the lattice
+     (L = 25 km, six directions, the 12 altitudes of the coarse layers), not
+     interpolated from the training family. That lattice is built now (R1).
+     The interpolated reading stays as a reported cross-check. L = 12.5 and
+     50 km stay reported in coefficient space on the held-out lines.
+   - G2.13(a), the held-out members: accepted. With the lattice of R1 the
+     members with offsets of 25 km are also read at their own place (reported).
+   - G2.13(b): a solve of G2.11e is reused when the inputs agree to 1e-12
+     relative: accepted (the reason given is the rounding across thread
+     counts). The three members come from `g2_13b.py inputs` at the gate's
+     time, not from the test run.
+   - G2.14: accepted ("in" is the stored branch 0, "out" branch 1; k as read).
+4. The lattice step is a setting of the scheme. Under R3 the agent examines,
+   without a solve, an interpolation of higher order on the registered lattice,
+   and the finer lattice as the scheme's. A change of the setting is entered
+   here with its reason before G2.13(a) runs. The gate's text and limit stay:
+   it compares the scheme's lattice with one of half its step, whatever the
+   scheme's lattice then is.
+5. Stage 2 (the gradient source) is prepared now, by its design note only (R2).
+   - Why now: the text of G2.4(c) names it as the next step on a fail of (c1);
+     the fail is expected; the second block runs for 25 h.
+   - Whose choice: the PI's word of 2026-12-02 evening left the way forward to
+     the manager, work outside the plan included (entry of that evening).
+   - The solves of the second block stay needed: stage 2 adds solves per
+     vector and replaces none [e, to be confirmed by the note].
+   - Not released by this entry: any solver code of stage 2, any solve of
+     stage 2. The note comes back first. The number and the cost of the solves
+     go to the PI before they are spent.
+   - Named to the PI as the PI's own option: to take a fail of (c1) as a known
+     limit of stage 1 and go on without stage 2. The manager does not choose
+     it: a gate that fails is not set aside by the manager (rule 2).
+6. G2.14 is prepared up to its first reading (R4), so that the extra modes, if
+   its rule asks for them, can be solved after the second block without a gap.
+7. While the driver of the second block runs: the nine files of order Q are not
+   in the export `stageB/code_9075ac0/`, and the driver does not read them.
+   They may be changed under order R, each change listed with the sha256 before
+   and after. No other existing file of `tools/cascade3d/` is changed.
+
+**Order R (to the solver agent; no boundary solve).**
+- R0. A plan note `stageB/PHASE_B5_PLAN.md` before any run: the cores, the
+  costs, and a rule for a move that puts the attachment below the ground (the
+  manager fixes it before the gate runs).
+- R1. The lattice of members with offsets: L = 25 km; east, west, north, south,
+  up and down the line; the 12 altitudes of the coarse layers; the registered
+  step in (s, φ); the registered basis. Into a new directory `stageB/b7/`, in
+  parts. About 7 core-h [e]; guard 9. Then the preview of G2.4(c) at n = 7 with
+  it, as new files beside the first preview (which stays), with the
+  interpolated reading beside it.
+- R2. The design note of stage 2, `stageB/STAGE2_DESIGN.md`:
+  - the equations in the variables of the scheme: what the gradient source
+    adds to the node-local cells, and where the gradients of the coefficients
+    come from;
+  - an estimate, from the solver's own kernels and path lengths, of the size of
+    the first-order term in the cells, before anything is built [e];
+  - the cheapest sound measurement of that term (for instance on the vectors
+    that carry the change), and its cost;
+  - the code: what is new, what changes in the solver, the memory and the
+    core-h of one solve, how the azimuth orders couple and what that does to
+    the four processes;
+  - the tests (the toy with a boundary linear in the place against the direct
+    solution at many places; the second order in L; the coupling of the
+    orders);
+  - the gates it proposes, as texts: (c1) with the gradient source, the
+    convergence of the first-order term over the vectors, and what would show
+    stage 2 wrong (risk R2 of the design note);
+  - the number of solves and the core-h in its variants (all vectors of the
+    scheme, the leading ones only), and the wall time at one solve at a time;
+  - what else was weighed, and what the agent does not know.
+
+  No solver code of stage 2 before the manager has read the note.
+- R3. G2.13(a), without a solve, at n = 7: the registered lattice read at the
+  nodes of the finer one, with the scheme's interpolation and with one of
+  higher order, against the finer lattice's values; the cells with the higher
+  order on both lattices (a preview); the cost of a lattice of a quarter of
+  the registered step. A proposal for the setting, with its reason.
+- R4. G2.14: the family and the lattices in both conventions at the 12
+  altitudes of the coarse layers, into new directories (about 3.1 core-h [e];
+  guard 4); k; the preview of the first reading at n = 7 (the same modes).
+- Limits: no boundary solve; no table built; cores 8–19, at most 12 at a time
+  (the block holds 0–3); memory 10 GB in all; besides R1 and R4, 2 core-h;
+  everything timed; nothing written in `gates/`; nothing overwritten; no
+  commit; the closed material and the memory directory stay closed, as in
+  every order.
+- Hand-back: `WP_SOLVER_REPORT_R.md`, with the numbers for the PI first.
+
+**Compute.**
+- G2.11h: 3.53 core-h [m].
+- Order Q: the finer lattice 11.79 core-h, everything else 0.99 core-h [m, the
+  agent's time files].
+- The manager's checks of Q: 0.005 core-h [m].
+- The ceiling of this step goes from about 127 to about 142 core-h: R1's guard
+  9, R4's guard 4, the rest of order R 2. Spent of it so far: about 39.7 (the
+  first block 23.39 with its checks, G2.11h 3.53, order Q 12.78). The second
+  block (guard 75) runs.
+- Beyond n = 26 nothing is spent before the PI has been told the result at 26.
+
+Stage B stands at 91.25 core-h, twelve solves (the second block running).
