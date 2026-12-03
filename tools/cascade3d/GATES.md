@@ -7822,3 +7822,170 @@ handed back).** No boundary solve.
 - Beyond n = 26 nothing is spent before the PI has been told the result at 26.
 
 Stage B stands at 102.36 core-h, twelve solves (the second block running).
+
+**2026-12-03, 11:00. The second part of order T (T2) handed back and checked: the
+toy of stage 2. One item of G2.15(a1) is changed before its run, as its text
+provides, with the reason. The gate is not yet run. The agent starts order U.**
+
+**Hand-back of T2, and the manager's checks.**
+- Report `WP_SOLVER_REPORT_T2.md` (99 lines, sha256 380a8978192a3189…). New files
+  only:
+
+  | file | lines | sha256 |
+  |---|---|---|
+  | `tools/cascade3d/stage2_toy.py` | 221 | 99f5927bef82c667… |
+  | `gates/g2_15a.py` | 213 | 9ce4732abcc0489b… |
+  | `gates/test_stage2_toy.py` | 90 | d75d72409424fc67… |
+  | `gates/preview_t2_proxy_split.py` | 133 | dedebb70bd9884ef… |
+
+  and the addendum to the second note, `stageB/STAGE2_DESIGN_v2_ADD.md` (56 lines,
+  sha256 bff073354c070ec9…). The four source files are committed unchanged as
+  handed back (commit `7f240c8`), before any gate runs.
+- No existing file changed: `git status` shows the four new files and nothing
+  else; `lattice_interp.py`, `assemble_coef.py`, `family.py`, `solver3d.py`,
+  `boundary.py` and `kernelset.py` have their hashes of before. Nothing written in
+  the results directory `gates/`; no solve; no table.
+- The manager's run of the tests: 6 passed (`stageB_check/T2_check/pytest_T2.*`).
+- The manager's check of the toy's numbers, and of how far they hang on the
+  choices of the toy: `stageB_check/T2_check/look_t2.{py,log}`. It calls the toy's
+  functions with other steps, nodes and sets of directions.
+- Compute of T2 [m, time files]: 2122 core-s = 0.59 core-h (guard 1), of which
+  2079 core-s for the split of the proxy.
+
+**The toy, as built by the agent.** Flat; 72 directions in the (x, z) plane; an
+exponential atmosphere (scale height 7 km) up to 70 km. Two species as
+`kernelset.toy_cascade` with its defaults (interaction length 90 g/cm², decay
+length of the secondary 4 km, g = 0.25, κ = 2). The primary enters at the top with
+the intensity b(x_t) of its own line. The secondary is made at each interaction
+with the angular law g δ + (1 − g) vM(κ), and decays. The field is the intensity
+of the secondary at the node, per direction. The reference integrates along the
+ray back from the node, each primary reading its own line (no column). Stage 1 is
+the column with the member of the node. Form (B), form (A) and the first note's
+term are built as in the second note. All on one z grid (trapezoid with the
+attenuation of the step).
+
+**What the dry run shows (no run of the gate; `stageB/stage2/toy/dryrun2/`;
+reproduced by the manager's check).** Nodes at 20 and 30 km; D linear,
+b = 1 + 0.005 x_t / km; steps 0.025 km (the finest) and 0.05 km.
+
+| part | 20 km | 30 km | limit |
+|---|---|---|---|
+| (i) source of (B), its term, of the field | 5e-18, 7e-18 | 1e-17, 3e-18 | 1e-12 |
+| (i) the parts of (A) cancel to | 2.3e-6 | 9.6e-6 | 1e-10: **not met** |
+| (i) the first note's term, of the field | 0.31 | 0.57 | > 1e-3 |
+| (ii) \|ref − (stage 1 + (B))\| / \|e1\|, finest | 0.52% | 0.53% | ≤ 2% |
+| (ii) the same at twice the step | 2.08% | 2.14% | not smaller |
+| (ii) (A) against (B), of \|e1\| | 0.02% | 0.08% | ≤ 2% |
+| (ii) the first note's term leaves, of \|e1\| | ≥ 1088% | ≥ 829% | > 20% |
+| (iii) ratios at 100 → 200 → 400 km | 4.03, 4.05 | 4.00, 4.00 | 3.5–4.5 |
+| (iv) azimuth orders (no node) | ≤ 4e-16 | | 1e-14 |
+
+**The change of (i), entered here before the run.** The gate's text: "If the
+agent finds, before the script is run, that a limit cannot be read as written for
+a reason of the toy, the agent says so with the reason and the manager enters the
+change before the run."
+- As registered: "the two parts of form (A) cancel to 1e-10 of either".
+- The reason of the toy. The cancellation is an identity of the continuous
+  operator: along a line, the response to a source s·M is the lever times the
+  response to M. The toy's march (trapezoid in the step) holds it to second order
+  in the step, not exactly. The 1e-10 was the manager's, set before the toy
+  existed, on the assumption that the discrete parts cancel exactly. They do not,
+  and need not: 1e-10 would take a step of about 1e-4 km.
+- Measured by the agent, and again by the manager (the sum of the two parts over
+  the larger part, by step in km):
+
+  | node | 0.2 | 0.1 | 0.05 | 0.025 | ratios |
+  |---|---|---|---|---|---|
+  | 20 km | 1.44e-4 | 3.61e-5 | 9.02e-6 | 2.25e-6 | 4.00, 4.00, 4.00 |
+  | 30 km | 6.08e-4 | 1.54e-4 | 3.85e-5 | 9.62e-6 | 3.96, 3.99, 4.00 |
+
+  At 10 and 40 km (the manager's check): 4.00, 4.00, 4.00 and 3.70, 3.92, 3.98.
+- **As changed: "the sum of the two parts of form (A), over the larger part,
+  falls by a factor between 3.5 and 4.5 at each halving of the step, from 0.2 km
+  to 0.1, 0.05 and 0.025 km, at both nodes."** The other items of (i), and (ii),
+  (iii), (iv) and "Pass: all four" stay as registered.
+- What the changed item shows: the parts cancel to the order of the grid. A
+  remainder that does not fall with the step would break the bracket at the last
+  halving if it were above about a sixth of the value at the finest step (4e-7
+  and 2e-6). The item does not show 1e-10.
+- Said openly: the numbers above were known to the agent and to the manager when
+  the change was entered. The bracket is the one of (iii), not fitted. The run of
+  the gate will reproduce the dry run: it is the record of the code's state, not
+  a blind test of this item. The items that tell the right term from the wrong
+  one are unchanged: form (B) and its source vanish to 1e-17 where they must, the
+  first note's term does not (0.31 and 0.57 of the field), and (A) agrees with
+  (B) within 0.02% and 0.08% of |e1| in (ii).
+
+**The readings of the toy (choices of the agent, entered before the run; the
+gate's text leaves them open).**
+- The limits are read on the directions where the field is above 1e-3 of its
+  largest value and |e1| is at least 1% of the field in that direction: 36 and 37
+  of the 72 directions in (ii). In (iii) the set is the one that holds at the
+  largest scale, used at all three scales.
+- The quadratic of (iii): b = 1 + (x_t / L) + (x_t / L)², L = 100, 200, 400 km.
+- How far the numbers hang on these choices (the manager's check):
+  - (ii) with the bar on |e1| at 0.5% or at 2% in place of 1% (44 and 41, or 14
+    and 29 directions): the same 0.52% and 0.53%.
+  - (ii) by the step: 8.5%, 2.08%, 0.52% (20 km) and 8.8%, 2.14%, 0.53% (30 km) at
+    0.1, 0.05, 0.025 km, a factor 4.0 to 4.1 at each halving. What is left is the
+    error of the grid, not a missing term. Said openly: the finest step is the
+    agent's choice, and at twice that step the number is just above the 2%.
+  - (iii) over all 72 directions, with no set: ratios 4.000 and 4.000 at both
+    nodes. The largest residual sits in a direction outside the agent's set; the
+    result does not hang on the set.
+  - Nodes at 10 and 40 km: the same picture ((ii) 0.56% and 0.54% at the finest
+    step; (iii) 4.00 and 4.00 over all directions).
+  - The clause "|e1| is at least 1% of the field where the limits are read" holds
+    direction by direction (|e1| up to 3.3% and 6.5% of the field there). Over
+    all directions the largest |e1| is 0.59% and 0.95% of the largest field: the
+    effect that stage 2 corrects is small in this toy where the field is large.
+    The test can fail all the same: the first note's term leaves more than 8
+    times |e1|.
+
+**The script and the run.**
+- The agent changes `gates/g2_15a.py` for the item of (i) as changed above. With
+  it: the script quotes the registered text and this change; it reports the
+  ratios of (iii) over all directions beside the ones of its set (no limit). The
+  test file follows. Nothing else of T2 is changed.
+- The changed script is committed by the manager, who then runs it once:
+  `taskset -c 8 $PY tools/cascade3d/gates/g2_15a.py`. The result goes to
+  `gates/G2.15a/`. After the run rule 2 holds.
+
+**From the addendum to the second note (no gate; previews at n = 7, in the
+tables' convention).**
+- The response of the cells per km of assumed offset [e; the proxy of order S,
+  now with one-sided differences and no clipped read]: vertical 0.120% per km,
+  horizontal 0.050% per km.
+- The vertical part sits in the registered vectors 3 and 2 (0.084%, 0.039%) and
+  in the azimuth order 1 (0.092%). The horizontal part sits in vectors 0 and 1
+  (0.035%, 0.027%) and in the order 0 (0.049%).
+- The pilot of the note (vectors 0 and 1, orders 0 to 2; about 11 core-h [e])
+  would miss most of the vertical part. The agent proposes vectors 0 to 3 at
+  orders 0 to 2: 108 tangent states, about 23 core-h [e], in the convention "in"
+  once that is the setting.
+- The flat toy cannot test the curved geometry (point 1 of the review). The only
+  test of it is (c1) with the term in the solver. A toy on the sphere would take
+  about a day of code [e]; it is not built.
+- Batches of 8 states (about 28 GB [e]) do not fit beside a solve: a solve of
+  stage 2 takes the one solve slot.
+
+**Decisions of the manager.**
+1. The item of (i) is changed as above, before the run, with its reason. Nothing
+   else of G2.15(a1) is changed.
+2. The gate runs once the changed script is committed. Its result is entered in
+   this file and told to the PI.
+3. The pilot. The agent's content (vectors 0 to 3, orders 0 to 2; about 23 core-h
+   [e]) is the proposal that goes to the PI, and it is told to the PI with this
+   entry. Not released: any solver code of stage 2, any solve of stage 2. The
+   pilot comes after the reading of k and is sized again in the convention "in".
+4. A toy on the sphere is not ordered here. The manager weighs it once G2.15(a1)
+   has run: it would test the turning of the frames before any solver code, at
+   the cost of agent time and of no solve.
+5. Order U starts now (the entry before this one). Its limits stand.
+
+**Compute.** T2 [m, time files]: 0.59 core-h against its guard of 1. The manager's
+checks: 22 core-s = 0.01 core-h. The second block: 10.2 core-h used at 10:39
+(three of its nineteen solves done, the fourth running), guard 75. The ceilings
+of the entry before stand.
+
+Stage B stands at 102.96 core-h, twelve solves (the second block running).
