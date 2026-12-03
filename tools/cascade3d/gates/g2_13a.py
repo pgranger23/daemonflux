@@ -39,12 +39,29 @@ LIMIT = 5e-4
 B6 = os.path.join(BC.S, "stageB", "b6")
 
 
-def held_from_lattice(lat, ho, n):
+def coef_h(lat, reading):
+    """u(h, s, phi) in the given reading of (s, phi) (``lattice_interp``), linear in
+    h between the lattice altitudes (exact at a node)."""
+    import lattice_interp as LI
+
+    f = {"bilinear": LI.bilinear, "catmull_rom": LI.catmull_rom}[reading]
+    hh = lat[2]
+
+    def u(h, s, phi):
+        k = int(np.argmin(np.abs(hh - h)))
+        if abs(hh[k] - h) <= 1e-6:
+            return f(lat, s, phi, k)
+        j = int(np.clip(np.searchsorted(hh, h) - 1, 0, hh.size - 2))
+        t = (h - hh[j]) / (hh[j + 1] - hh[j])
+        return (1 - t) * f(lat, s, phi, j) + t * f(lat, s, phi, j + 1)
+    return u
+
+
+def held_from_lattice(lat, ho, n, reading="catmull_rom"):
     """(228, n) coefficients of the held-out members read from the lattice."""
-    import assemble_coef as AC
     import family_b as FB
 
-    u = AC.lattice_coef_h(lat)
+    u = coef_h(lat, reading)
     out = []
     for c, phi, h, _o, _L in ho:
         s = FB.alpha_of_c(c, h) / FB.alpha_of_c(0.0, h) if h > 0 else 0.0
@@ -52,15 +69,14 @@ def held_from_lattice(lat, ho, n):
     return np.array(out)
 
 
-def held_from_offset_lattice(b7, ho, n):
+def held_from_offset_lattice(b7, ho, n, reading="catmull_rom"):
     """The held-out members with a 25 km offset read at their own place on the
     offset lattice (R1; linear in h between its 12 altitudes); (indices, (k, n))."""
-    import assemble_coef as AC
     import family_b as FB
     import lattice_offset as LO
 
     lats, _Lu = LO.load(b7)
-    fs = {o: AC.lattice_coef_h(lats[o]) for o in LO.DIRS}
+    fs = {o: coef_h(lats[o], reading) for o in LO.DIRS}
     idx, out = [], []
     for q, (c, phi, h, o, L) in enumerate(ho):
         if o is None or L != LO.L_KM:
@@ -110,14 +126,21 @@ def main(argv=None):
     text = P.gate_text("**G2.13 The lattice of coefficients", "**G2.4(c)")
     I0, mu0, sv, lat1, ks = BC.inputs(a.n, 1, a.solves, a.b3)
     lat2 = FB.load_lattice(a.b6, 2)
-    c1 = AL.cells(I0, mu0, sv, lat1, ks, a.n, "coarse")
-    c2 = AL.cells(I0, mu0, sv, lat2, ks, a.n, "coarse")
-    mv = P.move(c2, c1)
+    import assemble_coef as AC
+    import lattice_interp as LI
+
+    hl = list(AL.layer_mids("coarse"))
+    mvr = {}
+    for rd in ("catmull_rom", "bilinear"):
+        c1 = AC.cells(I0, mu0, sv, ks, a.n, ucoef=LI.coef(lat1, hl, rd))
+        c2 = AC.cells(I0, mu0, sv, ks, a.n, ucoef=LI.coef(lat2, hl, rd))
+        mvr[rd] = P.move(c2, c1)
+    mv = mvr["catmull_rom"]                 # the scheme's reading (decision 1)
     bz = np.load(os.path.join(a.b3, "basis.npz"))
     ho = [tuple(m) for m in json.loads(str(bz["members_held"]))]
     Up = bz["coef_held_setting"][:, :a.n]
-    coef = {"step1": coef_report(held_from_lattice(lat1, ho, a.n), Up, ho),
-            "step2": coef_report(held_from_lattice(lat2, ho, a.n), Up, ho)}
+    coef = {f"step{k}_{rd}": coef_report(held_from_lattice(lt, ho, a.n, rd), Up, ho)
+            for rd in ("catmull_rom", "bilinear") for k, lt in ((1, lat1), (2, lat2))}
     if os.path.exists(os.path.join(a.b7, "lattice_off_part00of10.npz")):
         iq, Uo = held_from_offset_lattice(a.b7, ho, a.n)
         d = Uo - Up[iq]
@@ -130,7 +153,9 @@ def main(argv=None):
             "worst_member": list(ho[iq[int(np.argmax(r))]])}
     ok = bool(mv["max"] <= LIMIT)
     res = {"gate": "G2.13a", "n": a.n, "preview": a.preview, "limit": LIMIT,
-           "cells_step2_vs_step1": mv, "held_out_coefficients": coef,
+           "reading": "catmull_rom", "cells_step2_vs_step1": mv,
+           "cells_step2_vs_step1_bilinear": mvr["bilinear"],
+           "held_out_coefficients": coef,
            "script_sha256": P.sha256(os.path.abspath(__file__)),
            "lattice_step2_parts": sorted(os.path.basename(p) for p in
                                          __import__("glob").glob(os.path.join(
@@ -142,8 +167,12 @@ def main(argv=None):
                  a.preview, a.n, text)
     if not a.preview:
         L += [f"## Result: **{res['verdict']}**", ""]
-    L += [f"Cells with the lattice of half the step against the scheme's: largest "
-          f"|ΔK|/K {P.fmt(mv, LIMIT)}; cells above 0.05%: {mv['n_above_5e-4']}; "
+    mb = mvr["bilinear"]
+    L += ["The lattices are read in the scheme's setting (Catmull-Rom cubic in "
+          "(s, phi), decision 1 of _1x); the bilinear reading is given beside.", "",
+          f"Cells with the lattice of half the step against the scheme's: largest "
+          f"|ΔK|/K {P.fmt(mv, LIMIT)}; cells above 0.05%: {mv['n_above_5e-4']} "
+          f"(bilinear reading {mb['max']:.3e}, {mb['n_above_5e-4']} cells); "
           "largest per band " + ", ".join(f"{x:.1e}" for x in mv["max_per_band"])
           + "; per row " + ", ".join(f"{x:.1e}" for x in mv["max_per_row"]) + ".",
           "", "Reported: coefficients of the held-out members read from the lattice "

@@ -86,3 +86,50 @@ def test_offset_lattice_complete():
     assert int((Lu["down"] < 25.0).sum()) == 312
     mem, _ = LO.load(B7, base="member")
     assert np.all(np.isfinite(mem["E"][3]))
+
+
+B7V = B7 + "v"
+HAVE_V = os.path.exists(os.path.join(B7V, "lattice_offv_part00of01.npz"))
+
+
+def test_vertical_member():
+    assert LO.vertical_member(30.0, 8.0, "up", 25.0) == (1.0, 30.0, 33.0, None, 0.0)
+    assert LO.vertical_member(30.0, 8.0, "down", 8.0) == (1.0, 30.0, 0.0, None, 0.0)
+    with pytest.raises(ValueError):
+        LO.vertical_member(0.0, 8.0, "down", 9.0)
+    with pytest.raises(ValueError):
+        LO.vertical_member(0.0, 8.0, "E", 9.0)
+    pts, s, phi, h = LO.vertical_points()
+    assert len(pts) == 2 * phi.size * h.size == 576 and all(p[1] == 0 for p in pts)
+
+
+@pytest.mark.skipif(not HAVE_V, reason="no rebuilt vertical points")
+def test_vertical_node_after_the_fix():
+    import family_b as FB
+
+    lats, Lu = LO.load(B7, base="member")
+    # (1) at s = 0 no coefficient depends on phi, in every direction
+    for o in LO.DIRS:
+        U = lats[o][3][0]                                  # (phi, h, n)
+        spread = np.abs(U - U[:1]).max()
+        assert spread <= 1e-12 * max(1.0, np.abs(U).max()), (o, spread)
+    # (2) moved up = the unmoved member built at h + L (registered lattice nodes)
+    reg = FB.load_lattice(FB.B3, 1, "member")
+    h = lats["up"][2]
+    for k, hk in enumerate(h):
+        kk = np.flatnonzero(np.abs(reg[2] - (hk + LO.L_KM)) < 1e-9)
+        if kk.size:
+            assert np.allclose(lats["up"][3][0, :, k], reg[3][0, :, kk[0]],
+                               rtol=0, atol=1e-12)
+    # (3) the up-down half-sum at s = 0 is of the size at the other nodes
+    kk = [int(np.argmin(np.abs(reg[2] - x))) for x in h]
+    base = reg[3][:, :, kk, :7]
+    hs = 0.5 * (lats["up"][3][..., :7] + lats["down"][3][..., :7]) - base
+    below = Lu["down"] < LO.L_KM
+    hs[below] = np.nan                                     # L' < L: not a half-sum
+    norm = np.sqrt(np.nanmean(np.sum(hs ** 2, axis=-1), axis=(1, 2)))   # per s
+    # before the fix 10.5 at s = 0 against 0.011-0.016 elsewhere (manager's check);
+    # after it the half-sum at s = 0 is of second order: on the vertical the whole
+    # move is a change of altitude (L), elsewhere only L cos Z, so ½ L² ∂²u is
+    # largest there (measured 0.054 against at most 0.016)
+    assert norm[0] < 0.1 and norm[0] <= 5 * np.nanmax(norm[1:]), norm

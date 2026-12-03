@@ -7,6 +7,14 @@ s as in ``family_b.cmd_lattice``.  A move "down the line" that would put the
 attachment below the ground takes the largest L' (bisection to 0.01 km) that keeps
 the moved point at h >= 0; L' is stored beside the coefficients.
 
+The vertical node (s = 0, c = 1; order S, S1): ``family.offset_point`` takes the
+azimuth at a point moved up or down from the horizontal components of the line,
+which vanish on the vertical, and turns the frame by -phi.  Here a move up or down
+at c = 1 gives the member of the same vertical at h + L (h - L') with no offset and
+no rotation (``vertical_member``).  ``build-vertical`` builds those points into a
+separate directory (``stageB/b7v/``); ``load`` takes them in place of the points of
+the main lattice when that directory exists, and says so.
+
 Usage::
 
     taskset -c 8 $PY tools/cascade3d/lattice_offset.py build OUT --part k --nparts N
@@ -67,6 +75,58 @@ def feasible_L(c, phi, h, o, L, tol=0.01):
     return lo
 
 
+def vertical_member(phi, h, o, L):
+    """The member moved up or down by L on the vertical line (c = 1) at altitude h:
+    the member of the same vertical at h + L or h - L, unturned frame."""
+    if o not in ("up", "down"):
+        raise ValueError(o)
+    h2 = h + L if o == "up" else h - L
+    if h2 < 0:
+        raise ValueError("below the ground")
+    return (1.0, float(phi), float(h2), None, 0.0)
+
+
+def vertical_points():
+    """[(dir index, 0, j, k)] of the moves up and down at s = 0 (all phi, h)."""
+    _pts, s, phi, h = points()
+    if s[0] != 0.0:
+        raise SystemExit("the lattice has no node s = 0")
+    return [(d, 0, j, k) for k in range(h.size) for j in range(phi.size)
+            for d in (DIRS.index("up"), DIRS.index("down"))], s, phi, h
+
+
+def cmd_build_vertical(a):
+    import boundary as B
+    import g2_7
+
+    path = os.path.join(a.out, f"lattice_offv_part{a.part:02d}of{a.nparts:02d}.npz")
+    if os.path.exists(path):
+        raise SystemExit(f"{path} exists")
+    c0 = FB.cpu()
+    _ry, ks, _sha = g2_7.build_geometry()
+    W1, b0 = FB.level1_weights(ks)
+    bz = np.load(os.path.join(a.out, "basis.npz"))
+    basis = bz["basis"][:FB.N_FMODES]
+    pts, s, phi, h = vertical_points()
+    mine = pts[a.part::a.nparts]
+    grid = FB.grid_a()
+    Fst, _p = FB.forb_stack(grid)
+    nodes = B.line_nodes()
+    U = np.zeros((len(mine), basis.shape[0]))
+    Lused = np.zeros(len(mine))
+    for q, (d, _i, j, k) in enumerate(mine):
+        o = DIRS[d]
+        L = L_KM if o == "up" else min(L_KM, feasible_L(1.0, float(phi[j]),
+                                                       float(h[k]), o, L_KM))
+        Lused[q] = L
+        m = vertical_member(phi[j], h[k], o, L)
+        U[q] = basis @ FB.vec(FB.member(m, Fst, grid, nodes), W1, b0)
+    np.savez(path, U=U, idx=np.array(mine), L_used=Lused, s=s, phi=phi, h=h,
+             dirs=np.array(DIRS), L=np.asarray(L_KM), vertical=np.asarray(True),
+             cpu_s=np.asarray(FB.cpu() - c0))
+    print(f"{path}: {len(mine)} vertical points, {FB.cpu() - c0:.0f} core-s")
+
+
 def cmd_build(a):
     import boundary as B
     import g2_7
@@ -101,9 +161,11 @@ def cmd_build(a):
           f"ground at 25 km, {FB.cpu() - c0:.0f} core-s")
 
 
-def load(out, base="setting"):
+def load(out, base="setting", vfix=None):
     """{dir: (s, phi, h, U)} and {dir: L_used (s, phi, h)}; U in the setting (as
-    ``family_b.load_lattice``) unless base="member"."""
+    ``family_b.load_lattice``) unless base="member".  ``vfix``: the directory of the
+    rebuilt vertical points (default ``<out>v``, e.g. ``stageB/b7v``); when it holds
+    them they replace the up/down points at s = 0 of the main lattice."""
     s = phi = h = None
     U = Lu = None
     for p in sorted(glob.glob(os.path.join(out, "lattice_off_part*.npz"))):
@@ -118,6 +180,21 @@ def load(out, base="setting"):
             Lu[dd, i, j, k] = L
     if U is None or not np.all(np.isfinite(U)):
         raise SystemExit(f"offset lattice incomplete in {out}")
+    vfix = out.rstrip("/") + "v" if vfix is None else vfix
+    vparts = sorted(glob.glob(os.path.join(vfix, "lattice_offv_part*.npz")))
+    if vparts:
+        nrep = 0
+        for p in vparts:
+            d = np.load(p)
+            for (dd, i, j, k), u, L in zip(d["idx"], d["U"], d["L_used"]):
+                U[dd, i, j, k] = u
+                Lu[dd, i, j, k] = L
+                nrep += 1
+        want = len(vertical_points()[0])
+        if nrep != want:
+            raise SystemExit(f"{vfix}: {nrep} vertical points, {want} expected")
+        print(f"lattice_offset.load: the {nrep} up/down points at s = 0 are taken "
+              f"from {vfix} (the vertical node, order S)", file=sys.stderr)
     if base == "setting":
         bz = np.load(os.path.join(out, "basis.npz"))
         U = U + (bz["p_v0"] - bz["p_m00"])[:U.shape[-1]]
@@ -127,12 +204,12 @@ def load(out, base="setting"):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("build",))
+    ap.add_argument("cmd", choices=("build", "build-vertical"))
     ap.add_argument("out")
     ap.add_argument("--part", type=int, default=0)
     ap.add_argument("--nparts", type=int, default=1)
     a = ap.parse_args(argv)
-    return cmd_build(a)
+    return cmd_build(a) if a.cmd == "build" else cmd_build_vertical(a)
 
 
 if __name__ == "__main__":

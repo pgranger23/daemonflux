@@ -155,28 +155,10 @@ def main(argv=None):
     Ut = np.stack([FB.vec(f, W1, b0) + off for f in Ftr]) @ bz["basis"][:nk].T
     Uh = np.stack([FB.vec(f, W1, b0) + off for f in Fho]) @ bz["basis"][:nk].T
     hl = list(AL.layer_mids("coarse"))
-    u0 = AC.lattice_coef(lat, hl)
+    hf = list(AL.layer_mids("fine"))
+    hl40 = [min(h, 40.0) for h in hl]
     grids = training_du(tr, Ut, nk)
-    ref = AL.cells(I0, mu0, sv, lat, ks, a.n, "coarse")
-
-    def c1_of(moved):
-        r = {"single": {o: P.move(moved[o], ref) for o in DIRS},
-             "half_difference": {}, "half_sum": {}}
-        for o1, o2 in PAIRS:
-            hd = 0.5 * (moved[o1] - moved[o2]) + ref
-            hs_ = 0.5 * (moved[o1] + moved[o2])
-            r["half_difference"][f"{o1}-{o2}"] = P.move(hd, ref)
-            r["half_sum"][f"{o1}-{o2}"] = P.move(hs_, ref)
-        return r
-
-    # the first reading (interpolated from the training family): cross-check
-    moved = {}
-    for o in DIRS:
-        f = du_func(grids[o])
-        moved[o] = AC.cells(I0, mu0, sv, ks, a.n,
-                            ucoef=lambda l, s, ph, f=f: u0(l, s, ph) + f(hl[l], s, ph))
-    c1_interp = c1_of(moved)
-    # the reading of the gate: the offset lattice
+    import lattice_interp as LI
     import lattice_offset as LO
 
     lats, Lu = LO.load(a.b7)
@@ -191,29 +173,58 @@ def main(argv=None):
         Ueff = np.where(below[..., None], U0c, Udn)
     else:
         Ueff = np.where(below[..., None], Uup, Udn)
-    moved_l = {}
-    for o in DIRS:
-        lo_ = lats[o]
-        if o == "down":
-            lo_ = (lo_[0], lo_[1], lo_[2], Ueff)
-        moved_l[o] = AC.cells(I0, mu0, sv, ks, a.n, ucoef=AC.lattice_coef(lo_, hl))
-    lat_dn = lats["down"]
-    c1 = c1_of(moved_l)
-    c1["single"]["down (as built, L' where below)"] = P.move(
-        AC.cells(I0, mu0, sv, ks, a.n, ucoef=AC.lattice_coef(lat_dn, hl)), ref)
+
+    def compute(reading, cross_check):
+        def cells(ucoef, which="coarse", hl_=None):
+            return AC.cells(I0, mu0, sv, ks, a.n, which=which, hl=hl_, ucoef=ucoef)
+
+        u0 = LI.coef(lat, hl, reading)
+        ref = cells(u0)
+
+        def c1_of(moved):
+            r = {"single": {o: P.move(moved[o], ref) for o in DIRS},
+                 "half_difference": {}, "half_sum": {}}
+            for o1, o2 in PAIRS:
+                hd = 0.5 * (moved[o1] - moved[o2]) + ref
+                hs_ = 0.5 * (moved[o1] + moved[o2])
+                r["half_difference"][f"{o1}-{o2}"] = P.move(hd, ref)
+                r["half_sum"][f"{o1}-{o2}"] = P.move(hs_, ref)
+            return r
+
+        moved_l = {}
+        for o in DIRS:
+            lo_ = lats[o]
+            if o == "down":
+                lo_ = (lo_[0], lo_[1], lo_[2], Ueff)
+            moved_l[o] = cells(LI.coef(lo_, hl, reading))
+        c1 = c1_of(moved_l)
+        c1["single"]["down (as built, L' where below)"] = P.move(
+            cells(LI.coef(lats["down"], hl, reading)), ref)
+        if cross_check:
+            # the first reading (interpolated from the training family)
+            moved = {}
+            for o in DIRS:
+                f = du_func(grids[o])
+                moved[o] = cells(lambda l, s, ph, f=f: u0(l, s, ph)
+                                 + f(hl[l], s, ph))
+            c1["interpolated_cross_check"] = c1_of(moved)
+        c2 = P.move(cells(LI.coef(lat, hf, reading), "fine", hf), ref)
+        c3 = P.move(cells(LI.coef(lat, hl40, reading), "coarse", hl40), ref)
+        return c1, c2, c3
+
+    # the scheme's reading (decision 1 of _1x: the Catmull-Rom cubic); the bilinear
+    # reading reported beside it
+    c1, c2, c3 = compute("catmull_rom", True)
+    b1, b2, b3 = compute("bilinear", False)
     c1["below_ground_rule"] = a.below
     c1["below_ground_nodes_per_layer"] = below.sum(axis=(0, 1)).tolist()
-    c1["interpolated_cross_check"] = c1_interp
     c1["L_scaling_held_out_coefficients"] = held_L_scaling(ho, Uh, a.n)
-    fine = AL.cells(I0, mu0, sv, lat, ks, a.n, "fine")
-    c2 = P.move(fine, ref)
-    hl40 = [min(h, 40.0) for h in hl]
-    c3 = P.move(AC.cells(I0, mu0, sv, ks, a.n, hl=hl40, lat=lat), ref)
     m1 = max(v["max"] for v in c1["half_difference"].values())
     ok = bool(m1 <= LIM_C1 and c2["max"] <= LIM_C2)
-    res = {"gate": "G2.4c", "n": a.n, "preview": a.preview,
+    res = {"gate": "G2.4c", "n": a.n, "preview": a.preview, "reading": "catmull_rom",
            "limits": {"c1": LIM_C1, "c2": LIM_C2}, "c1": c1, "c2": c2, "c3": c3,
            "c1_max_half_difference": m1,
+           "bilinear_reading": {"c1": b1, "c2": b2, "c3": b3},
            "script_sha256": P.sha256(os.path.abspath(__file__)),
            "command": " ".join(sys.argv)}
     if not a.preview:
@@ -225,31 +236,41 @@ def main(argv=None):
                  text)
     if not a.preview:
         L += [f"## Result: **{res['verdict']}**", "", res["what_follows"], ""]
-    L += ["(c1) half-differences of opposite moves by 25 km, the offset lattice "
+    L += ["The lattices are read in the scheme's setting (Catmull-Rom cubic in "
+          "(s, phi), decision 1 of _1x); the bilinear reading is given beside.", "",
+          "(c1) half-differences of opposite moves by 25 km, the offset lattice "
           f"(largest |ΔK|/K; below-ground rule '{a.below}', nodes per layer "
           f"{c1['below_ground_nodes_per_layer']}):", ""]
     for k, v in c1["half_difference"].items():
         ci = c1["interpolated_cross_check"]["half_difference"][k]
+        bi = b1["half_difference"][k]
         L.append(f"- {k}: {P.fmt(v, LIM_C1)}; cells above 0.5%: {v['n_above_5e-3']}"
-                 f" (interpolated reading: {ci['max']:.3e}, {ci['n_above_5e-3']} "
-                 "cells)")
+                 f" (bilinear reading {bi['max']:.3e}, {bi['n_above_5e-3']} cells; "
+                 f"interpolated from the family {ci['max']:.3e}, "
+                 f"{ci['n_above_5e-3']} cells)")
     L += ["", "Reported: single moves and half-sums against the unmoved cells:", ""]
     for o in DIRS:
-        L.append(f"- {o}: {P.fmt(c1['single'][o])}")
+        L.append(f"- {o}: {P.fmt(c1['single'][o])} (bilinear "
+                 f"{b1['single'][o]['max']:.3e})")
     for k, v in c1["half_sum"].items():
-        L.append(f"- half-sum {k}: {P.fmt(v)}")
+        L.append(f"- half-sum {k}: {P.fmt(v)} (bilinear "
+                 f"{b1['half_sum'][k]['max']:.3e})")
     L += ["", "L = 12.5, 25, 50 km on the held-out lines, coefficient space (rms of "
           "the half-differences, first n):", ""]
     for Lk, r in c1["L_scaling_held_out_coefficients"].items():
         L.append(f"- L = {Lk} km: " + ", ".join(
             f"{k} {v:.2e}" if v is not None else f"{k} -" for k, v in r.items()))
     L += ["", f"(c2) the layer spacing halved: {P.fmt(c2, LIM_C2)}; cells above "
-          f"0.1%: {c2['n_above_1e-3']}", "",
-          f"(c3) reported, h_max 40 km against 50 km: {P.fmt(c3)}", "",
-          "How (c1) is had: the change of the coefficients by the move from the "
-          "training family (c 0, 0.1, 0.3, 1; phi every 60 deg; h 0, 5, 10, 20, 30, "
-          "40, 50 km; L 25 km), interpolated and added to the lattice; members below "
-          "the ground take the nearest altitude.", "",
+          f"0.1%: {c2['n_above_1e-3']} (bilinear {b2['max']:.3e})", "",
+          f"(c3) reported, h_max 40 km against 50 km: {P.fmt(c3)} (bilinear "
+          f"{b3['max']:.3e})", "",
+          "How (c1) is had: the members with offsets built at the nodes of the "
+          "lattice (stageB/b7: L = 25 km, six directions, the 12 coarse altitudes, "
+          "registered s and phi; the moves up and down on the vertical node s = 0 "
+          "rebuilt in stageB/b7v as the members of the same vertical at h + L and "
+          "h - L', order S), read in the scheme's setting; below the ground the "
+          f"rule '{a.below}' (decision 3 of _1x). Beside it, the first reading: the "
+          "change interpolated from the training family.", "",
           "Command:", "", f"    {res['command']}"]
     P.write(md, js, res, L)
     return 0 if (a.preview or ok) else 1

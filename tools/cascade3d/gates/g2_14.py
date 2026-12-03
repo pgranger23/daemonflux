@@ -220,6 +220,47 @@ def union_k(out, b3=None):
             "worst_entry_table": w0[:61], "worst_entry_union": w1[:61]}
 
 
+def change_share(out, ns=(7, 26, 61), b3=None):
+    """The share of the change between the conventions (member in "in" or "out"
+    minus the member in the tables' convention, registered measure at level 1) that
+    the first n registered vectors hold: |P_n Δ|^2 / |Δ|^2 pooled over all members
+    (training and held out), per convention and both together (decision 6 of
+    ``_1x``)."""
+    import glob
+
+    import family_b as FB
+    import g2_7
+
+    _ry, ks, _s = g2_7.build_geometry()
+    W1, b0 = FB.level1_weights(ks)
+    Ftr, Fho, tr, ho, _t = FB.load_family(b3 or FB.B3)
+    F0 = list(Ftr) + list(Fho)
+    basis = np.load(os.path.join(b3 or FB.B3, "basis.npz"))["basis"]
+    res, tot = {}, {n: [0.0, 0.0] for n in ns}
+    for conv in CONVS:
+        Fc = {}
+        for p in sorted(glob.glob(os.path.join(out, f"family_{conv}_part*.npz"))):
+            d = np.load(p)
+            for f, k, i in zip(d["F"], d["kind"], d["index"]):
+                Fc[(str(k), int(i))] = f
+        keys = [("t", i) for i in range(len(tr))] + [("h", i) for i in range(len(ho))]
+        if any(k not in Fc for k in keys):
+            raise SystemExit(f"family {conv} incomplete in {out}")
+        D = np.stack([FB.vec(Fc[k], W1, b0) - FB.vec(f0, W1, b0)
+                      for k, f0 in zip(keys, F0)])
+        n2 = float((D ** 2).sum())
+        C = D @ basis[:max(ns)].T
+        res[conv] = {"rms_change_per_entry": float(np.sqrt(n2 / D.size))}
+        for n in ns:
+            p2 = float((C[:, :n] ** 2).sum())
+            res[conv][f"share_first_{n}"] = p2 / n2 if n2 > 0 else None
+            tot[n][0] += p2
+            tot[n][1] += n2
+    res["both"] = {f"share_first_{n}": (v[0] / v[1] if v[1] > 0 else None)
+                   for n, v in tot.items()}
+    return res
+
+
 def cmd_evaluate(a):
     import assemble_coef as AC
     import assemble_local as AL
@@ -232,14 +273,23 @@ def cmd_evaluate(a):
     hl = list(AL.layer_mids("coarse"))
     tag = "coarseh" if a.coarse_h else "step1"
     li, lo = (load_conv_lattice(a.lat_dir, c, tag) for c in CONVS)
-    ref = AL.cells(I0, mu0, sv, lat, ks, a.n, "coarse")
-    br = AC.cells(I0, mu0, sv, ks, a.n, branches=(AC.lattice_coef(li, hl),
-                                                  AC.lattice_coef(lo, hl)))
-    mv = P.move(br, ref)
+    import lattice_interp as LI
+
+    mvr = {}
+    for rd in ("catmull_rom", "bilinear"):
+        ref = AC.cells(I0, mu0, sv, ks, a.n, ucoef=LI.coef(lat, hl, rd))
+        br = AC.cells(I0, mu0, sv, ks, a.n, branches=(LI.coef(li, hl, rd),
+                                                      LI.coef(lo, hl, rd)))
+        mvr[rd] = P.move(br, ref)
+    mv = mvr["catmull_rom"]                 # the scheme's reading (decision 1)
+    share = change_share(a.lat_dir)
     k = union_k(a.lat_dir) if a.with_k else None
     big = bool(mv["max"] > LIMIT)
     res = {"gate": "G2.14", "n": a.n, "preview": a.preview, "limit": LIMIT,
-           "by_branch_vs_convention": mv, "union": k,
+           "lattice_reading": "catmull_rom",
+           "by_branch_vs_convention": mv,
+           "by_branch_vs_convention_bilinear": mvr["bilinear"],
+           "change_share_registered_vectors": share, "union": k,
            "script_sha256": P.sha256(os.path.abspath(__file__)),
            "command": " ".join(sys.argv)}
     if not a.preview:
@@ -251,8 +301,20 @@ def cmd_evaluate(a):
                  a.preview, a.n, text)
     if not a.preview:
         L += [f"## Reading: {res['reading']}", ""]
-    L += [f"By branch against the tables' convention, the same {a.n} modes: "
-          f"{P.fmt(mv, LIMIT)}; cells above 0.5%: {mv['n_above_5e-3']}.", ""]
+    L += ["The lattices are read in the scheme's setting (Catmull-Rom cubic in "
+          "(s, phi), decision 1 of _1x); the bilinear reading is given beside.", "",
+          f"By branch against the tables' convention, the same {a.n} modes: "
+          f"{P.fmt(mv, LIMIT)}; cells above 0.5%: {mv['n_above_5e-3']} (bilinear "
+          f"reading {mvr['bilinear']['max']:.3e}).", "",
+          "The share of the change between the conventions (members in 'in' or "
+          "'out' minus the tables' convention, all 1137 members, registered "
+          "measure) held by the first registered vectors (decision 6):", ""]
+    for cv, r in share.items():
+        L.append(f"- {cv}: " + ", ".join(
+            f"{k2.replace('share_first_', 'first ')}: {v:.3f}"
+            if isinstance(v, float) and k2.startswith("share") else
+            f"rms per entry {v:.2e}" for k2, v in r.items()))
+    L.append("")
     if k is not None:
         L += [f"Union family: r at 0.003 {k['r_3e-3_union']} against "
               f"{k['r_3e-3_table']} (k = {k['k']}).", ""]
