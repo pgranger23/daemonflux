@@ -8775,3 +8775,132 @@ measurement by itself.
    anything named as not released in the entries before this one.
 
 Stage B stands at 106.08 core-h, twelve solves (the second block running).
+
+**2026-12-03, 13:20. G2.15(a2) run once on the committed script: FAIL, as its
+dry run said; what it shows and what it does not; order W written before its work
+(a note on the form of the term and on what is left at the 30 km node; no gate
+registered by this entry; no solve).**
+
+**The run.** `OMP_NUM_THREADS=1 taskset -c 4-7 python3.12
+tools/cascade3d/gates/g2_15a2.py --procs 4`, started 13:09 on HEAD `2d24e4c`
+(script 43c0d5a6…, toy bdddca21…, flat toy 99f5927b…), ended 13:23, exit 1.
+- The result: `c2/solver/gates/G2.15a2/G2.15a2.md`
+  (sha256 28940d4a6f918436d96e78c6b8dcfdfd2aa8c6a3146bd80286240f1bf4ee92ce)
+  and `G2.15a2.json`
+  (c9e2188f07928077215abf802e1f21e07e9a0a65baa36e4e3de7e62c73cb0382), read-only.
+- The note of the start, the log and the time file:
+  `c2/manager/stageB_check/V2_check/g2_15a2_run.*`.
+- 3205 core-s = 0.89 core-h; 13 min 37 s of wall time on 4 cores; peak memory 0.52 GB.
+- Every number of the result equals the dry run's. The two `.json` files differ
+  in the command and in the counted core-s only (the manager's comparison, key
+  by key).
+
+**Result: FAIL.** The pass items:
+- test 1: met at 20 km. Not met at 30 km: the term of F at R_E and at 2 R_E,
+  1.564 and 1.667 against 1.7 to 2.3 (met there from 4 R_E on, and for e1 at
+  every radius).
+- test 2 (forward only): met at both nodes.
+- test 3: not met at either node. 3.16% of |e1| is left at 20 km and 10.68% at
+  30 km, against 2%.
+- test 4: 4(a) and 4(c) met at both nodes. 4(b) not met at 20 km: 4.55% against
+  at least 5% (6.98% at 30 km).
+- test 6: met (1.5e-15 and 2.1e-15 against 1e-14), in the reading entered before
+  the run.
+
+The gate stands as failed (rule 2). It is not run again. Its text is not changed.
+
+**What it shows.**
+- The toy is sound where it can be checked exactly: the large radius for e1 at
+  both nodes and the flat limit (1(a) for e1, 1(b)); the forward-only case,
+  where the term of F vanishes as the square of the step (test 2); the algebra
+  of the rotation (test 6); the agent's tests against finite differences.
+- The term as the note wrote it does not close e1 to 2% at either node.
+- Reported, without a limit: with the gradient g_d of the agent's point A (the
+  entry of 13:05) 0.47% is left at 20 km and 5.9% at 30 km.
+- Reported: in this toy the conversion carries most of the term (test 3, F0
+  against F2: 9.0% against 3.1% at 20 km, 27.5% against 10.8% at 30 km). The
+  rotation alone does not help (F1: 9.2%, 27.9%); it counts at long decay
+  lengths (test 4 at 150 km: N falls from 7.8% to 3.3% at 20 km).
+
+**What it does not show.**
+- That g_d is the right form. Fd was no registered variant and no limit stood on
+  it. It needs its own gate, registered before its run.
+- What the 5.9% at 30 km is: the second order of the expansion, as the agent
+  reads it, or a part that is still missing.
+- Anything on the solver. The toy's stage 1 is the registered description of
+  the solver's. That the solver's code reads each chain so is to be shown with
+  file and line.
+- The turning of the azimuth out of the plane; real kernels, energies and
+  species; the size of the term in the cells: as before.
+
+**Where this leaves stage 2.**
+- It has no tested form on the sphere. The flat form passed (a1); by the
+  measurement of V2b the part that the sphere adds is of order 1 beside it in
+  the real members, so the flat form alone is not what goes into the solver.
+- The gate did what a code gate is for: the form of the note was found wrong
+  in a toy of one core-hour, before any code of stage 2 in the solver and before
+  any solve of stage 2.
+- Nothing of stage 1 is touched: the second block, G2.12, the reading of k and
+  the extra modes go on as registered.
+
+**Order W (to the solver agent; written before its work).** A note and a small
+measurement with the toy as committed. No gate is run. No solve.
+- W1, the note `stageB/STAGE2_FORM_NOTE.md`, at most 150 lines.
+  `STAGE2_SPHERE_NOTE.md` and its addendum stay as written.
+  1. The form. The derivation of g_d from what stage 1 does. Which statements
+     of the note fall (eq. (3); what else) and which stand (eq. (1), eq. (2),
+     the rotation (i)).
+  2. The solver. With file and line: how stage 1 of the solver reads the member
+     along a chain, in both conventions ("in" and the tables'). Is it the
+     reading of the toy? Then the same out of the plane of the great circle,
+     which the toy does not have: what θ_b and g_d are there.
+  3. What is left at 30 km. The expected order is written down first, with its
+     reason; then the measurement of W2.
+  4. Test 1(a) for the term at 30 km (1.564, 1.667) and test 4(b) at 20 km
+     (4.55%): what each says.
+  5. V2b: which components carry the two norms; why all 19 points at the ground
+     give 1.62; what the ratio is for the part that g_d keeps, (x̂/r − ∇θ_b),
+     and not for the part that it drops.
+  6. What the solver needs for g_d: ∂_ψ m from the member itself, the lattices,
+     the cost [e].
+  7. A proposal for a gate (a3) of the corrected form: tests and limits. Every
+     number of the run of (a2) and of this order that a limit leans on is
+     marked as known. Where a limit differs from that of (a2), the note says so
+     with the reason. Those go to the PI; neither the agent nor the manager sets
+     them.
+- W2, the measurement, with a new script in a new file and the toy as committed
+  (no new variant, no change of the four files), into the new directory
+  `stageB/stage2/toy_sphere/w/`. For Fd and for F, at both nodes, at dz 0.025:
+  what is left over |e1| by direction, against e and q; how the largest value
+  changes (i) with the radius at R_E × 1, 2, 4, (ii) with the decay length at
+  4, 8, 16 km, (iii) with the interaction length at 90 and 45 g/cm². It is a
+  measurement and carries no rule. Guard 0.5 core-h.
+- A guard is a stop. When the counted use reaches it, the agent stops and hands
+  back what there is. (V2a passed its guard by 3% without a stop.)
+- Not released: any code of a new toy or of a new variant before (a3) is
+  registered; any solver code; any solve.
+- The hand-back: `WP_SOLVER_REPORT_W.md`, at most 100 lines, with the sha256 of
+  the new files and the time files.
+- Limits as for order V: no boundary solve; no table built; cores 8 to 19, at
+  most 12 at a time; memory 10 GB in all; everything timed with
+  `/usr/bin/time -v`; nothing written in `c2/solver/gates/`; nothing
+  overwritten; no existing file changed; no commit; closed material and the
+  memory directory stay closed; this file only through the copies.
+
+**Decisions of the manager.**
+1. G2.15(a2) is failed and is reported as failed.
+2. Order W is released: the note and the measurement.
+3. A gate (a3) is registered only after the note. Where its limits would differ
+   from those of (a2), the PI decides, with the numbers; the manager gives a
+   recommendation and does not set them.
+4. The sizing of the pilot and of the lattices for stage 2 waits for the form.
+5. Not released, as before: any solver code and any solve of stage 2; the
+   lattices "in"; the pilot; any extra mode (not before the second block has
+   ended and the PI has been told the result of G2.12 at 26 in both readings of
+   the lattice); anything named as not released in the entries before this one.
+
+**Compute.** The run of the gate: 0.89 core-h. Order W: guard 0.5 core-h. The
+second block: 17.05 core-h used at 13:20 (vector 12 starting), guard 75. The
+ceilings of the entry of 09:15 stand.
+
+Stage B stands at 106.97 core-h, twelve solves (the second block running).
