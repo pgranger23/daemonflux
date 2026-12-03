@@ -8593,3 +8593,185 @@ The second block: 13.7 core-h used at 12:00 (vector 11 starting), guard 75.
 The ceilings of the entry of 09:15 stand.
 
 Stage B stands at 105.04 core-h, twelve solves (the second block running).
+
+**2026-12-03, 13:05. Order V2 handed back and checked; its four new files
+committed unchanged; the dry run of G2.15(a2) does not meet three of its limits;
+four readings confirmed before the run; the text is not changed; the gate is run
+once as registered.**
+
+**The hand-back.** `WP_SOLVER_REPORT_V2.md`: 143 lines, sha256
+0c04b2642cff03a7beb94ae0aa741243009763e45bc2d68ee877c413d2332ef6, read-only. Four
+new source files, committed unchanged (commit `c094638`); no existing file
+changed:
+- `stage2_toy_sphere.py`, 338 lines,
+  bdddca218472757abe913d0ca95352349077daeef54d3b7c5a7b4962cfa7d572;
+- `gates/g2_15a2.py`, 504 lines,
+  43c0d5a6fe314c0c32cd2796bb2a33b1a51ec53838cf2ca439aeb3976be199b3;
+- `gates/test_stage2_toy_sphere.py`, 145 lines,
+  1317712c50e3a894cf0c2ea608e81b0bac2a5e4b66e010ce1e9985d7a303931b;
+- `gates/v2_ratio.py`, 163 lines,
+  8c95f289df212cab0dc2c8f076ea3a2494fce9d0227a9f262e7caf01b20036c5.
+
+Data, in new directories, never overwritten:
+- the dry run `stageB/stage2/toy_sphere/dry1/` (`G2.15a2.md` fdb3b5eeea88296c…,
+  `G2.15a2.json` 8774ece56ee480b7…), with the time files of the dry run and of 13
+  explorations;
+- the measurement `stageB/v2_ratio/ratio.json`
+  (cc16ba8d17b5c3d49e32f642fcd57078d5819cc77637294266fce5ccd2b0cd7b).
+
+**The manager's checks** (`c2/manager/stageB_check/V2_check/`).
+- `git status`: the four files new, nothing else changed. The hashes as above.
+- The agent's 8 tests pass on cores 4 to 7 (0.9 core-s). One of them compares the
+  gradients of the toy with finite differences (point A below).
+- The gate text quoted in the dry run's result is the registered text, character
+  for character (7025 characters).
+- The gate script read against the registered text, item by item: every limit is
+  evaluated as written, with the four readings below. The script refuses to
+  overwrite. Its variants F2d and Fd are reported only and enter no limit.
+- The time files summed: as the agent reports.
+
+**The dry run** (the agent's; 12 processes on cores 8 to 19; 3265 core-s; exit 1,
+the script's own verdict FAIL). It is no run of the gate. Grids: tests 1, 3 and 5
+at dz 0.05 and 0.025 km, 360 directions; test 4 at dz 0.05 km; test 2 at 90, 180,
+360 and 720 directions with dz 0.2 to 0.025 km, offset ¼°, nested. Beside each
+limit, node 20 km | node 30 km:
+- 1(a), e1, at R_E × 1, 2, 4, 8, 16: 1.994, 1.996, 1.997, 1.999, 1.999 | 1.809,
+  1.826, 1.861, 1.828, 1.995. Limit 1.7 to 2.3: met.
+- 1(a), the term of F: 1.797, 1.884, 1.937, 1.966, 1.983 | 1.564, 1.667, 1.760,
+  1.839, 1.897. **Not met at 30 km at R_E and at 2 R_E.**
+- 1(b), e1: 1.31e-6 against 1.33e-5 | 7.7e-7 against 7.7e-6; the term of F:
+  2.50e-6 against 2.63e-5 | 1.59e-6 against 1.47e-5. Met.
+- 2(a), T(F) at 4 km: 9.07e-4, 2.28e-4, 5.70e-5, 1.43e-5 (ratios 3.98, 4.00,
+  4.00) | 9.69e-4, 2.62e-4, 6.70e-5, 1.68e-5 (3.70, 3.92, 3.98). Met.
+- 2(b), 4 km, T(F1) against 10 T(F): 9.5e-3 against 1.4e-4 | 1.57e-2 against
+  1.7e-4. Met.
+- 2(c), 150 km, T(F2) against 10 T(F): 1.56 against 2.2e-2 | 1.09 against 2.3e-2.
+  Met.
+- 3, at dz 0.025 / 0.05: 3.16% / 3.15% | 10.68% / 10.69%. Limit 2%, and not
+  larger on the finer grid. **Not met at both nodes.**
+- 4(a): 22 of 22 | 22 of 22. Met.
+- 4(b): 4.55% | 6.98%; limit at least 5%. **Not met at 20 km.**
+- 4(c), N(F) against N(F2): 3.27% against 7.82% | 4.94% against 11.91%. Met.
+- 6: 1.5e-15 in the toy's representation, 2.1e-15 in the solver's azimuth; limit
+  1e-14. Met, in the reading below.
+- Reported. Test 3 for F0, F1, F2: 9.0%, 9.2%, 3.1% | 27.5%, 27.9%, 10.8%; the
+  cut 180 directions (20 of Λ) | 184 (12 of Λ); |e1| up to 3.3% | 6.6% of the
+  field. Test 1 by direction, for the term of F: −0.48 to 3.05 at R_E, 1.64 to
+  2.20 at 16 R_E | 0.40 to 1.58 at R_E, 1.39 to 2.14 at 16 R_E. Test 5: 2.37e-4,
+  6.81e-5, 2.14e-5 (ratios 3.48, 3.18) | 1.06e-3, 2.87e-4, 8.25e-5 (3.70, 3.47);
+  read. Test 4, N(F) at 150, 75, 37.5 km: 3.27, 2.73, 2.47% | 4.94, 6.91, 9.89%;
+  at 40 km 16.3, 12.6, 8.6%.
+
+**Four readings of the agent, confirmed before the run** (the registered text:
+"the manager enters the change before the run"). None of them moves a limit.
+1. Test 4: the cut is taken at each node at 150 km, where the limits stand, and
+   held at 75 and 37.5 km. (In the dry run the cut of each decay length holds
+   the same 22 directions of Λ.)
+2. Test 1(b): the flat toy is run at 360 directions, the step of the sphere toy
+   ("the same D, node and step"), not at the 72 of the run of (a1). Its code is
+   unchanged (99f5927b…).
+3. Test 3: "twice the step" is dz 0.05 against 0.025 km; the directions stay at
+   1° on both.
+4. Test 6: the samples on the grid and the analytic turned field are evaluated
+   with the grid angles reduced in integers (m ψ_i modulo 2π). Evaluated
+   directly in double, the analytic field itself is off by about m times the
+   rounding of π, and the worst case reads 1.13e-14 (the agent's number; the
+   manager's own direct evaluation gives 1.08e-14, `V2_check/test6_direct.py`):
+   above the limit. With the reduction: 1.5e-15. This reading decides whether
+   test 6 is met, and it is entered with these numbers known. The reason is the
+   rounding of the reference, not the rotation under test. The manager's limit
+   of 1e-14 stood at the edge of double precision, as the 1e-10 of (a1) did. It
+   is not changed.
+
+**What the agent found on the form (its point A).** It is entered here. It is
+not taken as a change.
+- The toy's stage 1, as registered, reads each chain at the node's radius. At a
+  point q on a line of direction ψ it uses the member of the node at the
+  direction ψ + θ_b(q); θ_b is the angle at the centre between q and the point
+  where the chain meets the node's radius. So stage 1 already carries the part
+  ∂_ψ m · ∇θ_b of the change of the member along the arc.
+- What is left to the term is the gradient, at a fixed 3D direction, of (the
+  true boundary − the reading of stage 1):
+  g_d = ∇m|_3D − ∂_ψ m ∇θ_b = g_loc + ∂_ψ m (x̂/r − ∇θ_b),
+  with ∇θ_b = (1, −Ω_x/Ω_z)/r_Y.
+- Eq. (3) of the note adds ∂_ψ m x̂/r to g_loc. That is ∇m|_3D: the part of the
+  chains is counted twice.
+- The agent's test compares g_d with finite differences of (the true boundary −
+  the reading of stage 1), to 2e-3; it passes in the manager's run too. The
+  manager derived the same g_d by hand: Ω·∇θ_b = 0, so Ω·g_d = 0 as for the
+  gradient of the note; and x̂/r − ∇θ_b = (0, Ω_x/Ω_z)/r, a vertical part that
+  grows as the tangent of the zenith angle.
+- In the forward-only case the two forms give the same term: test 2 cannot tell
+  them apart.
+- With g_d (the variants F2d and Fd of the script, reported only): test 3 gives
+  0.47% at dz 0.025 and 1.64% at 0.05 at 20 km; 5.9% and 4.9% at 30 km. Test 4,
+  N(Fd) at 150 km: 1.85% | 2.88%, and 4.74% at 40 km. The agent reads the 5.9%
+  as the second order of the expansion, at a node where the interaction length
+  of the primaries is about 54 km. That is not shown yet.
+
+**The manager's reading of point A.**
+- It is no "reason of the toy's construction" in the sense of the registered
+  text. The toy is built as registered. What does not fit is the form that the
+  gate tests: the term of eq. (3) beside a stage 1 that reads each chain at the
+  node's radius. The note states both, and they do not agree. To find that is
+  what the gate is for, before any code of stage 2 exists in the solver.
+- So the text is not changed and no variant is put in the place of F. The gate
+  is run once as registered. Its result is entered as it comes out (rule 2).
+- The other two limits that the dry run does not meet (1(a) for the term of F at
+  30 km; 4(b) at 20 km) are no matter of the toy's construction either, as the
+  agent says. They stand.
+- A corrected form needs a new gate, registered before its run. Its numbers in
+  this dry run are known from now on. Where a limit of that new gate would
+  differ from the limit of this one, that goes to the PI with these numbers. The
+  manager does not set it.
+
+**The measurement of V2b** (no rule; `stageB/v2_ratio/ratio.json`; 22 core-s).
+|∂_μ m| / ((R + h) |∇_⊥ m|) on the 133 training points whose four offset members
+at 25 km are above the ground. ∇_⊥ m from the members east − west and north −
+south. ∂_μ m from the member without offset, differenced across the 30 ground
+line nodes in the local μ at the altitude. Both norms over the components of the
+ground line nodes; registered vectors of level 1.
+- All points: median 1.62; 90% below 1.92; smallest 1.28, largest 2.79.
+- By altitude 0, 5, 10, 20, 30, 40, 50 km (19 points each): median 1.62, 1.63,
+  1.64, 1.63, 1.63, 1.65, 1.67; 90% below 1.62, 1.64, 1.76, 1.87, 1.93, 2.03,
+  2.14.
+- By the cos Z of the ground line, 0 to 0.1, 0.1 to 0.2, above 0.2 (42, 42, 49
+  points): median 1.62, 1.62, 1.63; 90% below 2.18, 1.83, 1.69.
+- The two conventions give the same numbers: the members are equal bit for bit
+  on the ground line nodes and differ on the tangent nodes only, where this
+  recipe does not define ∂_μ.
+- The agent adds: by node, the median of the ratio is about 0.6.
+
+What it shows: of order 1, not the 0.08 to 0.3 [e] of the note. By this measure
+the part that turns with the frame is as large in the real members as the
+gradient at a fixed local frame. What it does not show: the size of either in
+the cells. The manager notes that the median barely moves with the altitude, and
+that at the ground all 19 points give 1.62: a few components may carry both
+norms. The agent is asked what carries them. Nothing follows from the
+measurement by itself.
+
+**Compute.**
+- V2a: 3708 core-s = 1.03 core-h against its guard of 1 core-h: the dry run
+  3265, the 13 explorations 441, two runs of the tests 2. The guard was passed
+  by 3% and the agent did not stop at it; it says so. A guard is a stop: the
+  agent is told so in the next order.
+- V2b: 38.7 core-s = 0.011 core-h against its guard of 0.2.
+- The manager: the tests 0.9 core-s, the direct evaluation of test 6 about 1.
+- The run of the gate is counted in the entry of its result (about 0.9 core-h
+  [e], on cores 4 to 7).
+- The second block: 16.2 core-h used at 13:00 (vector 11, its fourth process
+  starting), guard 75. The ceilings of the entry of 09:15 stand.
+
+**Decisions of the manager.**
+1. The four files are in as handed back (commit `c094638`).
+2. The four readings above are confirmed. No limit is changed.
+3. The text of G2.15(a2) is not changed for point A. The gate is run once by
+   the manager on the committed script, into `gates/G2.15a2/`:
+   `OMP_NUM_THREADS=1 taskset -c 4-7 python3.12 tools/cascade3d/gates/g2_15a2.py
+   --procs 4`. The dry run says what to expect; the result is entered as it
+   comes out.
+4. Nothing is released by this entry. Not released, as before: any solver code
+   and any solve of stage 2; the lattices "in"; the pilot; any extra mode;
+   anything named as not released in the entries before this one.
+
+Stage B stands at 106.08 core-h, twelve solves (the second block running).
