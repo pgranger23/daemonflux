@@ -8128,3 +8128,221 @@ core-h. The second block: 11.2 core-h used at 11:03 (vector 10 running), guard
 75. The ceilings of the entry of 09:15 stand.
 
 Stage B stands at 102.98 core-h, twelve solves (the second block running).
+
+**2026-12-03, 11:35. Order U handed back and checked (no solve): the inputs of
+the extra modes 11 to 30 with their sha256, the script of the reading of k
+committed, the lattices of the reading, the sizing of two solves at a time. The
+note of order V1 is in; five points go back to the agent before G2.15(a2) is
+registered.**
+
+**What came back (order U).**
+- Report `WP_SOLVER_REPORT_U.md` (175 lines, sha256 b6bc473735482c17…), handed
+  back at about 11:22. Five new source files; no existing file is changed (`git
+  status`; the sha256 of `lattice_interp.py`, `assemble_coef.py`, `family.py`,
+  `solver3d.py`, `boundary.py`, `kernelset.py` and `gates/g2_15a.py` as before).
+  The five files are committed unchanged as `185aaf8` and pushed, before any
+  extra mode is solved and before the reading runs.
+
+  | file | lines | sha256 |
+  |---|---|---|
+  | `gates/u1_extra_modes.py` | 135 | 07f18fb1d5dc3126… |
+  | `gates/run_block_extra_in2.sh` | 207 | bfc7648df742b3b7… |
+  | `gates/u3_lattice_k.py` | 163 | 162dde7fa3613325… |
+  | `gates/g2_14k.py` | 261 | 5bb17086f0533f2b… |
+  | `gates/test_g2_14k.py` | 63 | 74d2c64693354a69… |
+
+- New data, all in new places: `stageB/b9_in/extra_11.npz` … `extra_30.npz`
+  with `modes_11_30.json` (c693f4df89b98db6…) and `extra_sha256_11_30.txt`
+  (321779e8fc7ea232…), read-only; `stageB/b10_in/` (ten lattice parts,
+  `check.json` 58924d8f0357cfb1…); `stageB/u5/`. Nothing in the results
+  directory, nothing overwritten, no solve.
+
+**The manager's checks** (`c2/manager/stageB_check/U_check/`; all five files
+read in full).
+- U1, the inputs. Each of the 30 input files has the hash of its list and of
+  its json and is read-only; the files of modes 1 to 10, `modes.json`
+  (8de59323…) and `extra_sha256.txt` (e66d8b7b…) are as they were. By the
+  manager's own script: the 26 registered and the 30 extra vectors are
+  orthonormal in the registered measure to 2.6e-13; every deficit has the shape
+  (227, 36, 52, 2), is finite, scale 1; the weighted singular values fall at
+  every step (relative to the first: 0.30, 0.21, 0.14, 0.10 for modes 2 to 5;
+  0.054 at 10, 0.040 at 11, 0.024 at 20, 0.016 at 30). The agent's script made
+  modes 1 to 10 again, equal to the stored vectors bit for bit, before it wrote
+  11 to 30 (carriage within 2.4e-14 against 1e-9).
+- U2, the driver. It solves a mode exactly as the block's driver solves a
+  vector: four processes (5, 4, 4, 4 tangents), `--batch 5`, `--layers`, the
+  two checks after each process, from an export of the code. New: modes 1 to
+  30; the guard counts the named modes only (3.6 core-h each); one lock per
+  mode; it needs 28 GB free before a process; it refuses to start before the
+  76 tangent files of the second block exist. Dry runs on the real inputs:
+  "the extra modes wait", exit 0. It has not run a solve (none is allowed), so
+  its first real start is its first test. A lock left by a killed instance is
+  removed by hand after a look.
+- U3, the lattices of the reading. By the manager's own loader: 3168 nodes
+  (11 × 24 × 12) in each convention, all filled; the coefficients on the
+  registered vectors equal those of the earlier lattices to 2.8e-14 ("in") and
+  2.5e-14 (tables) against 1e-12; what a block of five modes takes out of the
+  outside norm equals the sum of its squared coefficients to 1e-12.
+- U4, the script of the reading. It does what the registered text says: C(k)
+  in the scheme's reading (cubic, step 1, coarse layers, node-local "in"),
+  26 registered vectors and k extra modes; the move of block b; the rule (the
+  first b ≥ 2 at which blocks b − 1 and b each move no cell by more than 1e-3);
+  the ceiling of 6; the single-mode moves, the tail estimate and "in" against
+  the tables (0.5% beside) without a rule; the hashes; it refuses to overwrite.
+  The manager's run of its tests: 4 passed (188 core-s). One of them runs the
+  script at 7 registered vectors and no extra mode and finds the preview of
+  G2.14 of order S again through the new lattices: 2.776% at [0, 4, 0, 11],
+  929 cells above 0.5%.
+- U5, the sizing (the agent's; no solve): memory about 4.6 GB plus 2.94 GB for
+  each tangent of a batch (19 GB at 5, 16.3 at 4, 13.4 at 3 [e]). Two solves at
+  a batch of 3: about 27 GB on 8 cores, the core-h of a solve about the same,
+  each solve 1.3 to 1.6 times longer on the clock [e], the pair 1.25 to 1.5
+  times faster than one at a time [e]. By the code the result does not depend
+  on the batch beyond rounding; the cheapest check is one existing process run
+  again as two batches of 2 (about 0.4 core-h). Not run.
+
+**What the lattices of the reading show (norms in the registered measure, not
+cells; no rule).** The rms over the nodes of what a member holds outside the 26
+registered vectors and the first k extra modes:
+
+| k | 0 | 5 | 10 | 15 | 20 | 25 | 30 |
+|---|---|---|---|---|---|---|---|
+| "in", rms | 1.109 | 0.266 | 0.172 | 0.158 | 0.122 | 0.110 | 0.100 |
+| "in", largest node | 2.38 | 1.02 | 0.65 | 0.60 | 0.48 | 0.44 | 0.38 |
+| tables, rms | 0.0698 | 0.0696 | 0.0693 | 0.0683 | 0.0671 | 0.0661 | 0.0646 |
+
+- The first five modes take most of it; from k = 10 on it falls slowly. After
+  30 modes "in" still holds more outside (0.10) than the tables' convention
+  holds outside the 26 vectors alone (0.07).
+- The norms do not say whether the reading ends within its ceiling of 6
+  blocks. What a unit of norm moves in the cells is what the reading measures.
+  If it has not ended at b = 6 it goes to the PI with the numbers, as
+  registered.
+
+**The sha256 of the inputs of the extra modes** (`stageB/b9_in/extra_KK.npz`),
+entered here before the first extra mode is solved, as the reading requires.
+Modes 1 to 10 are those of the entry of 09:15, in full; modes 11 to 30 are new.
+The order of the 30 modes is not changed after this entry.
+
+| mode | sha256 |
+|---|---|
+| 1 | 3d09bd1a9bc7f72ea780264ff5e5da288eba807fea463a2ad280b6ed674440f3 |
+| 2 | ac3a0bd7f0eb40bc71ac3604f28c87f445c1213663d5f18ac21adbae53baf8be |
+| 3 | 1e14a19c792dc9eed75971fbb4272a4cd7851f3d4b60a5b02e9c97ac7855544f |
+| 4 | 5e096632489842180f8fbec46f4b651671a786ddea85b0a43fe2271a831b8b56 |
+| 5 | ae24cb15a572993b0aab6969d6e6fd6df538b2dab44d224dfa52e5468718892a |
+| 6 | dadfb39a25a3a6603c6d53c8b4e642785a20a3e757eb3f16585702efa22c4821 |
+| 7 | 67d76741334f272a540e56f33d1b26b5ca03c4511d5f4c7c76049eb0520e53ff |
+| 8 | 8b72e29d24a0af183ddc143e70991783ab064435d6099ec9a66a1686b5f3d229 |
+| 9 | 15fab5f6582e3d6f0d9079c6b6694ca715788797d29d7ddb5b373cfbf1f1019c |
+| 10 | a8ef6aea437517dfe2e16123f5374d2775747a13cade909ee1032c45692c14e8 |
+| 11 | 480d93e8fbee4560415b58b4205b24bed153f65dc1c09b3b64051d524aafc2af |
+| 12 | eb42ecfa4fa5cdf988bac345d493e4fd75b0f150bb635d55ef9a40517b115ba8 |
+| 13 | 32fef52e6edb6e3e0271a84ee170fa259717b2d0b19c9a21ea8fc4ba3826bc4a |
+| 14 | 82e302cf7b7518ab531bc22ef457ef24b0620e66524b26e424918e78f186ac14 |
+| 15 | 27c719ab55a4819757515dcd13005101ff2a0f141a75ec434260e5ac212a7387 |
+| 16 | e092ba3109ede8e6fab0be30f812b4438e769641f0c74620c0d92f385fff250c |
+| 17 | e8da6f5dd6954fff72ebb2335b1fc38617dc0fccc9ef09539d52213d74ea8a20 |
+| 18 | 8160bc7a8b120ae326f0cad634ecd2d8e13df306f14caf8067b4f86902de3690 |
+| 19 | e298c5e90f76cbfdd30300adb99507fb5b6183e551c58f4a330b02f9d41d3371 |
+| 20 | b7d7f675bdda9a0731b5e862cb422819538408b0201240b679e82aea4b6e4206 |
+| 21 | 78cf7120bd6eac901ed177b5dd78ea8a80a4ebfd6212e108a8bfe59c40d5f0e7 |
+| 22 | 861ec8afc7e711b7c3d072f2041dda6e85e1c3ad1260ff2ab3bb02db11802686 |
+| 23 | a555c55aa1e1a596e3a1ebd304d203e3aac89e37aec903cf723708927c4d69ea |
+| 24 | 27d9ef7ca67aa62395792cdbf589a75bcfccff5ef6076984fefd11f32adcf477 |
+| 25 | 81150d30d046addc3d823906c9f16107f90578b47303cce08289031d40ff2fc5 |
+| 26 | 9e9d61927e1ba428b81b0c852db58338996efe32b7f50519244083d6573c81f0 |
+| 27 | 2d6dad270f27f5da324aae2ab2242b4fc97c0be0f1a6d7c18708cba38a2c96f6 |
+| 28 | 55d4076ebf7c07d4d1f9fb0f240f9ec04de2599d71b99cf49fa5157fac989584 |
+| 29 | fd504488b40f197d65686c88d3bc8a95943a377c7a72dee66c405528c264db6e |
+| 30 | 80afe836c5f431d83e956251e7f05cdc137c302b467bcea273fa782e6cde9104 |
+
+**The note of order V1.** `stageB/STAGE2_SPHERE_NOTE.md` (148 lines, sha256
+766a2d9c92650d76…), handed back at about 11:28, read-only now. No code of a
+toy on the sphere, no compute. What it says (the agent's; estimates tagged [e]
+there):
+- On the sphere the identity holds at a fixed direction in space, not in the
+  local frame. Form (B) keeps its sources and gains two turning terms: (i) the
+  direction is rotated by the arc from the node to each point of the column;
+  (ii) the gradient at a fixed direction in space is the gradient in the local
+  frame plus terms in the member's own change with direction, of size 1/R.
+- Size. The lever is the collided particles' own path (2 to 50 km below 30 km,
+  236 km at 40 km), not the 50 to 700 km to the top. The flat form misses, as a
+  share of the term: by (i) 0.007 to 0.08 in row 0, 0.004 to 0.04 in row 1,
+  below 0.02 from row 2 on; by (ii) 0.08 to 0.3 [e, "the weakest number"]. So
+  the bound of 1e-2 of the second note holds from row 2 on and not in rows 0
+  and 1, where the flat form would miss up to about 0.1% of K [e].
+- For decision 3 of the entry before this one: by these estimates the turning
+  changes the term by less than the term's own size. Nothing stops before V2
+  for that reason; the PI is told the numbers in the next report.
+- The form on the sphere needs two more lattices in the convention "in": the
+  offset lattice (about 11 core-h [e]) and the registered lattice at the 36
+  altitudes (about 5.5 core-h [e]). Not released.
+- Six tests are proposed for G2.15(a2): the large radius; forward-only; a
+  linear deficit; the turning at a long decay length; a quadratic deficit; the
+  rotation of the frame in the solver's representation.
+
+**Before G2.15(a2) is registered: five points back to the agent (11:33).** For
+G2.15(a1) one limit was changed after the dry run, with the numbers known. For
+(a2) every limit is to be readable as registered. The agent answers in a new
+file `stageB/STAGE2_SPHERE_NOTE_ADD.md` (no code of the toy, no run).
+1. What a node is and which directions are read in each test.
+2. The test of the large radius cannot be read as written at low elevation, by
+   the manager's estimate: at a fixed altitude and elevation e the slant path
+   differs from the flat one at first order by (Hs/R)/tan² e, that is 0.37 at
+   3° and 0.09 at 6°, and the second order is as large as the first at 3° [e].
+   At very large radius the difference to the flat toy meets the difference of
+   the two toys' grids. Asked: the radii, the doublings that carry the bracket
+   by a criterion fixed now, and the flat toy met by an inequality between
+   measured quantities.
+3. In the test of the turning the parameter is 0.2 or more, so the full form's
+   own remainder (second order) is not small: the 2% of the linear test may
+   not hold there. Asked: the full form's limit in that test.
+4. The flat form lacks two things, (i) and (ii). In the toy (ii) is set by the
+   geometry and is large at low elevation (about 0.6 at 3°, 0.14 at 12° [e, the
+   manager's]), so "the flat form against the full form" can pass on (ii) alone
+   whether or not the rotation is right. Asked: four variants (flat; (i) only;
+   (ii) only; full) and one inequality that isolates each part.
+5. The test of the rotation asks 1e-14: why the identity is exact in the
+   representation and for which orders. The quadratic test: a limit or a
+   report, and where its reading ends.
+
+G2.15(a2) is not registered by this entry. No code of the toy on the sphere is
+written before it is.
+
+**Decisions of the manager.**
+1. Order U is taken. The five files stand as committed (`185aaf8`). The script
+   of the reading is `gates/g2_14k.py` at sha256 5bb17086f0533f2b…; the manager
+   runs it, block by block.
+2. The inputs of the 30 extra modes and their order are fixed by the table
+   above.
+3. One boundary solve at a time stays. Reasons: the driver runs a solve at a
+   batch of 5, and two such solves need about 39 GB against the 35; two at a
+   time need a new layout at a batch of 3 and its check first, and leave 8 GB
+   for everything else; the gain is on the clock only (a block of five modes
+   in about 4.5 to 5.5 h instead of 6.7 h [e]); and the free cores have a
+   use during the reading that needs little memory, the lattices "in" for
+   G2.13(a) and G2.4(c). The layout at a batch of 3 is not ordered now. If the
+   reading goes beyond its second block the manager weighs it again; a change
+   is entered here with its reason before it is used, and told to the PI.
+4. The extra modes are solved with the code of the two blocks: the driver is
+   started with `--commit 9075ac0` and takes the export `stageB/code_9075ac0/`
+   as it is (`run_resid_solve.py`, `check_block_B1.py`, `solver3d.py`,
+   `boundary.py`, `kernelset.py` are unchanged since that commit). The first
+   block: `zsh tools/cascade3d/gates/run_block_extra_in2.sh --commit 9075ac0
+   --cores 0-3 1 2 3 4 5`.
+5. Not released by this entry: any extra mode (not before the second block
+   has ended and the PI has been told the result of G2.12 at 26 in both
+   readings of the lattice); the lattices "in" for G2.13(a), G2.4(c) and for
+   stage 2; V2 of order V and the measurement the note proposes as its first
+   step; any solver code and any solve of stage 2; anything named as not
+   released in the entries before this one.
+
+**Compute.** Order U [m, the agent's time files]: 2.01 core-h (7250 core-s: U1
+100 against its guard of 0.3 core-h, the lattices of U3 7085 = 1.97 core-h
+against 4.5, the tests 65), against the order's guard of 5.5. The manager's
+checks: 0.05 core-h (191 core-s). The note of V1: none. The second block: 12.0
+core-h used at 11:23 (vector 10, its third process), guard 75. The ceilings of
+the entry of 09:15 stand.
+
+Stage B stands at 105.04 core-h, twelve solves (the second block running).
