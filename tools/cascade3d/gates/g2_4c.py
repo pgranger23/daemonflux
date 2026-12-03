@@ -2,13 +2,18 @@
 ``stageB/PHASE_B4_PLAN.md`` Q3).  No solve.
 
 - (c1) The attachment of every node moved by L = 25 km (E, W, N, S, up, down the
-  line) with the coefficients of the members with offsets: the change of the
-  coefficients Δu_o(c, phi, h) = u(m(c, phi, h, o, 25)) - u(m(c, phi, h)) of the
-  training family (``stageB/b3`` parts; setting of decision 3), interpolated (linear
-  in s = alpha(c, h)/alpha(0, h), periodic linear in phi, linear in h; a member
-  below the ground takes the nearest altitude that has one) and added to the
-  lattice coefficient.  Pass: the half-difference of opposite moves at most 0.5% in
-  every cell.  Reported: every single move and the half-sums against the unmoved
+  line) with the coefficients of the members with offsets built at the nodes of the
+  lattice (decision 3 of ``_1w``): the offset lattice of ``stageB/b7``
+  (``lattice_offset.py``; 12 coarse altitudes, registered s and phi).  A move down
+  the line below the ground: the lattice holds the member at L' < L; rule
+  ``--below`` (proposed "slope": the up/down half-difference there is
+  (u_up - u_down') L / (L + L'); "unmoved": the impossible move takes the unmoved
+  coefficient; "drop": that node's up/down half-difference is 0); the manager fixes
+  it before the gate runs.  Pass: the half-difference of opposite moves at most 0.5%
+  in every cell.  Reported as a cross-check: the first reading, the change of the
+  coefficients interpolated from the training family (``stageB/b3`` parts; linear in
+  s, periodic linear in phi, linear in h; members below the ground from the nearest
+  altitude).  Reported: every single move and the half-sums against the unmoved
   cells; L = 12.5 and 50 km in coefficient space on the held-out lines (the only
   members with those L), as the rms of the half-differences against L.
 - (c2) The layer spacing halved (fine layers against the coarse ones): at most 0.1%.
@@ -130,8 +135,14 @@ def main(argv=None):
     ap.add_argument("--solves", default=BC.SOLVES)
     ap.add_argument("--b3", default=BC.B3)
     ap.add_argument("--outdir", default=None)
+    ap.add_argument("--b7", default=os.path.join(BC.S, "stageB", "b7"))
+    ap.add_argument("--below", choices=("slope", "unmoved", "drop"), default="slope")
+    ap.add_argument("--name", default="G2.4c",
+                    help="output name (a second preview takes another name)")
     a = ap.parse_args(argv)
-    md, js = P.out_paths("G2.4c", a.n, a.preview, a.outdir)
+    if not a.preview and a.name != "G2.4c":
+        raise SystemExit("the gate writes under its own name")
+    md, js = P.out_paths(a.name, a.n, a.preview, a.outdir)
     text = P.gate_text("**G2.4(c) Attachment (gated).", "**G2.14")
     I0, mu0, sv, lat, ks = BC.inputs(a.n, 1, a.solves, a.b3)
     # coefficients of the family in the setting (as the lattice), first 61
@@ -147,18 +158,52 @@ def main(argv=None):
     u0 = AC.lattice_coef(lat, hl)
     grids = training_du(tr, Ut, nk)
     ref = AL.cells(I0, mu0, sv, lat, ks, a.n, "coarse")
+
+    def c1_of(moved):
+        r = {"single": {o: P.move(moved[o], ref) for o in DIRS},
+             "half_difference": {}, "half_sum": {}}
+        for o1, o2 in PAIRS:
+            hd = 0.5 * (moved[o1] - moved[o2]) + ref
+            hs_ = 0.5 * (moved[o1] + moved[o2])
+            r["half_difference"][f"{o1}-{o2}"] = P.move(hd, ref)
+            r["half_sum"][f"{o1}-{o2}"] = P.move(hs_, ref)
+        return r
+
+    # the first reading (interpolated from the training family): cross-check
     moved = {}
     for o in DIRS:
         f = du_func(grids[o])
         moved[o] = AC.cells(I0, mu0, sv, ks, a.n,
                             ucoef=lambda l, s, ph, f=f: u0(l, s, ph) + f(hl[l], s, ph))
-    c1 = {"single": {o: P.move(moved[o], ref) for o in DIRS},
-          "half_difference": {}, "half_sum": {}}
-    for o1, o2 in PAIRS:
-        hd = 0.5 * (moved[o1] - moved[o2]) + ref
-        hs_ = 0.5 * (moved[o1] + moved[o2])
-        c1["half_difference"][f"{o1}-{o2}"] = P.move(hd, ref)
-        c1["half_sum"][f"{o1}-{o2}"] = P.move(hs_, ref)
+    c1_interp = c1_of(moved)
+    # the reading of the gate: the offset lattice
+    import lattice_offset as LO
+
+    lats, Lu = LO.load(a.b7)
+    kk = [int(np.argmin(np.abs(lat[2] - h))) for h in lats["E"][2]]
+    U0c = lat[3][:, :, kk]                              # unmoved, coarse altitudes
+    Lr = Lu["down"][..., None]
+    below = Lu["down"] < LO.L_KM
+    Uup, Udn = lats["up"][3], lats["down"][3]
+    if a.below == "slope":
+        Ueff = Uup - 2.0 * (Uup - Udn) * LO.L_KM / (LO.L_KM + Lr)
+    elif a.below == "unmoved":
+        Ueff = np.where(below[..., None], U0c, Udn)
+    else:
+        Ueff = np.where(below[..., None], Uup, Udn)
+    moved_l = {}
+    for o in DIRS:
+        lo_ = lats[o]
+        if o == "down":
+            lo_ = (lo_[0], lo_[1], lo_[2], Ueff)
+        moved_l[o] = AC.cells(I0, mu0, sv, ks, a.n, ucoef=AC.lattice_coef(lo_, hl))
+    lat_dn = lats["down"]
+    c1 = c1_of(moved_l)
+    c1["single"]["down (as built, L' where below)"] = P.move(
+        AC.cells(I0, mu0, sv, ks, a.n, ucoef=AC.lattice_coef(lat_dn, hl)), ref)
+    c1["below_ground_rule"] = a.below
+    c1["below_ground_nodes_per_layer"] = below.sum(axis=(0, 1)).tolist()
+    c1["interpolated_cross_check"] = c1_interp
     c1["L_scaling_held_out_coefficients"] = held_L_scaling(ho, Uh, a.n)
     fine = AL.cells(I0, mu0, sv, lat, ks, a.n, "fine")
     c2 = P.move(fine, ref)
@@ -180,9 +225,14 @@ def main(argv=None):
                  text)
     if not a.preview:
         L += [f"## Result: **{res['verdict']}**", "", res["what_follows"], ""]
-    L += ["(c1) half-differences of opposite moves by 25 km (largest |ΔK|/K):", ""]
+    L += ["(c1) half-differences of opposite moves by 25 km, the offset lattice "
+          f"(largest |ΔK|/K; below-ground rule '{a.below}', nodes per layer "
+          f"{c1['below_ground_nodes_per_layer']}):", ""]
     for k, v in c1["half_difference"].items():
-        L.append(f"- {k}: {P.fmt(v, LIM_C1)}; cells above 0.5%: {v['n_above_5e-3']}")
+        ci = c1["interpolated_cross_check"]["half_difference"][k]
+        L.append(f"- {k}: {P.fmt(v, LIM_C1)}; cells above 0.5%: {v['n_above_5e-3']}"
+                 f" (interpolated reading: {ci['max']:.3e}, {ci['n_above_5e-3']} "
+                 "cells)")
     L += ["", "Reported: single moves and half-sums against the unmoved cells:", ""]
     for o in DIRS:
         L.append(f"- {o}: {P.fmt(c1['single'][o])}")

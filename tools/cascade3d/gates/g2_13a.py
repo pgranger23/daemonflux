@@ -52,6 +52,25 @@ def held_from_lattice(lat, ho, n):
     return np.array(out)
 
 
+def held_from_offset_lattice(b7, ho, n):
+    """The held-out members with a 25 km offset read at their own place on the
+    offset lattice (R1; linear in h between its 12 altitudes); (indices, (k, n))."""
+    import assemble_coef as AC
+    import family_b as FB
+    import lattice_offset as LO
+
+    lats, _Lu = LO.load(b7)
+    fs = {o: AC.lattice_coef_h(lats[o]) for o in LO.DIRS}
+    idx, out = [], []
+    for q, (c, phi, h, o, L) in enumerate(ho):
+        if o is None or L != LO.L_KM:
+            continue
+        s = FB.alpha_of_c(c, h) / FB.alpha_of_c(0.0, h)
+        idx.append(q)
+        out.append(fs[o](h, s, phi)[:n])
+    return idx, np.array(out)
+
+
 def coef_report(Ul, Up, ho):
     d = Ul - Up
     dim = 53550
@@ -81,8 +100,13 @@ def main(argv=None):
     ap.add_argument("--b3", default=BC.B3)
     ap.add_argument("--b6", default=B6)
     ap.add_argument("--outdir", default=None)
+    ap.add_argument("--b7", default=os.path.join(BC.S, "stageB", "b7"))
+    ap.add_argument("--name", default="G2.13a",
+                    help="output name (a second preview takes another name)")
     a = ap.parse_args(argv)
-    md, js = P.out_paths("G2.13a", a.n, a.preview, a.outdir)
+    if not a.preview and a.name != "G2.13a":
+        raise SystemExit("the gate writes under its own name")
+    md, js = P.out_paths(a.name, a.n, a.preview, a.outdir)
     text = P.gate_text("**G2.13 The lattice of coefficients", "**G2.4(c)")
     I0, mu0, sv, lat1, ks = BC.inputs(a.n, 1, a.solves, a.b3)
     lat2 = FB.load_lattice(a.b6, 2)
@@ -94,6 +118,16 @@ def main(argv=None):
     Up = bz["coef_held_setting"][:, :a.n]
     coef = {"step1": coef_report(held_from_lattice(lat1, ho, a.n), Up, ho),
             "step2": coef_report(held_from_lattice(lat2, ho, a.n), Up, ho)}
+    if os.path.exists(os.path.join(a.b7, "lattice_off_part00of10.npz")):
+        iq, Uo = held_from_offset_lattice(a.b7, ho, a.n)
+        d = Uo - Up[iq]
+        r = np.sqrt((d ** 2).sum(axis=1) / 53550)
+        rp = np.sqrt((Up[iq] ** 2).sum(axis=1) / 53550)
+        coef["offset_lattice_25km_at_own_place"] = {
+            "n_members": len(iq), "rms_diff_max": float(r.max()),
+            "rms_diff_median": float(np.median(r)),
+            "ratio_to_rms_projection_max": float((r / rp).max()),
+            "worst_member": list(ho[iq[int(np.argmax(r))]])}
     ok = bool(mv["max"] <= LIMIT)
     res = {"gate": "G2.13a", "n": a.n, "preview": a.preview, "limit": LIMIT,
            "cells_step2_vs_step1": mv, "held_out_coefficients": coef,
@@ -116,6 +150,13 @@ def main(argv=None):
           f"against their own projections (first {a.n}; rms per entry of the "
           "difference, units of B0):", ""]
     for st, r in coef.items():
+        if st == "offset_lattice_25km_at_own_place":
+            L.append(f"- 25 km members read at their own place on the offset "
+                     f"lattice ({r['n_members']}): largest {r['rms_diff_max']:.2e}, "
+                     f"median {r['rms_diff_median']:.2e}, largest ratio "
+                     f"{r['ratio_to_rms_projection_max']:.2e}; worst "
+                     f"{tuple(r['worst_member'])}")
+            continue
         for key, v in r.items():
             L.append(f"- {st}, {key} ({v['n_members']}): largest "
                      f"{v['rms_diff_max']:.2e}, median {v['rms_diff_median']:.2e}, "
