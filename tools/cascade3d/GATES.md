@@ -6533,3 +6533,119 @@ the PI has been told the result at 26.
 builder's control 0.02; the manager's checks 0.06 before the build and 0.08
 after it; the 125 tables 13.71; G2.11f 0.14.
 Stage B stands at 51.53 core-h, four solves.
+
+**2026-12-03, early morning. The first block ended (seven solves, exit 0): stop
+point 2 is not met, the controls hold, the rebuild at 15 km shows the pattern of
+the direct solve. Order P handed back and checked. G2.11h starts now; the second
+block follows it.**
+
+**Order P, handed back 2026-12-02 20:03.** `c2/solver/WP_SOLVER_REPORT_P.md`
+(sha256 f5285dda…), plan note `stageB/PHASE_B3_PLAN.md` (39345a85…). No solve,
+no table, no existing source file changed. Five new files, committed by the
+manager as `bc12f7d` before any of their runs: `gates/g2_11h.py`,
+`gates/run_g2_11h.sh`, `gates/make_modes_b5.py`, `gates/run_block_B2.sh`,
+`gates/test_stageB_P.py`. Data in `stageB/b5/`. The agent's compute: 26 core-s.
+- The input of G2.11h (`stageB/b5/G2.11h/input_A.npz`, 8bd25f8b…): Δ = x_2 − x_1
+  of member A. Worst entry 1.60e-2, rms per entry 1.45e-3, largest deficit
+  8.4e-4. The rms is 5.3 times that of the truncation of A at n = 51.
+- The control of the entry ("the input equals the difference of the vectors of
+  G2.11f to 1e-12") was read by the agent as three checks, since G2.11f stored no
+  vectors: the rms against the `rms_x2_x1` of member 113 in `G2.11f.json` (0.0);
+  x_1 against the stored vector of draw 1 (0.0); the shares carried into the
+  deficit against Δ (1.0e-15). The manager accepts this reading and adds the
+  check that was missing: Δ against the manager's own vectors of both draws
+  (`draws_check/draw2_vectors.npy`, built for G2.11f's check): 4.4e-16.
+- The deficits of the vectors 7 to 25 (`stageB/b5/inputs/`, list 6b1d0602…): by
+  the code of the registered seven, scale 1. The manager's recomputation from
+  `fmodes` of the registered basis: reaching chains 0.0, never chains 0.0; the
+  same formula on the registered vectors 1 to 6: 0.0 (the control of the check).
+- The view `stageB/b5/view/`: symbolic links to the registered basis, the 16
+  lattice parts and the 26 deficit files, with one list (c03418ec…). It lets the
+  report and G2.12 read n = 26 through their option `--b3` with no code change.
+  The 26 entries equal the two source lists in sha256 and scale.
+- The manager's further checks (`c2/manager/stageB_check/P_check/`): the 7 new
+  tests and the 16 of G2.11e and of the first block, 23 passed (3.1 core-s);
+  both drivers read against the drivers that ran (reductions of
+  `run_g2_11e.sh` and `run_block_B1.sh`; both refuse to start before the report
+  of the first block exists). The part of Δ outside the first 26 and 51
+  vectors of the registered basis has 92.8% and 91.3% of the norm of Δ.
+- Not tested: the real run path of the two new drivers (dry runs only).
+
+**The first block.** `gates/run_block_B1.sh --commit 9075ac0 --cores 0-3`,
+started 2026-12-02 19:55:43, driver exit 0 at 2026-12-03 05:05:23. Vectors 0 to
+6, 28 processes, every one exit 0. Log `logs/run_block_B1_20261202.log`
+(d239a7e6…); `stageB/solves/vec_00` … `vec_06/`.
+- The checks (`stageB/solves/checks.jsonl`, 57 lines, edaf00e0…): the primal bit
+  for bit in 28 of 28; control (i), the sum over layers and branches against
+  the unsplit response, 28 of 28, largest 1.6e-15; control (ii), the cells of
+  vector 0 against `caps_G29/level1`, bit for bit.
+- Compute: 23.29 core-h in the 28 time files (3.26 to 3.53 per vector), peak
+  19.86 GB; the guard of 30 was not reached. The checks after each process and
+  the report are not timed by the driver: at most 0.10 core-h [e].
+
+**The report of the block** (`stageB/block_n07/report.md` cbe40b80…, `.json`
+9df23df0…, `cells.npz` 8ec5df19…; no gate). The cells are 4 species × 10 bands
+(0.1 to 10 GeV, ascending) × 10 rows of cos Z (0 to 1, ascending) × 12 azimuth
+bins.
+- Stop point 2. The node-local cells at n = 7 against the uniform cells of
+  `caps_G29/level1`: largest move 15.498% at [0, 0, 0, 0]; 896 cells above
+  0.5%. The criterion (no cell moves by more than 0.5%) is not met: the
+  treatment is needed in this form, the work goes on.
+- Where the cells move [manager's count]: largest move per band 15.5, 14.6,
+  12.8, 10.3, 8.1, 6.6, 4.8, 2.9, 1.5, 0.61%; per row 15.5, 5.6, 2.7, 1.5, 0.87,
+  0.50, 0.28, 0.15, 0.094, 0.057%; per species 15.5, 14.8, 14.9, 14.9%. Signed
+  −11.7% to +15.5%, 54% of the cells up. 1570 cells above 0.1%; median 0.028%.
+- Control (iii): every layer at h = 0 against the unsplit cells of vector 0:
+  1.3e-15 (limit 1e-12). The scheme's uniform attachment at h = 0 against
+  `caps_G29/level1`: 1.3e-15.
+- Reported: the cells with m(d, h) itself against the setting: 0.430% at most;
+  δ = m(0, 0) − v_0 in the registered measure: largest entry 2.04e-2, rms 1.6e-3.
+- The uniform attachment at 15 km rebuilt from the seven vectors and the
+  lattice, against the direct solve on record. The moves against h = 0: rebuilt
+  12.53% at most; direct (`caps15_M8/V_A_rot` against `caps_M8/cap10_A`) 12.43%
+  (the 12.63% of G2.4(b) is `V_A` before the rotation; recomputed 12.63%).
+  Largest difference of the two moves 0.27% at [0, 4, 0, 11]; correlation
+  0.9992. [Manager's count: rms of the difference 0.057%; 389 cells above 0.1%,
+  1362 above 0.05%; largest per band 0.19, 0.18, 0.21, 0.25, 0.27, 0.24, 0.22,
+  0.18, 0.12, 0.05%.] The agent expected a correlation above 0.9 and a
+  difference of a few percent at n = 7.
+- The node-local cells against the rebuilt uniform cells at 15 km [manager's
+  count]: 2.95% at most, at [0, 2, 0, 0]; 496 cells above 0.5%, 1092 above 0.1%.
+- The manager's check (`c2/manager/stageB_check/B1_result/check_block1.py`,
+  `.json`; 0.2 core-s): every number of the report recomputed from its
+  `cells.npz` and from the cells of the direct solves on record: equal.
+
+**The manager's reading.**
+- Stop point 2 is not met, no control failed, the rebuild shows the pattern. By
+  the sequence fixed in the last entry the work goes on without waiting; the PI
+  is told and can stop it at any time.
+- What the rebuild says: two routes to the same uniform attachment (seven
+  vectors with the layered response and the lattice; the direct solve of
+  G2.4(b)) agree to 0.27% of the flux on a move of 12.5%. The difference holds
+  the five causes the agent named (traced tables against the identity, the
+  grid, level 0 against 1, the stencil of `V_A`, the truncation); it is no gate.
+- What it does not say: that the node-local cells are right to 0.1%. That is
+  the matter of G2.12 (the truncation), G2.13 (the lattice, the residual) and
+  G2.4(c) (the layers), all as registered.
+
+**What runs now.**
+- G2.11h (one solve, reported, no gate, no rule; its text is in the last
+  entry): `gates/run_g2_11h.sh --commit bc12f7d --cores 0-3`. Its export
+  `stageB/code_bc12f7d/` differs from that of the first block by the functions
+  of the draws in `family_b.py` (the registered path bit for bit) and by new
+  files; the primal check of the driver (bit for bit against `caps_G29/level1`)
+  guards the solve path. Guard 4 core-h. Result `gates/G2.11h/`, to the PI.
+- Then the second block (vectors 7 to 25): `gates/run_block_B2.sh --commit
+  9075ac0 --cores 0-3`, the export of the first block. About 66 to 68 core-h,
+  25 hours; guard 75. At its end the report at n = 26 and G2.12 at n = 26
+  through the view. The manager renews the Kerberos ticket and the AFS token
+  before the start and during the run; an interrupted driver is restarted with
+  the same command (finished processes are skipped).
+- The order to the agent for the time of the second block (the scripts of G2.13,
+  G2.4(c), G2.14) follows in the next entry, with the result of G2.11h.
+- G2.13(b) stands as registered and is not run before the PI has answered.
+
+**Compute.** Since the last entry: the agent (order P) 0.007 core-h; the
+manager's checks 0.003; the first block 23.29, its untimed checks and report at
+most 0.10 [e]. Of the ceiling of this step (about 113): 23.4 spent.
+Stage B stands at 74.93 core-h, eleven solves.
