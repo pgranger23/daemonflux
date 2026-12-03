@@ -7230,3 +7230,330 @@ lines), and the manager's review of it.**
 - Beyond n = 26 nothing is spent before the PI has been told the result at 26.
 
 Stage B stands at 99.26 core-h, twelve solves (the second block running).
+
+**2026-12-03, 08:50. Order S handed back and checked. The preview of G2.14 lies
+far outside the limit of its rule and goes to the PI, with the reading of k.
+Only the branch "in" has weight in the cells (manager's check). The preview of
+G2.4(c1) with the vertical node corrected stays outside its limit. The second
+note of stage 2 read; G2.15(a1), the toy of stage 2, registered as a code gate.
+Order T, written before its work.**
+
+**Hand-back of order S, and the manager's checks.**
+- First part (08:10): `gates/g2_12_setting.py` and its test, report
+  `WP_SOLVER_REPORT_S_S4.md` (sha256 67d4e2b4…). The manager's run of the test:
+  2 passed. The manager's look at n = 7
+  (`manager/stageB_check/S_check/look_readings_n07.*`): the script's cells in
+  the two readings differ by 0.0948% at [0, 1, 0, 0], 128 cells above 0.05%,
+  equal to the preview R3 of order R to the last digit. Committed unchanged
+  before the second block ends (commit cd7d89e), as decision 2 of the entry
+  before this one asks.
+- Second part (08:22, addendum 08:38): report `WP_SOLVER_REPORT_S.md` (134
+  lines, sha256 18e28ad4…; with the addendum 152 lines, sha256 74e33ea8…). No
+  boundary solve, no table, nothing in the results directory, no commit.
+- Sources: five of the fourteen files of decision 8 changed, one new file.
+
+  | file | sha256 before | after |
+  |---|---|---|
+  | `lattice_offset.py` | 5a91b1bb… | 0645644f… |
+  | `gates/test_stageB_R.py` | cb4b1d5b… | 811dd47e… |
+  | `gates/g2_4c.py` | ac32d36b… | de250ab5… |
+  | `gates/g2_13a.py` | 7bf99259… | aec181f4… |
+  | `gates/g2_14.py` | 2bf59c82… | 90ad44fa… |
+  | `gates/preview_s2_proxy.py` | new | 0e78310a… |
+
+  `git status` showed these six and nothing else. `lattice_interp.py`
+  (b976be6a…) and `assemble_coef.py` (89a56c18…), which the committed script of
+  G2.12 reads through, are unchanged (the manager told the agent at 08:10 that
+  they stay as they are: a change of the reading is a change of the setting and
+  comes as a proposal with numbers). `family.py` and `solver3d.py` unchanged.
+  Every preview quotes the sha256 of its script as committed.
+- Tests in the manager's run: 14 passed (`test_stageB_R.py` with the two new
+  tests of the vertical node, `test_stageB_Q.py`; 16.7 core-s).
+- The six files are committed unchanged (commit eea7f64), before any gate runs.
+- Data, all new: `stageB/b7v/` (the 576 points up and down at s = 0, rebuilt);
+  in `stageB/b8_g214/` the lattices of the two conventions at the 12 altitudes
+  of the coarse layers (five files each); `stageB/STAGE2_DESIGN_v2.md` (316
+  lines, sha256 b07b0b6c…); three previews in `stageB/preview_n07/`.
+
+**S1, the vertical node.**
+- The correction is made where the lattice is built (`lattice_offset.py`): at
+  s = 0 the moves up and down are the unmoved registered member at h ± 25 km.
+  `stageB/b7/` is not touched; the 576 points are in `stageB/b7v/` and `load`
+  takes them from there. `family.offset_point` itself is corrected after the
+  block, with a test (decision 4 of the entry before this one).
+- Tests: at s = 0 no coefficient depends on φ (1e-12); the member moved up is
+  the registered member at h + 25 km (1e-12); the norm of the half-sum up–down
+  at s = 0 is 0.054, against 10.5 before and 0.011 to 0.016 at the other s.
+- No other product has the degeneracy (the agent's search: none of the 1159
+  members of G2.11b, none of the registered family).
+
+**The previews of order S (n = 7, first block; no run of a gate; the limit of
+the gate beside the numbers).**
+- G2.4(c) with the vertical node corrected (`G2.4c_R1v_n07_preview.md`, script
+  `g2_4c.py` de250ab5…; the scheme's reading, the rule "slope" below the
+  ground). Limit of (c1): 0.5% in every cell.
+
+  | (c1), half-difference of opposite moves by 25 km | largest | cells > 0.5% |
+  |---|---|---|
+  | east–west | 0.196% at [0, 4, 0, 0] | 0 |
+  | north–south | 1.739% at [0, 2, 1, 3] | 2363 |
+  | up–down | 1.118% at [0, 0, 0, 0] | 253 |
+
+  Single moves up and down: 1.12% and 1.11% (15.5% and 14.1% before the
+  correction). Half-sums: 0.020%, 0.021%, 0.057% (up–down 14.8% before). The
+  bilinear reading gives the same to 0.01% (up–down 222 cells). (c2), the
+  spacing of the layers halved: 0.021% (limit 0.1%). (c3), reported: 0.087%.
+  Outside the limit of (c1) in two of the three pairs, as in the preview of
+  order R. The defect of the vertical node is gone and changes nothing in this.
+- The proxy of stage 2 without a solve (`S2_proxy_n07_preview.md`, script
+  `preview_s2_proxy.py` 0e78310a…). The move of the cells per km of offset of
+  the point where the deficit is read:
+
+  | offset of 1 km | largest \|ΔK\|/K | cells > 0.1% |
+  |---|---|---|
+  | vertical (fixed position and frame) | 0.117% at [0, 4, 1, 4] | 10 |
+  | horizontal, along the azimuth of the line | 0.050% at [0, 0, 1, 0] | 0 |
+
+  By row (cos Z from 0 to 1) the vertical one falls from 0.10–0.12% to 0.012%.
+  2304 reads of the vertical derivative were clipped at s = 1. The km
+  themselves are not known: with the note's assumed offsets (vertical 0.2 to
+  2 km, horizontal 0.5 to 4 km) the term is of order 0.05% to 0.4% [e].
+- G2.14, the first reading (`G2.14_n07_preview.md`, script `g2_14.py`
+  90ad44fa…; the lattices of both conventions at the 12 coarse altitudes; the
+  same 7 modes). Limit of the rule: 0.5%. By branch against the tables'
+  convention, largest |ΔK|/K: 2.776% at [0, 4, 0, 11]; 929 cells above 0.5%
+  (the bilinear reading: 2.783%).
+
+  The share of the change between the conventions (all 1137 members, the
+  registered measure) that the first registered vectors hold:
+
+  | | first 7 | first 26 | first 61 |
+  |---|---|---|---|
+  | in | 0.288 | 0.354 | 0.377 |
+  | out | 0.306 | 0.359 | 0.383 |
+  | both | 0.297 | 0.357 | 0.380 |
+
+  Every member reads only nodes with a table (`G2.14_tables.json`: 627 members
+  checked). The reading with the k modes needs their solves (not made).
+
+**The manager's check of the first reading of G2.14 (n = 7; open material;
+`manager/stageB_check/S_check/look_g214_n07.*` and `look_branch1.*`).**
+- Null: with the coefficients of the tables' convention on both branches the
+  cells are those of the scheme, exactly (largest difference 0).
+- The preview is reproduced to the last digit (2.776%, [0, 4, 0, 11], 929
+  cells).
+- The whole move comes from branch 0 ("in"). With "out" on branch 1 alone no
+  cell moves at all. The reason: branch 1 of the stored response by layer is
+  zero in every entry of the 28 tangent files of the first block. The lines
+  that the cells read arrive at the ground with μ0 from 0 to 1; a particle on
+  them descends all the way, so they have no segment after a tangent point.
+  For the cells of a detector at the ground "by branch" therefore means the
+  convention "in" on every segment. The lattice and the family "out" carry no
+  weight in the cells: about half of the 2.14 core-h of S3 and of the 1.31
+  core-h of the families of R4 was not needed for the cells (the gate's text
+  names both branches and the manager ordered both).
+- Where the move is: by row (cos Z from 0 to 1) 2.78, 2.32, 1.75, 1.18, 0.97,
+  0.94, 0.88, 0.79, 0.67, 0.51%: every row is above the 0.5% of the rule. By
+  energy band 0.82, 1.08, 1.82, 2.45, 2.78, 2.63, 2.04, 1.18, 0.56, 0.24%. By
+  species 2.78, 2.39, 2.58, 2.64%. 2794 of the 4800 cells move by more than
+  0.1%. The sign is mixed: row 0 holds −2.78% to +1.58%; the mean over a row
+  is small (−0.03% in row 0, +0.17% at the vertical).
+- In the coefficients: the rms change between the conventions of the first 7
+  coefficients grows with the altitude of the layer (0.008 at 0.5 km, 0.15 at
+  12 km, 0.52 at 50 km) and hardly depends on s. For the vectors 4, 5 and 6
+  the change is as large as the coefficient itself (0.42, 0.53, 0.20 against
+  0.38, 0.26, 0.11 in the tables' convention). This is as the geometry says:
+  in the tables' convention a tangent line through a point at altitude h is
+  read at the point's own ground position, while its tangent point lies up to
+  7.2° of arc away at h = 50 km (about 800 km on the ground), 3.5° at 12 km.
+
+**What follows for G2.14 (the manager's reading; no gate text and no limit is
+changed).**
+- A preview is no run of the gate. This one lies outside the limit of the rule
+  by a factor of more than 5, in every row, with 7 modes that hold less than a
+  third of the change. The manager plans on the attachment by branch becoming
+  the setting when the gate runs (rule 4); the gate itself runs once, at the n
+  that G2.12 fixes, with the modes that k names.
+- Decision 6 of the entry before this one applies: the first reading moves a
+  cell by more than 0.5%, so the reading of k goes to the PI with these numbers
+  before a mode is solved. k has no value in the accepted reading
+  (`union_k.json`: the union does not reach the 3e-3 of the tables within 61
+  vectors).
+- The manager's recommendation to the PI, fixed here before any extra mode
+  exists: k is read by convergence in the cells, with the measure and the limit
+  of G2.12. The extra modes are the leading directions of the part of the
+  family "in" that lies outside the registered vectors used, in an order fixed
+  before the first of them is solved. They are solved in blocks of 5. The
+  reading ends when two successive blocks each move no cell by more than 0.1%
+  of K. The 0.5% of G2.14 is then read on those cells. A block of 5 costs about
+  17.5 core-h and 6.7 h with one solve at a time. The number of blocks is not
+  known: the plan's k = 3 to 10 was an estimate made before the share above was
+  known. The sizing of T1 comes first.
+- The reading is registered, in a later entry, before the first extra mode is
+  solved. No extra mode is solved before the second block has ended and the PI
+  has been told the result at 26. The PI can say otherwise at any time.
+- The result of G2.12 at 26 will be a statement on the registered vectors in
+  the tables' convention. If the attachment by branch becomes the setting, the
+  sum has to be shown to converge again in that setting, with the extra modes.
+  The 26 solves stay in use: the registered vectors are part of the basis in
+  either convention.
+- The previews of G2.4(c) and of the proxy above are in the tables' convention.
+  With the attachment by branch as the setting the lattices behind them (step 1
+  at the 36 altitudes, step 2, the offsets) are built again in the convention
+  "in"; the list and the cost are asked in T1.
+
+**The second note of stage 2 (`STAGE2_DESIGN_v2.md`), the manager's review.**
+- The note checks the manager's review of the first note by the equations and
+  finds it right: the first note's term was the first order about a member
+  attached at the top of the column, and it does not vanish when every particle
+  stays on its line. The corrected term, form (B): the sum over j of
+  ∇⊥u_j · A_j + ∂z u_j B_j, with L A_j = −Ω⊥ F_j^c, L B_j = −Ω_z F_j^c and zero
+  boundary data, F_j^c the collided part of the response to the vector j. The
+  manager derived (B) again in flat geometry and finds it right. Taking the
+  uncollided part out is exact and removes a part that would otherwise cancel
+  only up to the truncation in angle.
+- What the manager adds:
+  1. Curved geometry. The note bounds the terms from the turning of the frames
+     at 1e-2 of the term for paths of 50 km. The flat toy cannot test this. The
+     only test of it is (c1) with the term, in the solver. The gates of stage 2
+     will say so.
+  2. The forward-only test in the solver, with the uncollided part taken out,
+     tests the split and nothing else. It stays as a test of the code; it is no
+     test of the term.
+  3. The 2304 clipped reads of ∂z u at s = 1 are in the rows near the horizon,
+     where the term is largest. One-sided differences (towards the higher
+     altitude, where s′ < s) take their place; no clipped read enters a gated
+     number uncounted.
+  4. The pilot's vectors and orders are chosen by their share in the proxy, not
+     by their index (the single moves of the vectors at n = 7 do not fall in
+     the order of the index: 9.3, 2.2, 3.4, 1.0, 0.6, 0.2%).
+  5. Memory: batches of 8 states (about 28 GB [e]) do not fit beside a solve of
+     a block (19.9 GB) under the 35 GB. A solve of stage 2 takes the one solve
+     slot.
+  6. The texts of the gates are the manager's to register, each before its run.
+     The rule proposed for the pilot ("below 0.1%: stage 2 stops there") cannot
+     set G2.4(c1) aside: whether a failed (c1) is taken as a known limit is the
+     PI's call (rule 2).
+  7. The identity behind the term, Ω·∇m(Ω) = 0, holds for members read along
+     true lines through the point. In the tables' convention the tangent nodes
+     are not read so. The attachment by branch is thus also a condition for
+     stage 2 at the tangent nodes, and the gradients of stage 2 are then taken
+     in the convention "in". G2.14 comes before any solve of stage 2.
+- Cost of stage 2 as the note gives it [e]: 85 tangent states per vector, about
+  18 core-h (15 to 30); the pilot (vectors 0 and 1, orders 0 to 2) about 11
+  core-h; vectors 0 and 1 at all orders 36 (30 to 60); vectors 0 to 6: 125 (105
+  to 210); all 26: 470 (390 to 780). A lattice of offsets at 12.5 km: about 4.6
+  core-h. Two changes in `solver3d.py` cannot be avoided (a tangent with a
+  volume source formed from other tangents of the batch; the split of the
+  angular source into its forward part and the rest); they wait for the end of
+  the block.
+
+**Decisions of the manager.**
+1. G2.14: as written above. The reading of k goes to the PI now. The sizing
+   without a solve comes first (T1).
+2. The order of the work after the block: G2.12 at 26 in both readings, to the
+   PI; then the convention (the extra modes, G2.14); the solves of stage 2 only
+   after that. The attachment by branch is the larger effect (2.8% at n = 7
+   against 0.05 to 0.4% [e] for the term of stage 2), and stage 2 rests on it.
+3. Stage 2: the toy is released, in new files only, behind the code gate
+   G2.15(a1) below. Not released: any change of `solver3d.py`, any solve of
+   stage 2, the lattice at 12.5 km. The cost of the pilot goes to the PI before
+   it is spent. The other gates of stage 2 are registered before the first
+   solve of stage 2, with points 1, 2 and 6 of the review.
+4. The previews outside a limit go to the PI now with these numbers: G2.14 (the
+   0.5% of the rule) and G2.4(c1) (north–south and up–down). No gate text and
+   no limit is changed. The question on G2.13(b) is still with the PI; it
+   stands as registered and is not run.
+
+**G2.15(a1) The toy of stage 2 (code gate).** Registered here, before the toy
+exists. A flat toy, the directions in the (x, z) plane, the kernels of
+`kernelset.toy_cascade` with an angular law. Each primary reads the deficit of
+its own line, D(x_t, Ω), at the top. The reference is the field at the node
+from a direct solve on an (x, z) grid along the characteristics, with no
+column. e1 is the reference minus stage 1 (the member attached at the node).
+The toy is set so that |e1| is at least 1% of the field where the limits below
+are read (else the test could not fail).
+- (i) Kernels that keep every direction, the same D as in (ii): the source of
+  (B) and its term are at most 1e-12 of the field of stage 1; the two parts of
+  form (A) cancel to 1e-10 of either; the term of the first note alone is not
+  zero (more than 1e-3 of the field).
+- (ii) D linear in x_t, kernels with an angular law: |reference − (stage 1 +
+  (B))| is at most 2% of |e1| on the finest grid, and not larger there than on
+  the grid of twice the step; (A) and (B) agree within the same 2% of |e1|;
+  with the first note's term in place of (B) the difference is more than 20% of
+  |e1|.
+- (iii) D quadratic in x_t: the residual of stage 1 + (B) at the scales L, 2L
+  and 4L of D falls by a factor between 3.5 and 4.5 at each doubling.
+- (iv) The coupling of the azimuth orders in the solver's representation:
+  multiplying by Ω⊥ maps the order m to m ± 1, multiplying by Ω_z keeps m, to
+  1e-14 on an analytic field.
+- Pass: all four. One script (`gates/g2_15a.py`) evaluates them and writes one
+  result file; the manager runs it after the files are committed. If the agent
+  finds, before the script is run, that a limit cannot be read as written for a
+  reason of the toy, the agent says so with the reason and the manager enters
+  the change before the run. After the run rule 2 holds.
+- What the gate does not show: the term in the solver's curved geometry (point
+  1 of the review) and the size of the term in the cells.
+
+**Order T (to the solver agent; written before its work).**
+- T1, first, without a solve (guard 0.5 core-h): the sizing of the attachment
+  by branch.
+  - a. The manager's finding that only "in" has weight in the cells (the files
+    `manager/stageB_check/S_check/look_g214_n07.{py,log}` and
+    `look_branch1.{py,log}`, which the agent may read): confirm or refute from
+    the code. What the entry of a tangent node of a member stands for at a
+    point Y, and what the reading "in" on every segment leaves out (the
+    particles that pass Y ascending, their tangent point behind them): a number
+    for their weight from the solver's own quantities, by altitude and tangent
+    height.
+  - b. The family "in" alone: the part outside the first n registered vectors
+    (n = 7 and 26): its spectrum; the share held and the worst entry with
+    k = 0, 5, 10, 15, 20, 30, 40, 60, 80 extra modes; where the change sits
+    (tangent height, altitude, azimuth order, energy).
+  - c. An order of the extra modes by their expected weight in the cells, and
+    what can be said without a solve of the size in the cells of what lies
+    outside the span [e].
+  - d. The partial sums of the registered vectors at n = 7 in the reading "in"
+    (as the preview Q0 of order Q), beside those in the tables' convention.
+  - e. The manager's reading of k above: a comment, and a better one if there
+    is.
+  - f. What is built again if the attachment by branch becomes the setting
+    (lattices, inputs of gates, the offsets), with cost [e]; what changes for
+    stage 2 (point 7 of the review).
+  - g. The inputs of the first 10 extra modes in the proposed order, in a new
+    directory `stageB/b9_in/`, with their sha256, and a driver for a block of
+    them as a new file, tried dry only (as for the second block). No solve.
+
+  T1 is handed back before T2 starts (`WP_SOLVER_REPORT_T1.md`).
+- T2 (guard 1 core-h): the toy of stage 2 for G2.15(a1), in new files only
+  (`stage2_toy.py`, `gates/g2_15a.py`, `gates/test_stage2_toy.py`). The agent
+  does not run the gate's script into the results directory; a dry run into
+  `stageB/stage2/toy/` is allowed. With it a short addendum to the note
+  (`stageB/STAGE2_DESIGN_v2_ADD.md`, new) on points 1 to 7 of the review: the
+  one-sided differences; the share of the proxy by vector and by azimuth order,
+  for the choice of the pilot's content; what tests the curved geometry.
+- Limits: no boundary solve; no table built; cores 8–19, at most 12 at a time
+  (the block holds 0–3); memory 10 GB in all; everything timed; nothing written
+  in the results directory `c2/solver/gates/`; nothing overwritten; no commit;
+  no existing source file of `tools/cascade3d/` is changed (new files only:
+  the leave of decision 8 for the fourteen files ends here); the closed
+  material and the memory directory stay closed, as in every order.
+
+**Compute.**
+- Order S [m, the agent's time files]: 2.80 core-h (10 084 core-s). S3, the
+  lattices of the two conventions: 2.14 (guard 4.5). S1, the rebuild: 0.17
+  (guard 0.5). The rest 0.50 against its guard of 1: the preview of G2.4(c)
+  0.29, the preview of G2.14 0.07, the proxy 0.06, the tests 0.08.
+- The manager's checks of S: 0.17 core-h [m] (the first part 0.090; the tests
+  and the looks at G2.14 0.079).
+- Guards of order T: 1.5 core-h (T1 0.5, T2 1).
+- The ceiling of this step stays at about 142 core-h. Spent of it so far: about
+  50.5 (the first block 23.39, G2.11h 3.53, order Q 12.78, order R 8.01, order
+  S 2.80). The second block (guard 75) runs: vector 7 is done, vector 8 of 7 to
+  25 is being solved (4.54 core-h used at 08:27). The extra modes of G2.14 are
+  not in this ceiling: a block of 5 is about 17.5 core-h. The ceiling for them
+  is set, and told to the PI, with the sizing of T1 and before the first of
+  them is solved.
+- Beyond n = 26 nothing is spent before the PI has been told the result at 26.
+
+Stage B stands at 102.23 core-h, twelve solves (the second block running).
