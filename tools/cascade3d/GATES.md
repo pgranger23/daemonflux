@@ -6952,3 +6952,281 @@ sum).**
 - Beyond n = 26 nothing is spent before the PI has been told the result at 26.
 
 Stage B stands at 91.25 core-h, twelve solves (the second block running).
+
+**2026-12-03, 08:05. Order R handed back and checked. The cubic reading of the
+lattice becomes the scheme's setting. The preview of G2.4(c1) with true offsets
+lies outside the limit and goes to the PI. A defect at the vertical node of the
+lattice with offsets (manager's check). The design note of stage 2 goes back
+with a question. Order S, written before its work.**
+
+**Hand-back of order R, and the manager's checks.**
+- Report `WP_SOLVER_REPORT_R.md` (sha256 61a0ec6d…, 165 lines, with two
+  addenda). No boundary solve, no table, nothing in `gates/`, no commit.
+- Sources: two files of order Q changed (`gates/g2_4c.py` a2e816ea… → ac32d36b…,
+  `gates/g2_13a.py` 4674551d… → 7bf99259…), five new files
+  (`lattice_offset.py`, `lattice_interp.py`, `gates/preview_r3.py`,
+  `gates/preview_r2_proxy.py`, `gates/test_stageB_R.py`). `git status` showed
+  these seven and nothing else. Every sha256 equals the one in the report and
+  the one quoted in its preview.
+- Tests in the manager's run: 12 passed (`test_stageB_R.py`, `test_stageB_Q.py`;
+  15.7 core-s). Files in `manager/stageB_check/R_check/`.
+- The seven files are committed unchanged (commit 8c06264), before any gate
+  runs.
+- Data, all new: the lattice of members with offsets `stageB/b7/` (19 008
+  points: L = 25 km, six directions, the 12 altitudes of the coarse layers);
+  the families "in" and "out" and the reading of k in `stageB/b8_g214/`; the
+  estimates of the design note in `stageB/stage2/`; four previews in
+  `stageB/preview_n07/`.
+- Not done by the agent, and said so: the two lattices of G2.14 (R4 stopped at
+  its guard: 5.0 core-h projected against 4) and with them the preview of the
+  first reading.
+
+**The previews of order R (n = 7, first block; no run of a gate; the limit of the
+gate beside the numbers).**
+- R3, the step of the lattice (`R3_lattice_step_n07_preview.md`, script
+  `preview_r3.py` 942bc947…). Limit of G2.13(a): 0.05% of K in every cell.
+
+  | cells compared | largest \|ΔK\|/K | cells > 0.05% |
+  |---|---|---|
+  | step 1 against step 2, both read bilinear (the scheme so far) | 0.072% | 84 |
+  | step 1 against step 2, both read with a cubic | 0.0047% | 0 |
+  | step 2: bilinear against cubic | 0.025% | 0 |
+  | step 1: bilinear against cubic | 0.095% | 128 |
+
+  The cubic is Catmull–Rom in (s, φ), periodic in φ, one-sided at the ends in
+  s. The coefficients of step 1 read at the 8928 nodes that only step 2 has:
+  rms 1.29e-4 (bilinear), 9.5e-5 (cubic). A lattice of a quarter of the step
+  would cost about 52 core-h [e].
+- G2.4(c1) with the lattice of members with offsets
+  (`G2.4c_R1_n07_preview.md`, script `g2_4c.py` ac32d36b…, rule "slope" below
+  the ground). Limit: half-difference of opposite moves 0.5% in every cell.
+
+  | moves | half-difference | cells > 0.5% | interpolated reading (order Q) |
+  |---|---|---|---|
+  | east–west | 0.197% at [0,4,0,0] | 0 | 0.130% |
+  | north–south | 1.738% at [0,2,1,3] | 2363 | 1.732% |
+  | up–down the line | 1.110% at [0,0,0,0] | 392 | 1.003% |
+
+  Single moves: east 0.214%, west 0.183%, north 1.752%, south 1.723%; up 15.5%,
+  down 14.1% at [0,3,6,2]. Half-sums: east–west 0.017%, north–south 0.021%,
+  up–down 14.8% at [0,3,6,2]. The numbers of the moves up and down are touched
+  by the defect below. Held-out lines, coefficients, rms of the half-difference
+  at L = 12.5 / 25 / 50 km: east–west 1.39e-2 / 2.91e-2 / 5.16e-2, north–south
+  4.75e-2 / 9.49e-2 / 1.90e-1, up–down 3.92e-2 / 7.88e-2 / 1.56e-1.
+  (c2) 0.021% (limit 0.1%); (c3) 0.086% (reported).
+- The proxy of the first-order term (`R2_proxy_n07_preview.md`, script
+  `preview_r2_proxy.py` 9e45edd6…): 0.050% of K per km of an assumed mean offset
+  along the horizontal projection of each line, nearly the same in every row.
+  An estimate, horizontal part only, no measurement.
+- G2.14, the number k (`b8_g214/union_k.json`): in the measure of G2.11 the
+  convention of the tables reaches 0.003 at r = 261; the union family (tables,
+  in, out) does not reach it up to r = 300. In the accepted reading k has no
+  value. Worst entry at 7 / 26 / 51 / 61 vectors: tables 0.019 / 0.0071 /
+  0.0058 / 0.0057; union 0.080 / 0.039 / 0.037 / 0.014.
+
+**A defect at the vertical node of the lattice with offsets (manager's check).**
+- What: for a move up or down the line, `family.offset_point` takes the azimuth
+  of the line at the moved point from its horizontal components. On the vertical
+  line (c = 1, the node s = 0) these are zero; the azimuth comes out as 0 and
+  the frame is turned by −φ. The members up and down at s = 0 are built in that
+  turned frame: 552 of the 19 008 points (23 azimuths, 12 altitudes, two
+  directions; φ = 0 is right).
+- Shown by (`R_check/look_vertical.log`, `look_updown.py`): the rotation
+  returned at c = 1 is −15°, −30°, −90° at φ = 15°, 30°, 90° (0.02° at
+  c = 0.9); at s = 0 the first five coefficients do not depend on φ for the
+  unmoved member and the moves east and north (spread 0), and spread by 0.7 to
+  1.8 for the moves up and down; the norm of the up–down half-sum (first 7
+  coefficients, rms over φ and h) is 10.5 at s = 0 against 0.011 to 0.016 at
+  the ten other s.
+- Where it enters the cells: a line with c above that of s = 0.1 is read
+  between the nodes s = 0 and s = 0.1. That c is 0.06 at 0.5 km, 0.19 at 5 km,
+  0.29 at 12 km and 0.53 at 50 km: row 0 in the lowest layer only, row 1 in the
+  four lowest, the rows from 2 on in six layers or more.
+- Not touched: the moves east, west, north and south (their frame comes from
+  the geodesic); the registered family, whose members up and down at c = 1 all
+  have φ = 0 (10 training members, no held-out one; `look_members.log`), so the
+  registered basis, G2.11 and its family, the inputs of the solves and the
+  previews of order Q stand.
+- For the preview above: north–south and east–west stand. Up–down stands in the
+  rows 0 and 1 (1.11% and 1.01%; the half-sums there are 0.012% and 0.010%, as
+  small as those of the other moves).
+  Up–down in the rows 2 to 9, the single moves up and down and the up–down
+  half-sum are not read. After the correction the preview is made again under
+  a new name; this one stays as written.
+
+**Reading (manager).**
+- The step of the lattice: the error seen in the preview of order Q is one of
+  the reading, not of the lattice. With a cubic the registered lattice agrees
+  with the finer one fifteen times better, ten times inside the limit at n = 7.
+- G2.4(c1): with true offsets the reading of order Q is confirmed. North–south
+  1.74% and up–down 1.1% against 0.5%, linear in L, half-sums of 0.02% where
+  they can be read. East–west is inside. (c1) is expected to fail at the n of
+  G2.12, as the bound it is: it moves every attachment by one parent scale.
+- The size of the first-order term itself is not known. The proxy gives 0.05%
+  per km of mean horizontal offset; the note expects 1 to 7 km and a partial
+  cancellation; neither holds the vertical part (see the review below).
+- G2.14: the families in both conventions span directions that the family of
+  the tables' convention does not hold at the same rank (worst entry 0.080
+  against 0.019 at 7 vectors). A first reading "with the same modes" can
+  therefore come out small because the modes do not see the change. It is read
+  with that beside it.
+
+**The design note of stage 2 (`stageB/STAGE2_DESIGN.md`, sha256 9de6d794…, 338
+lines), and the manager's review of it.**
+- The note: the first-order term is Σ_j ∇u_j(Y) · H_j, with ∇u_j from the
+  lattice of R1 by central differences and H_j the column solve with no boundary
+  deficit and the volume source −Ω_⊥ F_j (F_j the full field of vector j's
+  solve). It says: "Only the horizontal part of a move enters ∇_X. The vertical
+  part is the column's own coordinate and is exact." Size expected 0.03 to 0.3%
+  at the horizon [e]. Pilot: vectors 0 and 1 at the azimuth orders 0 to 2, about
+  7 core-h; vectors 0–1 at all orders 20–40; vectors 0–6 70–140; all 26
+  260–520 core-h [e]. Proposed gates G2.15(a) to (d) and (c1) with the source.
+- The review (open material only; a derivation, not a result):
+  1. The member of the scheme is attached at the node Y(h_l) on the line of
+     sight: every chain passes through Y (`DESIGN_NOTE_ALTITUDE.md`). The
+     column solved with it carries m(Y) at every altitude. The true field
+     carries at a point P the member of P. To first order
+     m(P) = m(Y) + (P − Y) · ∇m with all three components, and along each line
+     the deficit is constant: Ω · ∇m(Ω) = 0. A column above Y does not hold the
+     member of the points above Y; the sentence quoted does not hold for this
+     member.
+  2. Carried through (flat geometry, constant gradient): the collided field at
+     the node gets H = Σ_j [∇_⊥u_j · A_j + ∂_z u_j B_j], where A_j (two
+     components) and B_j solve the column with no boundary and the sources
+     −Ω_⊥ F_j^c and −Ω_z F_j^c, and F_j^c is the field of vector j without the
+     uncollided primary. H is then minus the gradient times the mean path from
+     the first collision to the node, which is the quantity wanted.
+  3. The note's H differs from that by −(z_top − h_l) Σ_j ∂_z u_j LOS_l[E_j].
+     It is the first order about a member attached at the top of the column,
+     with a lever of the whole column instead of the cascade's own path.
+  4. A limit that decides: a kernel that keeps every direction. Stage 1 is then
+     exact at the node and the first-order term must vanish there. The note's
+     source does not vanish: the uncollided primary feeds it over the whole
+     column.
+  5. If this holds: one more source per vector (about 17 states more per
+     vector at all orders [e]); the pilot as designed would measure a large
+     term that is not the one wanted; the estimate of the size needs the
+     vertical part, which the slant of the earlier generation raises near the
+     horizon.
+- The manager does not settle it. The agent verifies or refutes it in a second
+  note (a new file; the first stays). No code and no solve of stage 2 meanwhile.
+
+**Decisions (manager), written before any further run.**
+1. The setting of the scheme for reading the lattice of coefficients: the
+   Catmull–Rom cubic in (s, φ) on the registered lattice (step 1), in place of
+   the bilinear reading. Reason: the table of R3 above; no lattice is rebuilt
+   and no solve is touched. Entered here before G2.13(a) runs (decision 4 of
+   the last entry). The text and the limit of G2.13(a) stay: the scheme's
+   lattice against one of half its step, both in the scheme's reading.
+2. G2.12 and this setting, fixed before the second block ends and before any
+   number at n = 26 exists:
+   - the driver of the block runs `gates/g2_12.py` from the export, with the
+     bilinear reading, and writes `gates/G2.12/G2.12_n26.md`;
+   - the same measure, from the same solves, is evaluated in the scheme's
+     reading by a new script `gates/g2_12_setting.py`, committed before the
+     block ends, which writes `gates/G2.12/G2.12_n26_setting.md`;
+   - the verdict of G2.12 for the scheme is the one in the scheme's reading;
+     both are reported; if the two differ in pass or fail, nothing follows
+     from either before the PI has seen both.
+   The text and the limit of G2.12 are unchanged. Rule 3 is kept in this way:
+   one script and one result file for each reading, and which of the two is
+   the gate's is fixed here in advance.
+3. G2.4(c1), a move that would put the attachment below the ground: the rule
+   "slope" as the agent proposed it. The member is built at the largest L′
+   that stays above the ground, and the half-difference is
+   (u_up − u_down′) · L / (L + L′). Fixed here, before the gate runs.
+4. The defect at the vertical node is corrected under order S, in new files;
+   `stageB/b7/` is not touched. `family.py` is in the export and is not changed
+   while the block runs: the correction is made where the lattice is built
+   (at c = 1 a move up or down keeps the frame). `family.offset_point` itself
+   is corrected after the block, with a test.
+5. The previews outside a limit go to the PI now with these numbers (the rule
+   on previews). No gate text and no limit is changed. The question on
+   G2.13(b) is still with the PI; it stands as registered and is not run.
+6. G2.14: the first reading is prepared (the two lattices; R4's guard is
+   raised, see Compute). k stays unread: the gate needs it only if the first
+   reading moves a cell by more than 0.5%. If it does, the reading of k goes to
+   the PI with the numbers before a mode is solved. Reported with the first
+   reading: the share of the change between the conventions that the first 7,
+   26 and 61 registered vectors hold.
+7. Stage 2: the note goes back with the review above (S2). Not released: any
+   solver code of stage 2, any solve of stage 2. The cost of the pilot goes to
+   the PI before it is spent; anything beyond the pilot goes to the PI with the
+   pilot's number.
+8. While the driver of the second block runs: besides the nine files of order
+   Q, the five new files of order R are not in the export and the driver does
+   not read them. These fourteen may be changed under order S, each change
+   listed with the sha256 before and after. No other existing file of
+   `tools/cascade3d/` is changed.
+
+**Order S (to the solver agent; no boundary solve).**
+- S0. A plan note `stageB/PHASE_B6_PLAN.md` before any run: the cores and the
+  costs.
+- S1. The vertical node. In `lattice_offset.py`: at c = 1 a move up or down
+  the line gives the member of the same vertical at h ± L in the unturned
+  frame. The points concerned are built again into a new directory
+  `stageB/b7v/`; the loader takes them in place of those of `b7/`, and says so.
+  Tests: at s = 0 no coefficient depends on φ, to rounding; the member moved
+  up equals the unmoved member built at h + L; the up–down half-sum at s = 0
+  comes down to the size at the other nodes, or the agent says why not. Then
+  the preview of G2.4(c) at n = 7 again, as `G2.4c_R1v_n07_preview.*`, with the
+  line that says how (c1) is had brought up to date. Guard 0.5 core-h.
+- S2. The design of stage 2, second note, `stageB/STAGE2_DESIGN_v2.md`:
+  - the review above verified or refuted, by the equations in the solver's own
+    geometry (curved, with the frames as the code has them) and by the limit
+    of point 4;
+  - the corrected first-order term, if it is to be corrected: its sources, how
+    the uncollided primary is kept out of them in this solver (the forward
+    parts of the kernels included), and which form is the more robust against
+    the truncation of the basis (three sources of the collided field, or the
+    note's two with the term of point 3 added);
+  - where ∂_z u_j comes from (the lattices at hand, the moves up and down, or
+    a further lattice with its cost);
+  - the tests: the limit of point 4 to rounding; a toy whose reference is a
+    true three-dimensional one, each primary reading the deficit of its own
+    line (not a column solve), which stage 1 with the corrected term matches
+    and which stage 1 with the first note's term does not; the other tests of
+    the first note;
+  - an estimate of the size with the vertical part, and a proxy without a
+    solve for it, as for the horizontal part;
+  - the states, the memory, the core-h per vector, the pilot and the variants,
+    revised; which changes in `solver3d.py` cannot be avoided (they wait for
+    the end of the block), everything else as new files;
+  - the texts of the gates, revised.
+
+  No solver code of stage 2 before the manager has read it.
+- S3. G2.14: the lattices of both conventions at the 12 altitudes of the coarse
+  layers, in the registered step and basis, into `stageB/b8_g214/` (new
+  files); the preview of the first reading at n = 7 (the same modes), with the
+  share named in decision 6. About 3.7 core-h for the lattices [e]; guard 4.5.
+- S4. The scheme's reading in the scripts:
+  - `gates/g2_12_setting.py` (new): the measure of G2.12 from the solves with
+    the cubic reading; its test shows that with the bilinear reading it gives
+    the cells of `g2_12.py`. To be handed back first, well before the block
+    ends.
+  - the scripts of G2.13(a), G2.4(c) and G2.14 read the lattices in the
+    scheme's reading, the bilinear one reported beside it.
+- Limits: no boundary solve; no table built; cores 8–19, at most 12 at a time
+  (the block holds 0–3); memory 10 GB in all; besides S1 and S3, 1 core-h;
+  everything timed; nothing written in `gates/`; nothing overwritten; no
+  commit; of the existing sources only the fourteen files of decision 8 may
+  change; the closed material and the memory directory stay closed, as in
+  every order.
+- Hand-back: `WP_SOLVER_REPORT_S.md`, with the numbers for the PI first. S4's
+  first script and the note of S2 may come back before the rest.
+
+**Compute.**
+- Order R [m, the agent's time files]: 8.01 core-h. R1 6.31 (guard 9); R4 so
+  far 1.43 (the families 1.31, k 0.12; guard 4); the preview of (c1) 0.20; R3,
+  the proxy, the tests and the estimates of the note 0.07.
+- The manager's checks of R: 0.005 core-h [m].
+- Guards of order S: 6 core-h (S1 0.5, S3 4.5, the rest 1). The preparation of
+  G2.14 thereby goes from a guard of 4 to about 5.9 in all.
+- The ceiling of this step stays at about 142 core-h: order R used 8.0 of the
+  15 set aside for it, and order S fits in the rest. Spent of the ceiling so
+  far: about 47.7 (the first block 23.39, G2.11h 3.53, order Q 12.78, order R
+  8.01). The second block (guard 75) runs: vector 7 ended at 08:00 (3.51
+  core-h, its checks in order), vector 8 of 7 to 25 is being solved.
+- Beyond n = 26 nothing is spent before the PI has been told the result at 26.
+
+Stage B stands at 99.26 core-h, twelve solves (the second block running).
