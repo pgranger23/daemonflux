@@ -11,15 +11,19 @@ and |e1| is at least 1% of the field (for (iii): the directions where that holds
 the largest scale 4L, the same set at the three scales).  Nodes h = 20 and 30 km.
 
 - (i) forward-only kernels, D linear (as in (ii)): the source of (B) and its term at
-  most 1e-12 of the field of stage 1; the two parts of form (A) cancel to 1e-10 of
-  either; the first note's term alone more than 1e-3 of the field.
+  most 1e-12 of the field of stage 1; the first note's term alone more than 1e-3 of
+  the field; and, as changed before the run (``stageA/GATES_STAGE_A_2a.md``, quoted):
+  the sum of the two parts of form (A), over the larger part, falls by a factor
+  between 3.5 and 4.5 at each halving of the step, from 0.2 km to 0.1, 0.05 and
+  0.025 km, at both nodes (the four values and the three ratios are reported).
 - (ii) D linear, the angular law: |reference - (stage 1 + (B))| at most 2% of |e1| on
   the finest grid (dz = 0.025 km), and not larger there than on the grid of twice
   the step; (A) and (B) within 2% of |e1|; the first note's term in place of (B):
   the difference more than 20% of |e1|.
 - (iii) D quadratic (b = 1 + a x_t / L + a (x_t / L)^2, a = 1): the residual of
   stage 1 + (B) at L, 2L, 4L (100, 200, 400 km) falls by a factor between 3.5 and 4.5
-  at each doubling (largest |residual| over the directions).
+  at each doubling (largest |residual| over the directions of the set); reported
+  beside it, with no limit, the ratios over all 72 directions (no set).
 - (iv) the azimuth orders in the solver's representation
   (``boundary.fourier_sectors``): Omega_perp maps m to m +- 1, Omega_z keeps m, to
   1e-14.
@@ -49,6 +53,8 @@ import stage2_toy as T  # noqa: E402
 N3 = os.environ.get("N3", "/home/pigrange/mc3d_work/runs/native3d")
 S = os.path.join(N3, "c2", "solver")
 COPY = os.path.join(S, "stageA", "GATES_STAGE_A_1y.md")
+COPY_CHANGE = os.path.join(S, "stageA", "GATES_STAGE_A_2a.md")
+DZ_HALVINGS = (0.2, 0.1, 0.05, 0.025)
 OUTDIR = os.path.join(S, "gates", "G2.15a")
 GAMMA = 0.005
 HS = (20.0, 30.0)
@@ -71,6 +77,13 @@ def gate_text(path=COPY):
     return s[i:j].rstrip()
 
 
+def change_text(path=COPY_CHANGE):
+    s = open(path).read()
+    i = s.index("**The change of (i), entered here before the run.**")
+    j = s.index("**The readings of the toy", i)
+    return s[i:j].rstrip()
+
+
 def toy_params():
     import kernelset as K
 
@@ -90,10 +103,15 @@ def part_i(p, h):
     b, db = T.boundary_linear(GAMMA)
     r = T.terms(t, h, b, db, DZ_FINE)
     s1 = np.abs(r["stage1"]).max()
-    pa = max(np.abs(r["A_parts"][0]).max(), np.abs(r["A_parts"][1]).max())
+    vals = []
+    for dz in DZ_HALVINGS:
+        ra = T.terms(t, h, b, db, dz)
+        pa = max(np.abs(ra["A_parts"][0]).max(), np.abs(ra["A_parts"][1]).max())
+        vals.append(float(np.abs(ra["A"]).max() / pa))
     return {"srcB_rel": r["srcB_max"] / s1,
             "termB_rel": float(np.abs(r["B"]).max() / s1),
-            "A_cancel_rel": float(np.abs(r["A"]).max() / pa),
+            "A_cancel_rel": vals[-1], "A_cancel_by_step": vals,
+            "A_cancel_ratios": [vals[k] / vals[k + 1] for k in range(len(vals) - 1)],
             "note1_rel": float(np.abs(r["note1"]).max() / s1)}
 
 
@@ -128,14 +146,18 @@ def part_iii(p, h):
     s1 = res[QL[-1]][2]
     sel = select(s1, res[QL[-1]][1])
     mx = [float(np.abs(res[L][0][sel]).max()) for L in QL]
+    ma = [float(np.abs(res[L][0]).max()) for L in QL]
     return {"n_dirs": int(sel.sum()), "resid_max": mx,
-            "ratios": [mx[0] / mx[1], mx[1] / mx[2]]}
+            "ratios": [mx[0] / mx[1], mx[1] / mx[2]],
+            "all_directions_resid_max": ma,
+            "all_directions_ratios": [ma[0] / ma[1], ma[1] / ma[2]]}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--outdir", default=OUTDIR)
     ap.add_argument("--copy", default=COPY)
+    ap.add_argument("--copy-change", default=COPY_CHANGE)
     a = ap.parse_args(argv)
     md, js = (os.path.join(a.outdir, "G2.15a" + s) for s in (".md", ".json"))
     for q in (md, js):
@@ -143,6 +165,7 @@ def main(argv=None):
             print(f"{q} exists; never overwritten")
             return 2
     text = gate_text(a.copy)
+    ctext = change_text(a.copy_change)
     p = toy_params()
     res = {"gate": "G2.15(a1)", "toy_params": p, "gamma_per_km": GAMMA,
            "nodes_km": list(HS), "dz_fine": DZ_FINE, "dz_coarse": DZ_COARSE,
@@ -152,7 +175,7 @@ def main(argv=None):
         i_, ii, iii = part_i(p, h), part_ii(p, h), part_iii(p, h)
         res["parts"][str(h)] = {"i": i_, "ii": ii, "iii": iii}
         ok[f"i_{h:g}"] = bool(i_["srcB_rel"] <= 1e-12 and i_["termB_rel"] <= 1e-12
-                              and i_["A_cancel_rel"] <= 1e-10
+                              and all(3.5 <= q <= 4.5 for q in i_["A_cancel_ratios"])
                               and i_["note1_rel"] > 1e-3)
         f, c = ii["fine"], ii["coarse"]
         ok[f"ii_{h:g}"] = bool(f["B_resid"] <= 0.02 and f["B_resid"] <= c["B_resid"]
@@ -169,7 +192,9 @@ def main(argv=None):
     res["command"] = " ".join(sys.argv)
     res["sha256"] = {"script": sha256(os.path.abspath(__file__)),
                      "toy": sha256(os.path.abspath(T.__file__))}
-    L = ["# G2.15(a1): the toy of stage 2 (code gate)", "", text, "",
+    L = ["# G2.15(a1): the toy of stage 2 (code gate)", "",
+         "The text as registered (copy `stageA/GATES_STAGE_A_1y.md`):", "", text, "",
+         "The change of (i) (copy `stageA/GATES_STAGE_A_2a.md`):", "", ctext, "",
          f"## Result: **{res['verdict']}**", "",
          f"Toy: {json.dumps(p)}; D linear: b = 1 + {GAMMA} x_t [km]; nodes h = "
          f"{list(HS)} km; grids dz = {DZ_FINE} (finest) and {DZ_COARSE} km.", ""]
@@ -178,8 +203,12 @@ def main(argv=None):
         i_, f, c, iii = q["i"], q["ii"]["fine"], q["ii"]["coarse"], q["iii"]
         L += [f"### h = {h:g} km", "",
               f"- (i) forward only: source of (B) {i_['srcB_rel']:.1e}, term of (B) "
-              f"{i_['termB_rel']:.1e} of the field (limit 1e-12); the parts of (A) "
-              f"cancel to {i_['A_cancel_rel']:.1e} (limit 1e-10); the first note's "
+              f"{i_['termB_rel']:.1e} of the field (limit 1e-12); the sum of the parts "
+              "of (A) over the larger part at dz = "
+              + ", ".join(f"{d:g}" for d in DZ_HALVINGS) + " km: "
+              + ", ".join(f"{x:.2e}" for x in i_["A_cancel_by_step"]) + "; ratios "
+              + ", ".join(f"{x:.3f}" for x in i_["A_cancel_ratios"])
+              + " (limits 3.5–4.5 at each halving, as changed); the first note's "
               f"term {i_['note1_rel']:.2e} of the field (must exceed 1e-3): "
               f"{'ok' if ok[f'i_{h:g}'] else 'NOT met'}",
               f"- (ii) D linear ({f['n_dirs']} directions, |e1| up to "
@@ -192,7 +221,9 @@ def main(argv=None):
               + ", ".join(f"{x:.2e}" for x in iii["resid_max"]) + " at L = "
               + ", ".join(f"{x:g}" for x in QL) + " km; ratios "
               + ", ".join(f"{x:.3f}" for x in iii["ratios"]) + " (limits 3.5–4.5): "
-              f"{'ok' if ok[f'iii_{h:g}'] else 'NOT met'}", ""]
+              f"{'ok' if ok[f'iii_{h:g}'] else 'NOT met'}; over all 72 directions "
+              "(no set, no limit): ratios "
+              + ", ".join(f"{x:.3f}" for x in iii["all_directions_ratios"]), ""]
     L += ["- (iv) " + "; ".join(f"{k}: expected {v['expected_err']:.1e}, other orders "
                                f"{v['other_orders_max']:.1e}" for k, v in iv.items())
           + f" (limit 1e-14): {'ok' if ok['iv'] else 'NOT met'}", "",

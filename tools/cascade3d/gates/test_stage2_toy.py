@@ -39,11 +39,14 @@ def test_A_cancels_to_second_order_in_the_step():
     t = T.Toy(forward_only=True, **P)
     b, db = T.boundary_linear(0.005)
     e = []
-    for dz in (0.2, 0.1):
+    for dz in (0.2, 0.1, 0.05, 0.025):
         r = T.terms(t, 20.0, b, db, dz)
-        pa = np.abs(r["A_parts"][0]).max()
+        pa = max(np.abs(r["A_parts"][0]).max(), np.abs(r["A_parts"][1]).max())
         e.append(np.abs(r["A"]).max() / pa)
-    assert 3.5 < e[0] / e[1] < 4.5
+    assert all(3.5 <= e[k] / e[k + 1] <= 4.5 for k in range(3))
+    q = G.part_i(P, 30.0)                      # the gate's item, as changed
+    assert len(q["A_cancel_ratios"]) == 3
+    assert all(3.5 <= x <= 4.5 for x in q["A_cancel_ratios"])
 
 
 def test_linear_D_term_B_converges():
@@ -84,6 +87,9 @@ def test_gate_script_refuses_and_quotes(tmp_path):
     if os.path.exists(G.COPY):
         t = G.gate_text()
         assert t.startswith("**G2.15(a1)") and "Order T" not in t
+    if os.path.exists(G.COPY_CHANGE):
+        c = G.change_text()
+        assert c.startswith("**The change of (i)") and "The readings" not in c
     out = tmp_path / "o"
     os.makedirs(out)
     (out / "G2.15a.md").write_text("x")
