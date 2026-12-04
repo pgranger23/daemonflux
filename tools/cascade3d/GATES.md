@@ -9530,3 +9530,68 @@ extra modes: 0.93 core-h used at 14:22 (mode 6, its second process), guard 18.
 The ceilings of the entry of 2026-12-03 09:15 stand.
 
 Stage B stands at 186.48 core-h, thirty-six solves (block 2 of extra modes running).
+
+**2026-12-04, 17:40. The second block of extra modes stopped on its own memory check
+after mode 6 (exit 3); mode 6 is complete with its checks; the cause lies outside this
+project; the restart of modes 7 to 10 and what it waits for.**
+
+**The stop.** Driver `gates/run_block_extra_in2.sh --commit 9075ac0 --cores 0-3 6 7 8
+9 10`, started 13:58:25 on HEAD 43569fc, stopped 17:37:00 with exit 3 (its code for
+"less than 28 GB available before a process"): 23 GB were available when the first
+process of mode 7 was to start. No process of mode 7 started. The driver released
+its locks.
+
+**Mode 6.** Four processes, each exit 0. 8 checks in `checks_2511255.jsonl`, all ok:
+the primal bit for bit in all four; control (i) at 6.9e-16 at most.
+- Compute: 15 941.5 core-s = 4.4282 core-h (modes 1 to 5: 3.27 each). Largest memory
+  19.81 GB.
+- By process: 3354 core-s in 23 min 47 s; 2822 in 17 min 48 s; 4660 in 2 h 23 min;
+  5106 in 33 min 53 s.
+- Read-only from now on: `stageB/solves_in/extra_06/`, the checks file, the log and
+  its note. Hashes in `stageB_check/E2_result/sha256_E2_part1.txt`.
+
+**The cause** (the manager's reading of the node:
+`E2_result/node_state_20261204_1742.txt` and the time files of mode 6).
+- The node has 24 physical cores (48 threads) and 62 GB. From 14:49 jobs of other
+  projects of the same account ran on it, not pinned to cores: three processes of 8
+  to 9 GB with about 200 threads each (two from 14:49, one from 15:52), and a
+  smaller one. The manager does not touch them (standing rule).
+- At 17:40 the load average of the last quarter of an hour was 62, against 48
+  threads, and 5 GB were in swap. The third process of mode 6 had 2766 major page
+  faults and got 54% of one core over its 2 h 23 min (the others 234% to 264%): the
+  node swapped. The fourth cost 1.8 times its usual core-seconds: threads shared.
+- This project was within its limits throughout: the solve up to 19.8 GB on cores 0
+  to 3, the lattices of order Y up to 8.5 GB on cores 8 to 19. That is 28.3 GB of
+  the 35 and 16 threads of the 24. With the other projects it was more than the
+  node holds.
+- The driver's check did what it is for: no solve was started into a full node.
+  Nothing is lost. The checks of mode 6 hold: a slow process is not a wrong one.
+
+**What follows.**
+- Modes 7 to 10 are solved with the same driver, commit and cores (`--commit 9075ac0
+  --cores 0-3 7 8 9 10`), into a new log
+  (`logs/run_block_extra_in_b2_20261204_restart1.log`). The block stays block 2
+  (modes 6 to 10). The reading of k is unchanged.
+- The start waits for two things: the lattices of order Y have ended (while the
+  node is this full, the lattices and a solve of this project do not run
+  together), and 28 GB are available (the driver's own check). The PI is told
+  before the start.
+- The guard is the driver's: 3.6 core-h per named mode, 14.4 for the four. With
+  mode 6 the block can then reach 18.83 core-h against the 18 named for a block.
+  The ceiling of 108 core-h for the six blocks stands.
+- On a node loaded as today a mode costs 4.4 to 5.5 core-h [e]: the guard may stop
+  the restart before mode 10. A guard is a stop. It is then reported with the
+  numbers. Nothing is raised here in advance.
+- Two solves at a time: not possible on this node today (memory). It is not
+  weighed further until that changes.
+- At 17:42 one of the other jobs had ended and 32 GB were available.
+
+**To the PI.** Told with this entry: the stop, its cause, the restart. The other
+jobs are the PI's too: the PI can say which goes first. Without a word the restart
+goes as written above.
+
+**Compute.** Mode 6: 4.43 core-h, entered with the block when it ends. Order Y: the
+lattices stood at 17.5 core-h at 17:41 against their guard of 26 (the first two
+complete; 27 of 36 parts of the third).
+
+Stage B stands at 186.48 core-h, thirty-six solves (block 2 stopped after mode 6).
