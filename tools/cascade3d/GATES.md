@@ -9872,3 +9872,294 @@ the 4.43 core-h of mode 6 are entered with the block. The ceilings of the entry 
 2026-12-03 09:15 stand.
 
 Stage B stands at 207.30 core-h, thirty-six solves (the restart of block 2 running).
+
+**2026-12-04, 20:10. Order Z handed back and checked: the scripts "in" of G2.13(a)
+and G2.4(c) with their previews at k = 5; the preview of G2.4(c1) is outside its
+limit north–south and up–down, as it was in the tables' convention, and goes to the
+PI with the numbers; the design note of stage 2 with its cost; a small measurement
+of the toy at 45 and 50 km; what G2.14 needs. No gate run, no solve; nothing of
+stage 2 is released.**
+
+**The hand-back** (19:55; `WP_SOLVER_REPORT_Z.md`, 117 lines, sha256
+bb0db2bbe83c72dd…; read-only from now on). No gate run, no solve, no table, no
+lattice, no commit by the agent, no existing file changed, nothing written in
+`gates/`.
+- Five new files in `tools/cascade3d/gates/`, committed unchanged with this entry:
+  `lattice_in.py` (117 lines, 03812b98336c0775…),
+  `g2_13a_in.py` (162 lines, 77382a883e07ef9f…),
+  `g2_4c_in.py` (198 lines, 88513d4161a8d01d…),
+  `test_gates_in.py` (74 lines, c0f02d3f636370d4…),
+  `z1_high_nodes.py` (88 lines, 73713ecfe89ac9df…).
+- `stageB/preview_in_k05/`: the two previews (`G2.13a_in_k05_preview.md`
+  1e6a777e1af71e7f…, `G2.4c_in_k05_preview.md` 71eb5a20968c1037…) with their
+  `.json`, logs and time files, and the monitor `guard_run.zsh`
+  (d4b67132b2145cc0…). Read-only.
+- `stageB/STAGE2_B_DESIGN.md` (89 lines, b3a5a7b36d7f026d…). Read-only.
+- `stageB/stage2/toy_form_z1/`: the expectation (338c1f80473637d0…, file system
+  18:45:46) and the measurement (`z1_high_nodes.json`, 569b4f5d95a43ac9…,
+  19:50:32). Read-only. The order named `toy_form/z1/`; `toy_form/` is read-only,
+  so the agent took a new directory beside it. Accepted.
+- Compute (the manager's sums of the time files): Z2 3996.6 core-s = 1.110 core-h
+  against the guard of 2; Z1 1062.3 core-s = 0.295 core-h against the guard of 1.
+  The monitor now counts every descendant: its last lines read 341 s and 3649 s
+  beside the 344.0 and 3651.3 core-s of the time files. Largest memory 5.22 GB
+  (limit 6; the monitor reads every 10 s and saw 4.0 GB).
+
+**The manager's checks.**
+- `git status` at 3b4b3ae: the five new files and nothing else. `lattice_interp.py`,
+  `assemble_coef.py`, `family.py`, `solver3d.py`, `gates/g2_14k.py`,
+  `gates/g2_15a3.py` and `stage2_toy_form.py` have the hashes of their entries. No
+  `gates/G2.15a3/` exists: the gate has not been run.
+- The five scripts read in full.
+  - The loader: step 1 is `b10_in` (the 12 coarse altitudes) with the step 1 of
+    `b11_in` (24 altitudes); it refuses a point twice and a gap. The columns are
+    the 26 registered vectors and the first k extra modes.
+  - The cells come through the committed `lattice_interp.py` and
+    `assemble_coef.py`, with the inputs of `gates/g2_14k.py`: the unmoved cells at
+    k = 5 are the C(5) of the reading of k.
+  - (c1): the half-difference of opposite moves, as in the text. Below the ground
+    (312 points, all of them moves down) the rule "slope" of the entry of
+    2026-12-03 08:05: the linear continuation to the full 25 km (checked by hand).
+  - The limits in the scripts are those of the texts: 0.05% (G2.13(a)), 0.5%
+    (c1), 0.1% (c2). Both refuse to overwrite; with `--preview` they refuse
+    `gates/`.
+- The tests, run by the manager: 5 passed (1.1 core-s). They test the loader (the
+  shapes, the values of `b10_in` bit for bit, the refusals). No test reaches the
+  cells.
+- The `.json` of the previews: k = 5, n = 31, the solves `vec_00` to `vec_25` and
+  `extra_01` to `extra_05`; the numbers are those of the `.md`.
+- Two remarks on the scripts.
+  1. Without `--preview` they write the numbers and no PASS or FAIL. By rule 3
+     they are not yet the script of a gate. The verdict line is ordered before
+     the gates run.
+  2. The altitudes of the offset lattice are matched to step 1 by the nearest
+     altitude, with no assertion. They are the 12 coarse ones, so nothing is wrong
+     today. An assertion is ordered with the verdict line.
+- Hashes: `stageB_check/Z_check/sha256_Z.txt` (26 lines).
+
+**The previews "in" at k = 5** (n = 31: the 26 registered vectors and the extra
+modes 1 to 5; no run of a gate; the scheme's reading of the lattice; the largest
+|ΔK| / K over the 4800 cells).
+
+  | item | limit | "in", n = 31 | cells above | tables, n = 7 |
+  |---|---|---|---|---|
+  | G2.13(a), half the step | 0.05% | 0.0089% at [0, 3, 0, 5] | 0 | 0.0047% |
+  | G2.4(c1) east–west | 0.5% | 0.146% at [0, 2, 0, 1] | 0 | 0.196% |
+  | G2.4(c1) north–south | 0.5% | 1.719% at [0, 2, 1, 3] | 2347 | 1.739% (2363) |
+  | G2.4(c1) up–down | 0.5% | 1.096% at [0, 0, 0, 0] | 195 | 1.118% (253) |
+  | the vertical node alone, up–down | reported | 0.551% at [0, 2, 7, 0] | 10 | |
+  | G2.4(c2), layers halved | 0.1% | 0.024% at [2, 0, 0, 0] | 0 | 0.021% |
+  | G2.4(c3), 40 against 50 km | reported | 0.053% at [0, 0, 0, 0] | | 0.087% |
+
+  The last column: the previews of the entries of 2026-12-03 08:05 and 08:50, in
+  the tables' convention, on the first block.
+- North–south: every row is outside (1.11% to 1.72%). By band: 1.59, 1.68, 1.72,
+  1.66, 1.52, 1.29, 0.98, 0.65, 0.38, 0.17%. The four species alike (1.62% to
+  1.72%).
+- Up–down: largest at band 0, row 0. By band: 1.10, 0.97, 0.77, 0.54, 0.36, 0.25,
+  0.19, 0.11, 0.05, 0.01%.
+- Single moves: north 1.729%, south 1.709%, up 1.096%, down 1.095%, east 0.158%,
+  west 0.150%. Half-sums: 0.016%, 0.019%, 0.080%. The moves are linear at 25 km.
+  On the held-out members the half-differences double with L (12.5, 25, 50 km; rms
+  per entry: north–south 0.023, 0.045, 0.091; up–down 0.028, 0.056, 0.107).
+- The same from the family "in", without the offset lattice: 0.126%, 1.715% (2347
+  cells), 1.096% (669 cells).
+- The bilinear reading beside it: G2.13(a) 0.081% in 84 cells; (c1) 0.143%,
+  1.717%, 1.087%; (c2) 0.023%.
+- The held-out members (reported with G2.13(a); rms of the difference per entry).
+  Without offset: 1.5e-4 read on step 1, 3.4e-4 on half the step (which holds the
+  12 coarse altitudes only). With an offset, read at the node without offset:
+  3.9e-3. Read on the offset lattice at their own place: at most 3.4e-4 (72
+  members).
+
+**The manager's reading of the previews** (no gate).
+- The step of the lattice (G2.13(a)) and the spacing of the layers (c2) are inside
+  their limits in "in", by factors 5.6 and 4.2, in the scheme's reading. The
+  bilinear reading would be outside G2.13(a), as in the tables' convention; it is
+  not the scheme's (entry of 2026-12-03 08:05).
+- (c1) is outside its limit north–south (by 3.4, in 2347 of the 4800 cells) and
+  up–down (by 2.2, in 195 cells). The cells and the sizes are those of the tables'
+  convention at n = 7. Neither the convention "in" nor 24 more vectors change it:
+  it is what the attachment at the node leaves, at first order in the move. The
+  entry of 2026-12-03 11:10 expected it ("Stage 2 is likely to be needed").
+- By the rule on previews (entry of 2026-12-03 05:45) this goes to the PI with
+  these numbers. No text and no limit is changed. The gate is not run on a
+  preview. Run as it stands, (c1) would fail, and its text sends that to the PI
+  with the gradient source as the next step: that is stage 2.
+- The vertical node alone is a reported item. At 0.55% in 10 cells (band 2, row 7)
+  the move up and down of that one node passes 0.5% by itself.
+
+**The design note of stage 2** (`STAGE2_B_DESIGN.md`; the agent's statements; [e]
+marks an estimate; no code).
+1. *(A), the column part.* Per vector and per component of the gradient (east,
+   north): a tangent solve f_g whose value at the top is the gradient of the
+   coefficient turned into the column (Pᵀ∇u_j), and a solve H with the source
+   −Ω·f_g on the chain scan. "A source input in the tangent solve does not exist
+   today: it would be the new code." In the cells, beside the sum of stage 1: the
+   sum over layers, vectors and components of ∂u_j at the node times H. The
+   gradients come from the offset lattice "in".
+2. *(B), on the directions read.* A line integral along the cell's line of sight
+   of what the uncollided primaries make at their first interaction, each with the
+   member at its exact crossing. Only (B) − (A) is added, on a band of chains
+   (near the horizontal at the node, and ascending there). The width of the band
+   is a setting. A gate of the solver would show it (the band doubled moves no
+   cell by more than 0.1% of K), registered before the code.
+3. *A sizing in the cells [e].* From the preview of (c1): at most 0.069% of K per
+   km. With the toy's lever (6.6 km at the 20 km node, 13 km at 30 km) stage 1 is
+   wrong by 0.35% to 1.0% of K in a cell. Of that, (A) alone leaves on the
+   directions read 0.15%, 0.89%, 31%, 81%, 118% at 20, 30, 40, 45, 50 km (decay
+   4 km). The emission share of the most exposed cell (ν_μ, horizontal, band 7) is
+   0.07 below 20 km, 0.44 at 20 to 30, 0.35 at 30 to 40, 0.11 at 40 to 50, 0.04
+   above. So (A) alone would leave 0.05% to 0.16% of K against 0.5%: "probably
+   within the limit in every cell, by a factor of 3–10, not shown". With a lever
+   of 25 km: 0.27%. The weakest link named: the toy has one generation and a wide
+   angular law; then the lever.
+4. *Cost [e].* (A): two solves f_g and one solve H per vector, each about one
+   solve of stage 1: about 10.5 core-h per vector, about 330 core-h for 31
+   vectors. Memory as the solves of stage 1. (B): below 1 core-h. No lattice
+   beyond `b11_in`. A cut at fewer vectors would be a setting with its own gate.
+5. *What it leaves.* The later generations in the directions not read (the toy has
+   one generation and cannot size them; judged in the cells). The muon (a long
+   decay: 5% to 12% of the error of stage 1 at 20 to 40 km). The curvature of D
+   (second order).
+6. *The pilot in "in".* Vector 0 at all orders: f_g (east, north) and H, about
+   10.5 core-h, and the line integrals of (B), below 0.1: about 11 core-h [e]. A
+   second vector adds 10.5. It would show the size of (A) in the cells against
+   what stage 1 leaves, and the step from (A) to (A) + (B) against 0.5%.
+7. *The weakest point, in the agent's words:* double counting. Stage 1 attaches
+   again at every layer along the line of sight, so part of the toy's error is
+   already removed in the solver. "H must then be the response restricted to each
+   layer, with the lever measured from that layer's node. Otherwise (A) and (B)
+   count what the attachment carries a second time. The toy cannot test that: it
+   has one node." A gate of the solver must compare the cells with H against the
+   cells with the attachment moved (G2.4(c1)), for one vector.
+
+**The manager's reading of the note** (no gate).
+- The arithmetic of point 3 is right: 0.44 × 0.5% + 0.35 × 10% + 0.11 × 70% +
+  0.04 × 118% = 0.16. It is a product of three numbers taken from the toy or
+  estimated (the lever, what (A) leaves by altitude, the share): an order of
+  magnitude and no showing. The showing is in the cells: the pilot.
+- One point is not clear from the note. The sum in the cells has an H for each
+  component, and the cost counts one solve H per vector. If H needs a solve per
+  component, the cost is 14 core-h per vector and about 430 for 31. Asked in the
+  next order.
+- The toy and the estimate point two ways. On the directions read at the high
+  nodes the toy says that (A) alone is not enough (the entry of 18:30, and the
+  measurement below). The estimate says that the cells may not see it, because
+  little of the emission comes from there. Whether (B) is needed in the solver is
+  therefore decided in the cells, on the pilot's numbers. (B) − (A) costs little
+  once (A) exists.
+- The cost is new. Stage 2 for all 31 vectors is about 330 core-h [e] (430 if H is
+  per component): more than all of stage B so far, and 5 to 6.5 days with one
+  solve at a time (up to 8.5 if H is per component). The entry of 2026-12-03
+  11:00 named a pilot of about 23 core-h for four vectors at three orders; the
+  note's pilot is one vector at all orders for about 11.
+- The content of the pilot is fixed when it is released. The addendum entered on
+  2026-12-03 11:00 (tables' convention, n = 7) put the vertical part of the
+  response in the registered vectors 3 and 2 and the horizontal part in vectors 0
+  and 1. If that holds in "in", vector 0 alone shows the horizontal part only; two
+  vectors (0 and 3) are about 21 core-h [e].
+- The double counting (point 7) is the largest risk of the design. It needs its
+  gate in the solver, registered before the code exists, as the toys had theirs.
+
+**The small measurement of Z1** (the committed toy, unchanged; nodes at 45 and
+50 km; no rule; the expectation is of 18:45:46, the run of 19:45:50 to 19:50:32).
+
+  | node, decay | directions | (A) leaves, of e1 | (B) | e1 / field | left / field |
+  |---|---|---|---|---|---|
+  | 45 km, 4 km | 14 | 80.6% | 2e-14 | 3.4% | 1.8% |
+  | 45 km, 16 km | 24 | 52.7% | 2e-14 | 7.1% | 1.4% |
+  | 50 km, 4 km | 44 | 117.8% | 2e-14 | 5.2% | 3.7% |
+  | 50 km, 16 km | 40 | 108.3% | 2e-14 | 8.2% | 3.2% |
+
+  (Directions: those read, in the cut of each configuration. The largest over the
+  set in every column.)
+- Expected by the agent: 40% to 90% at 4 km and 15% to 40% at 16 km. Measured
+  above that at 50 km, and at 45 km for 16 km.
+- At 50 km (A) alone is worse than no term on these directions. The variants (A0)
+  and Fd give the same within 2.1 points (80.9% and 81.1%; 117.9% and 118.5%): up
+  there the column gradient corrects next to nothing. (B) is exact, by
+  construction for a linear D.
+
+**The two sets of numbers at 8 and 16 km** (the 30 km node; asked in order Z; from
+the files, no run).
+- 2.45% and 4.15%: the variant Fd over |e1| on the directions read in the cut of
+  the base run (decay 4 km), held at 8 and 16 km (the manager's reading of the
+  files of order W).
+- 4.63% and 10.93%: (A) over |e1| on the directions read in each configuration's
+  own cut (Fd there: 4.88% and 11.44%).
+- Both are on directions read. They differ by the cut alone: at a longer decay
+  length e1 grows, the cut takes more directions, and those have the larger
+  ratios. Neither carries a limit.
+- Relative to the field: 0.05% and 0.12% on the held cut. For the larger set the
+  files do not hold it.
+- The larger numbers stay the ones quoted: they are in the convention of the gate.
+
+**G2.14 with the k modes** (Z3; the reading of the entry of 2026-12-03 09:15).
+- The registered script takes the cells with branch 0 read on the lattice "in" and
+  branch 1 on the lattice "out", against the tables' convention, with the
+  registered vectors.
+- The agent: for 26 + k it lacks a lattice "out" with coefficients on the extra
+  modes (about 1.1 core-h [e]) and a script for the layout of `b10_in`. `b10_in`
+  serves the tables' side and branch 0.
+- The manager's check (`stageB_check/Z_check/look_branch1_all.*`): branch 1 of the
+  stored response by layer is zero in every entry of the 132 tangent files of the
+  33 solves that exist (vectors 0 to 25, extra modes 1 to 7). The entry of
+  2026-12-03 08:50 found it on the first block and gave the reason: the lines that
+  the cells read descend all the way.
+- So the lattice "out" has no weight in the cells, and it is not built. The script
+  of G2.14 at 26 + k asserts that branch 1 is zero in every file it reads; if it
+  is not, the script stops. The measure and the rule of G2.14 are unchanged.
+
+**What goes to the PI.**
+1. The preview of (c1) in "in": 1.72% north–south and 1.10% up–down against 0.5%,
+   as before the change of convention. Stage 1 alone does not meet (c1).
+2. Stage 2 by the note: new code in the solver; about 10.5 core-h per vector [e],
+   about 330 for all 31; a pilot of about 11 to 21. The estimate that (A) alone
+   would do in the cells is not shown.
+3. Still with the PI: test 1(a) at 30 km of G2.15(a3) (entry of 18:30). The gate
+   is not run before the answer.
+4. The manager's recommendation, for the PI's word:
+   - the pilot and nothing beyond it: the source input in the tangent solve behind
+     a code gate registered before the code exists, with the gate on the double
+     counting; vector 0 at all orders, and vector 3 if the sizing of 2026-12-03
+     11:00 holds in "in"; about 11 to 21 core-h [e] (14 to 28 if H is per
+     component) and the tests of the code;
+   - its solves after G2.15(a3) has been run and after the reading of k (one solve
+     at a time; entry of 2026-12-03 11:00);
+   - the full set of solves is sized on the pilot's numbers (how many vectors need
+     the term, whether (B) is needed) and goes to the PI then.
+5. The PI's own option stays as named in the entries of 2026-12-03 06:50 and
+   08:50: to take a fail of (c1) as a known limit of stage 1 and go on without
+   stage 2. The manager does not choose it (rule 2).
+
+**Decisions.**
+1. Order Z is in. Its five files are committed unchanged; its data, its note and
+   its report are read-only. The directory `toy_form_z1/` is accepted.
+2. The preview of G2.4(c1) in "in" is outside its limit and goes to the PI with
+   the numbers. No text and no limit is changed.
+3. The two scripts are not yet the scripts of their gates. The verdict line, the
+   assertion on the altitudes and a script of G2.14 at 26 + k are ordered before
+   those gates run, with the next larger order (one resume of the agent). Which
+   script is a gate's is entered before that gate runs.
+4. No lattice "out" with the extra modes is built.
+5. The manager runs the two preview scripts at k = 10 when block 2 has ended: into
+   the new directory `stageB/preview_in_k10/`, one at a time, timed.
+6. The note is a design and a sizing. Nothing in it is the result of a gate. No
+   limit is set on its numbers.
+7. Not released by this entry: any solver code of stage 2; any solve of stage 2;
+   the pilot. The cost of stage 2 is told to the PI with this entry, before any of
+   it is spent. G2.15(a3) stays unrun until the PI has answered on test 1(a).
+8. Not released, as before: vectors 26 and beyond; two solves at a time; any
+   table.
+
+**Compute.** Order Z: 1.110 core-h (Z2, guard 2) and 0.295 core-h (Z1, guard 1),
+1.41 core-h in all. The manager's checks: about 9 core-s. The restart of block 2:
+mode 7 ended at 19:45 with 14 956.5 core-s = 4.155 core-h (largest memory
+19.80 GB); mode 8 is running since 19:45:29. Both are entered with the block, as
+the 4.43 core-h of mode 6. If everything named so far were used, with stage 2 for
+all 31 vectors, stage B would end near 650 core-h [e] against the plan's 118 to
+276. The ceilings of the entry of 2026-12-03 09:15 stand, and nothing of stage 2
+is spent without the PI.
+
+Stage B stands at 208.71 core-h, thirty-six solves (the restart of block 2 running).
