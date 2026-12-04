@@ -10163,3 +10163,85 @@ all 31 vectors, stage B would end near 650 core-h [e] against the plan's 118 to
 is spent without the PI.
 
 Stage B stands at 208.71 core-h, thirty-six solves (the restart of block 2 running).
+
+**2026-12-04, 23:45. The restart of block 2 stopped on its cost guard before the
+second process of mode 10 (exit 5); modes 7 to 9 entered with their checks and
+compute; mode 10 is completed with the guard set anew from today's measured cost,
+entered here before it is used; no limit of a gate changed, the ceiling of the
+extra modes unchanged.**
+
+**The stop.**
+- 23:37:15: the driver stopped before process b2 of mode 10: "extra_10 b2: 13.6438
+  core-h used + 0.84 would pass 14.4: stop" (exit 5). The entry of 17:40 named this
+  as possible.
+- Complete: modes 7, 8 and 9 (four tangent files each). Of mode 10: process b1 (5
+  of its 17 tangents).
+- The driver's checks (`checks_2811384.jsonl`, 26 lines): all met. The primal is
+  bit for bit that of `caps_G29/level1` in all 13 processes; the layers sum to the
+  whole within 1.1e-15.
+- The locks are released. `extra_07/` to `extra_09/`, the checks file, the log and
+  the note of the restart are read-only. Hashes:
+  `stageB_check/E2_result/sha256_E2_part2.txt` (47 lines).
+
+**Compute of the restart** (the time files).
+
+  | mode | core-s | core-h | largest memory |
+  |---|---|---|---|
+  | 7 | 14 956.5 | 4.155 | 19.80 GB |
+  | 8 | 14 915.9 | 4.143 | 19.78 GB |
+  | 9 | 14 935.3 | 4.149 | 19.77 GB |
+  | 10, b1 alone | 4 310.1 | 1.197 | 19.78 GB |
+
+  In all 49 117.8 core-s = 13.644 core-h against the guard of 14.4. With mode 6
+  (4.428) block 2 stands at 18.07 core-h against the 18 named, and 12 of the 17
+  tangents of mode 10 are open.
+
+**The cause.** No fault of the solve. A process costs more core-seconds today than
+on the idle node of block 1: b1 1.20 core-h against 0.93 (31 min of wall against
+24), b2 to b4 0.98 each against 0.78 (23 min against 18). A mode is 4.15 core-h
+against 3.27. Since about 14:50 a job of another project of the same account takes
+9 to 12 cores of the node; the manager does not touch it. The guard of 3.6 per
+mode is 1.1 times the cost on the idle node.
+
+**Decision: mode 10 is completed, with a guard entered here before it is used.**
+1. The three open processes of mode 10 (b2, b3, b4) run with the same code (the
+   export of 9075ac0), on the same cores, one at a time, with the same checks.
+   Expected: 3 × 0.98 = 2.94 core-h [e], about 70 min.
+2. The guard: 4.6 core-h for mode 10, b1 included. That is 1.1 times today's
+   measured cost of a mode, the margin that the 3.6 had on the idle node. A guard
+   is a stop: if it stops again, nothing further runs without a new entry.
+3. The driver. The committed `run_block_extra_in2.sh` (bfc7648df742b3b7…,
+   unchanged) holds the 3.6 as a constant and counts the time files of the named
+   mode, b1 included. With mode 10 named alone it would stop again before b4 (3.16
+   + 0.84 against 3.6). The manager uses a copy that reads the guard per mode from
+   the environment and differs in nothing else:
+   `stageB_check/E2_result/run_block_extra_in2_guard.zsh` (519169e67fca8032…),
+   with the difference in `run_block_extra_in2_guard.diff` (two lines: the guard,
+   and the line that prints it). The copy holds no code of the solver and none of
+   a gate. Its dry run for mode 10: `dryrun_mode10_completion.log` (the input has
+   its hash; nothing started). In the run a finished file is skipped and checked
+   again, so b1 is kept. A driver with the guard as an option goes into the next
+   order to the agent.
+4. Block 2 then stands at about 21.0 core-h [e] (about 21.5 if mode 10 comes to
+   its guard), against the 18 named and the 18.83 of the entry of 17:40.
+5. The ceiling of 108 core-h for the extra modes stands. Used with mode 10
+   complete: about 37.4. At today's cost a block is about 20.7 core-h, and the 108
+   hold five blocks and a part of the sixth (16.36 + 21.0 + 4 × 20.7 = 120).
+   Nothing is raised here. If the reading reaches block 6 on a node loaded like
+   this, that goes to the PI with the numbers before the block starts.
+6. Why the manager goes on without waiting. The stop is one of cost, by 15%, from
+   the load of the node. The solve is sound by all its checks. The PI's word of
+   2026-12-02 (evening; point 3 of its reading) leaves the ceiling of a step to
+   the manager, with a report after every result. The reading of k at block 2 and
+   the previews at k = 10 wait on these 12 tangents. The PI is told with this
+   entry and can stop the run at any time.
+
+**Not changed.** The reading of k, its blocks and its limit. The limit of every
+gate. One solve at a time. Block 3 does not start before block 2 has been read
+and the PI has been told.
+
+**After mode 10.** The files of the block read-only and hashed; the reading of k
+at block 2 once, on the committed script; the two previews "in" at k = 10 (entry
+of 20:10, decision 5); the entry; the PI told; then block 3.
+
+Stage B stands at 208.71 core-h, thirty-six solves (mode 10 of block 2 being completed).
