@@ -9595,3 +9595,280 @@ lattices stood at 17.5 core-h at 17:41 against their guard of 26 (the first two
 complete; 27 of 36 parts of the third).
 
 Stage B stands at 186.48 core-h, thirty-six solves (block 2 stopped after mode 6).
+
+**2026-12-04, 18:30. Order Y handed back and checked: the three lattices "in" for
+the gates are built; the toy behind G2.15(a3) meets ten of its eleven pass items in
+its dry run; the one not met (test 1(a) at the 30 km node) is not changed by the
+manager and goes to the PI before the run; one reading of test 8 entered before the
+run; the form (A) alone is not enough at the high nodes; order Z written before its
+work (scripts and previews "in", a design note; no solve). The gate has not been
+run.**
+
+**The hand-back** (18:05; `WP_SOLVER_REPORT_Y.md`, 114 lines, sha256
+73b21c7c22141574…; read-only from now on). No gate run, no solve, no table, no
+commit by the agent, no existing file changed.
+- Four new files, committed unchanged with this entry:
+  `tools/cascade3d/stage2_toy_form.py` (205 lines, 988211723c81982b…),
+  `gates/g2_15a3.py` (577 lines, 6d04845c06237b1a…),
+  `gates/test_stage2_toy_form.py` (115 lines, b4b7daa29fdb67b1…),
+  `gates/y2_lattice_in.py` (198 lines, 58e475a5ac26d390…).
+- `stageB/stage2/toy_form/`: `PLAN_Y1.md` (c44901bf71d924af…), the dry run
+  `dry1/G2.15a3.md` (6562913951659c1e…) with its `.json` (d30c039fe4643aa4…), logs
+  and time files. Read-only.
+- `stageB/b11_in/`: 72 lattice files, `check.json`, launch and time files.
+  Read-only.
+- Compute (the manager's sums of the time files): Y1 8418 core-s = 2.338 core-h
+  against the guard of 4; Y2 66 552 core-s = 18.487 core-h against the guard of 26
+  (the node was loaded; the agent's own estimate was 13.5).
+
+**The manager's checks.**
+- `git status` at e63cf5d: the four new files and nothing else. The files of (a2)
+  and of orders U to W have the hashes of their entries.
+- Hours (file system). The gate was registered by commit `4d8e629` at 14:37:30.
+  `PLAN_Y1.md` is of 14:43:34. The first run of the toy's new code is of 14:44:14
+  (`smoke1.time`). Before the plan: a count of sets from the files of order W (1 s,
+  named in the plan). The lattices' workers started 14:41:07 (Y2, not behind the
+  gate).
+- `g2_15a3.py` read in full against the registered text, item by item: the sets,
+  the brackets, the clauses and the pass items are those of the text; the verdict
+  is "every item"; it writes its two files once and refuses to overwrite. The dry
+  run's `.json` quotes the script's hash 6d04845c…: it is the committed file.
+- The tests, run by the manager: 21 passed (the 7 new ones and the 14 of the two
+  committed toys), 8.7 core-s.
+- The lattices, by the manager's own script (`stageB_check/Y_check/y2_check.py`):
+  - Step 1 at the 24 altitudes that `b10_in` does not hold: 12 files, 6336 points.
+    Half the step at the 12 coarse altitudes: 24 files, 12 096 points. Offsets at
+    25 km: 36 files, 19 008 points. No point twice. Everything finite.
+  - The 3168 nodes that the half-step lattice shares with `b10_in` agree to 0.0 in
+    every coefficient.
+  - Offsets: the distance is 25 km at 18 696 points and shorter at 312, all of
+    them moves down (the ground); the shortest is 0.49 km; none is zero. The 576
+    points at the vertical carry the moves up and down.
+  - out_norm2[k] = out_norm2[0] − the sum of the squares of the first k extra
+    coefficients, to 1e-12: the extra modes are orthonormal and orthogonal to the
+    26 registered vectors.
+  - What the members hold outside the basis (norm squared, largest over the
+    lattice): 5.36 / 5.74 / 6.06 with no extra mode and 0.116 / 0.142 / 0.555 with
+    all 30 (step 1 / half the step / offsets).
+  - One flag of the agent's `check.json` ("step 1 and the offsets hold no node of
+    `b10_in`") is written as true by the script and not computed. The manager's
+    script computes it: the nearest altitude of `b10_in` is 0.25 km away, and no
+    offset point is its own node.
+- Hashes: `stageB_check/Y_check/sha256_Y.txt` (104 lines).
+
+**The dry run of the toy** (`toy_form/dry1/`, 14:47 to 16:20, exit 1; no run of the
+gate; its numbers are known from now on). Ten of the eleven pass items are met. Not
+met: test 1(a) at the 30 km node.
+- *Test 1(a)* (the ratio at R = 1, 2, 4, 8, 16 R_E; bracket 1.7 to 2.3; on the
+  directions read). The rows of e1 and of the carried term are the same to ten
+  digits.
+
+  | node | directions in the set | ratio | |
+  |---|---|---|---|
+  | 20 km | 13, 19, 25, 27, 29 | 1.938, 1.984, 1.995, 1.998, 1.999 | met |
+  | 30 km | 6, 9, 12, 13, 14 | 1.379, 1.826, 1.861, 1.828, 1.995 | not at R_E |
+  | 40 km (reported) | 1, 4, 7, 8, 9 | 2.709, 3.540, 0.957, 1.198, 1.943 | |
+
+  Without the restriction to the directions read (reported): e1 at 30 km gives
+  1.809, 1.826, 1.861, 1.828, 1.995 on 149 to 173 directions.
+- *Test 1(b):* met at 20 and 30 km (at 30 km 6.3e-7 against 7.3e-6 for e1 and
+  6.7e-6 against 1.1e-5 for the carried term).
+- *Test 2:* met. T(A) at most 1.1e-17 at 4 km (through the clause 1e-10); T(B) at
+  most 9.6e-14; at 150 km T(A0) 3.3 to 5.6 against T(A) at most 1.5e-14.
+- *Test 3:* met. M(B) at most 3.3e-14 on both sets, both grids, the three nodes.
+- *Test 4:* met. 22 of 22 of Λ in the cut; |A0 − A| / |e1| 9.6% and 14.8%; N(A)
+  1.90% and 3.05% against N(A0) 7.65% and 11.79%. Reported at 40 km on the
+  directions read: N(A) 5.35% above N(A0) 2.23%.
+- *Test 5* (no limit; D quadratic): (B) 1.2e-4, 1.7e-4, 4.4e-3 at 20, 30, 40 km,
+  falling by 4.00 per doubling of the length; (A) 1.1e-4, 8.5e-4, 1.8e-2, by 3.5
+  to 4.2.
+- *Test 6:* 1.5e-15 and 2.1e-15 (limit 1e-14).
+- *Test 7:* met. 5.92% at the base, 0.47% at twice the radius, 0.50% at half the
+  interaction length (factors 12.6 and 11.8 against 5).
+- *Test 8:* met in the reading entered below. 2.0011 and 2.0018 (1.9 to 2.1); the
+  check in the plane at 0.0.
+
+**What (A) alone leaves** (reported by the dry run, no limit; of |e1|, the largest
+over the set; fine grid).
+
+  | node, set | decay 4 km | 8 km | 16 km |
+  |---|---|---|---|
+  | 20 km, the directions read | 0.15% | 0.66% | 5.36% |
+  | 30 km, the directions read | 0.89% | 4.63% | 10.93% |
+  | 40 km, the directions read | 31.3% | 21.3% | 12.5% |
+  | 20 km, the whole cut | 0.47% | 0.66% | 5.36% |
+  | 30 km, the whole cut | 5.92% | 4.63% | 10.93% |
+  | 40 km, the whole cut | 83.6% | 72.0% | 57.0% |
+
+- (B) is at 0.000% in every one of these.
+- At 40 km the agent expected about 2% (0.7% to 5%) for (A) on the directions
+  read. Measured: 31%, at a direction that descends by 13.5°.
+- At 8 and 16 km the entry of 2026-12-03 13:45 and the text of (a3) quote 2.45%
+  and 4.15% at 30 km: the manager's reading of the files of order W, with the cut
+  of the base run held. The dry run takes the cut at each decay length and finds
+  4.63% and 10.93% (4.88% and 11.44% with the variant Fd). The sets differ. Which
+  holds for the directions read is asked in order Z. Until then the larger numbers
+  are the ones quoted.
+
+**The agent's points on the limits** (hand-back).
+1. Test 1(a) at 30 km is not met, and "This is not a fault of the toy's
+   construction". For a linear D the form (B) is e1 itself. So on the directions
+   read the carried term is e1, and the test reads how e1 scales with the radius
+   on six directions that descend by 11.5° to 14.5°. The agent's reading: e1 holds
+   there a part from the chains near the tangent, whose weight goes as e^−τ and
+   not as a power of 1 / R. The manager has not checked that reading. Checked: the
+   two rows are the same, so the item says nothing on the form.
+2. Tests 2(a), 2(b), 3(a), 3(b) and test 1 for the carried term are met by
+   construction for a linear D: (B) is exact in the plane. The gate's text says so
+   (they "measure the code and the grids").
+3. Test 8: below.
+4. The agent's monitor of the guard did not count the pool's workers: its last
+   line reads 6 core-s. The dry run was in practice not guarded. The time files
+   give 2.34 core-h against 4: the guard was not reached. Order Z says how the
+   monitor counts.
+- Two expectations of the plan were wrong: 1.8 to 2.0 for test 1(a) at 30 km, and
+  the 2% at 40 km.
+
+**Test 8: one reading entered before the run** (the gate's provision: "the agent
+says so with the reason, and the manager enters the change before the run").
+- The text of the test: "the member at the exact crossing Y_b of the line through
+  Y + ξ". The text of (B) defines Y_b in the convention "in": for a line that
+  ascends at the node, its other crossing. The pairs of test 8 hold both signs of
+  Ω·r̂.
+- The reading: in test 8, Y_b is the crossing nearest Y + ξ, for both signs.
+  Reason: (A) is the projection along Ω onto the tangent plane at Y. It is the
+  first order of the change to the near crossing and of nothing else. With the far
+  crossing the pairs that ascend would be at order one, by construction.
+- The agent wrote it in `PLAN_Y1.md` (point 4, 14:43:34) before the first run of
+  the new code (14:44:14). The dry run's numbers in this reading: 2.0011 and
+  2.0018. The limits of the test are not changed.
+
+**Test 1(a) at 30 km: not changed by the manager; to the PI before the run.**
+- The gate's provision does not apply: the agent states that the reason is not one
+  of the toy's construction. A change now would be a change of a limit with the
+  numbers known. The entry of 2026-12-03 13:05 holds: "that goes to the PI with
+  these numbers. The manager does not set it."
+- What the item reads. The restriction to the directions read was written by the
+  manager without a run. On it the item tests the scaling of e1 at the smallest
+  radius, on six directions, and not the form. Test 1(b), the flat limit, is met
+  at 30 km.
+- The two ways:
+  1. *Run as registered.* By the dry run the gate then fails on that one item and
+     stands as failed (rule 2). The PI says, with the numbers, whether the item is
+     taken as a known property of the test (as G1.1 was taken as a known limit),
+     so that the design of (B) goes on.
+  2. *The PI changes the item before the run*, the dry run's numbers quoted (for
+     instance read from 2 R_E on: 1.826, 1.861, 1.828, 1.995). A limit set with
+     the numbers known shows less.
+- The manager's recommendation: the first. The record stays plain: ten items met,
+  one not, the reason stated.
+- The gate is not run before the PI has answered. Nothing waits on the run (about
+  2.3 core-h, 1.5 h); order Z does not need it.
+
+**What the dry run says on stage 2** (the manager's reading; no gate).
+- The code of the forms is right where it can be checked: (B) is e1 to 1e-14 for a
+  linear D; (A) is the first order out of the plane (test 8); the rotation counts
+  (test 4).
+- (A) alone, in the column, is not enough at the high nodes and at long decay
+  lengths, on the directions that a detector reads. The toy's kernel is not the
+  solver's: the sizes are orders, no more.
+- (B) closes it in the toy. For a linear D that is by construction. For a
+  quadratic D what is left is of second order (test 5).
+- So stage 2 needs (B) on the directions read in the solver, or a showing in the
+  cells that (A) alone is within the 0.5% of G2.4(c). Neither has a design or a
+  cost yet: that is order Z1. This adds risk to stage 2, and the PI is told so.
+
+**What the gates' scripts need in "in"** (the agent's lines).
+- G2.13(a) and G2.4(c): a loader for the layout of `b10_in` and `b11_in`, and the
+  solves of the extra modes; new files (order Z2). Step 1 is `b10_in` with the
+  step 1 of `b11_in` (36 altitudes); half the step and the offsets are in
+  `b11_in`.
+- G2.14 "with the k modes": the lattice "out" holds no coefficient on the extra
+  modes, and none was ordered. What the reading of 2026-12-03 09:15 needs is asked
+  in order Z3.
+
+**Order Z (to the solver agent; written before its work).**
+- *Z2 first: the scripts "in", and previews at k = 5.*
+  - New files only: a loader for the layouts of `b10_in` and `b11_in`, and the
+    scripts of G2.13(a) and of G2.4(c) in the convention "in" at a given k (the 26
+    registered vectors and the first k extra modes), with tests. The scheme's
+    reading of the lattice (cubic), the bilinear beside it. They take k and an
+    output directory, refuse to overwrite, and write the exact command.
+  - Previews at k = 5 into the new directory `stageB/preview_in_k05/`, under the
+    rule of the entry of 2026-12-03 05:45: the word "preview" in every file name
+    and first line; nothing in `gates/`; no run of a gate. No gate text and no
+    limit is changed on a preview. A preview outside a gate's limit goes to the PI
+    with the numbers.
+  - For each: the largest value and its cell, the count of cells above the limit,
+    the pattern over rows and bands; for (c1) both pairs of directions and the
+    vertical.
+  - The commands are given so that the manager runs the same scripts at k = 10
+    when block 2 has ended.
+  - Which script is a gate's is entered before that gate runs, not here.
+  - Guard: 2 core-h; memory 6 GB in all; one run at a time.
+- *Z1 then: a note on (B) in the solver,* `stageB/STAGE2_B_DESIGN.md`, at most 150
+  lines. No code of the solver.
+  1. What the solver would carry: where the line integral of the exact crossing
+     enters (file and line), for which species and energies, what "first
+     generation" is with the real kernels, what stays (A) in the column.
+  2. The band of chains on which (B) is carried: a setting. Which gate of the
+     solver would show it.
+  3. A sizing in the cells [e]: from the preview of (c1) in "in" (what stage 1
+     leaves, by cell), the emission share by altitude
+     (`stageA/emis/emis_profile.npz`) and the toy's numbers by node and decay
+     length. Would (A) alone be within the 0.5% of G2.4(c) in every cell? Where
+     not? The weakest link of the estimate is named.
+  4. The cost [e]: core-h per solve and in all, memory, any lattice beyond the
+     three of `b11_in`.
+  5. What it leaves: the later generations in the directions not read; the muon;
+     the curvature of D.
+  6. The pilot sized again in "in": which solves, which orders, the cost [e], what
+     it would show.
+  7. The weakest point of the design, in the agent's own words.
+  - The two sets of numbers at 8 and 16 km (2.45% and 4.15% from order W, 4.63%
+    and 10.93% from the dry run): which sets they are, and which holds for the
+    directions read. From the files; no run.
+  - A small measurement without a rule is allowed on the committed toy (a new
+    script, into the new directory `stageB/stage2/toy_form/z1/`): (A) and e1 on
+    the directions read at nodes between 30 and 50 km, if point 3 needs them. The
+    expectation is written first, its hour taken from the file system. Guard:
+    1 core-h.
+- *Z3: G2.14 "with the 26 registered vectors and the k modes, in both
+  conventions"* (entry of 2026-12-03 09:15). What the registered script computes;
+  what that reading lacks; whether `b10_in/lattice_k_table_*` serves; the cost [e]
+  of what is missing. Ten lines. Nothing is built.
+- *The monitor of a guard* counts every descendant of the run (the pool's
+  workers). The hand-back shows its last line beside the sum of the time files. A
+  guard is a stop.
+- *Hand-back:* `WP_SOLVER_REPORT_Z.md`, at most 120 lines.
+- *Limits,* as for order Y: no boundary solve; no table built; no existing file
+  changed (a driver is running); `gates/g2_15a3.py` is not run by the agent;
+  everything timed with `/usr/bin/time -v`; nothing written in `c2/solver/gates/`;
+  nothing overwritten; no commit; closed material and the memory directory stay
+  closed; this file only through the copies. Cores 4 to 7 and 8 to 19, at most 12
+  at a time.
+- `family.offset_point` stays as it is (a driver is running).
+
+**Decisions.**
+1. Order Y is in. Its four files are committed unchanged; its data and its report
+   are read-only.
+2. Test 8 is read with the near crossing. Entered before the run. Its limits
+   stand.
+3. Test 1(a) at 30 km is not changed by the manager. It goes to the PI with the
+   two ways and the recommendation. G2.15(a3) is not run before the PI has
+   answered.
+4. No limit of any gate is set by the manager on the dry run's numbers.
+5. Order Z is released: scripts and previews "in", a note, a small measurement. No
+   solve.
+6. Not released, as before: any solver code and any solve of stage 2; what stage 2
+   needs beyond the three lattices; the pilot; vectors 26 and beyond; two solves
+   at a time.
+
+**Compute.** Order Y: 2.338 core-h (Y1, guard 4) and 18.487 core-h (Y2, guard 26),
+20.82 core-h in all, outside the ceiling of the extra modes, as told to the PI. The
+manager's checks: about 10 core-s. Guards of order Z: 2 and 1 core-h. The restart
+of block 2: mode 7 running since 18:03:56 (guard 14.4 core-h for modes 7 to 10);
+the 4.43 core-h of mode 6 are entered with the block. The ceilings of the entry of
+2026-12-03 09:15 stand.
+
+Stage B stands at 207.30 core-h, thirty-six solves (the restart of block 2 running).
