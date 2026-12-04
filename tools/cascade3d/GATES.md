@@ -9268,3 +9268,265 @@ of block 1: 0.04 core-h. Used of the ceiling of the extra modes (6 blocks, guard
 108): 16.36.
 
 Stage B stands at 186.48 core-h, thirty-six solves (block 2 of extra modes running).
+
+**2026-12-04, 14:35. The PI's word on the three open questions, and the manager's
+reading of it; G2.13(b) set as recommended, before its run; the gate G2.15(a3)
+registered before any code of it exists; order Y written before its work (the toy
+behind (a3), and the lattices "in" for the gates).**
+
+**The PI's word.** After the report of 14:00 the PI wrote: "Follow your
+recommendations". It answers the three questions of the entries of 07:25 and 13:55.
+The manager's reading, each point in the words in which it was put to the PI:
+1. *Vectors 26 to 30 of the registered sequence:* "not before two blocks of extra
+   modes are read". They are not solved now. After the reading of k at block 2 the
+   manager weighs it again and tells the PI. This word releases none of them:
+   vectors 26 and beyond are still not solved without the PI's word on them.
+2. *G2.13(b):* "0.1% at the member's own layer, 0.5% at all layers alike". Set
+   below.
+3. *The gate (a3):* the reading "the directions read", with its added tests, as in
+   the entry of 07:25 (point 2 of "What goes to the PI"). Registered below.
+- No limit of a gate that has run is changed. G2.15(a2) stands as failed. G2.12 at
+  26 stands as no pass; its next test is at n = 31.
+
+**G2.13(b) as it stands from now on.** The line "Pass of (b)" of the registered
+text (entry of 2026-12-02) is replaced, before any run of G2.13, by:
+- Pass of (b): for each of the three, the largest |ΔK| / K is at most 0.1% with the
+  residual attached as the scheme attaches the member (at its own layer), and at
+  most 0.5% with the residual attached at all layers alike (the measure of G2.11d).
+- Known when this is changed (G2.11e, member A at n = 51, the tables' convention):
+  0.125% at all layers alike (17 cells above 0.1%), 0.016% at its own layer. The
+  reasons are those of the entry of 2026-12-02 (the scheme never puts one member on
+  all layers at once; 0.5% is the design note's limit for the basis in the cells).
+- All else of G2.13 is unchanged: (a) at 0.05%; the three members and their draw;
+  a fail of (a) or (b) goes to the PI with the numbers. Which n and which members
+  are taken if "in" becomes the setting is entered before G2.13 runs, not here.
+
+**G2.15(a3) The corrected form of the term of stage 2 on the sphere (code gate).**
+Registered here, before any code of it exists.
+
+*Known when this is written* (entries of 2026-12-03 13:05, 13:23, 13:45 and of
+2026-12-04 07:25; all with the variant Fd, which is (A) in the plane computed with
+a difference in ψ):
+- test 3 of (a2) over the whole cut: 0.47% at 20 km, 5.92% at 30 km; on the
+  directions read from the ground 0.15% and 1.01%;
+- the 5.92% falls to 0.48% at twice the radius and to 0.51% at half the
+  interaction length (factors 12.3 and 11.6);
+- test 1(a) of (a2): met by e1 at both nodes, not met by the term F at 30 km;
+- test 4 at 150 km: N(Fd) 1.85% and 2.88% against N(F2d) 7.73% and 12.0%;
+- a floor of about 0.4% that does not move with the radius (the grid);
+- at 40 km nothing is run; the agent expects about 2% (0.7% to 5%) there with (A)
+  alone on the directions read [e].
+- Not known: any number of the form (B); any number of tests 1 and 3 at 40 km;
+  (A) computed directly.
+
+*The toy.* That of (a2) as committed (`stage2_toy_sphere.py`, imported, not
+changed): the plane of a great circle, R_E = 6371 km unless a test names another,
+Hs 7 km, top at 70 km, `kernelset.toy_cascade` (interaction length 90 g/cm², g
+0.25, κ 2, decay length 4 km unless a test names another), each primary reading
+the deficit D of its own line at the arc a where the line meets the top circle,
+linear case D = 1 + 0.005 a. The reference, stage 1, e1, e, the cut, Λ and "over
+|e1|" are those of (a2). Nodes at 20, 30 and 40 km, at arc 0. The parameters named
+in this text are not changed to meet a limit.
+
+*The forms under test.*
+- **(A), in the column.** g_d = P^T grad_perp m, P = I − Ω r̂^T / (Ω·r̂), with
+  grad_perp m the gradient of the node's member along the node's sphere at a fixed
+  transported frame. The term is H of eq. (2) with the response to g_d and the
+  rotation (i). It is computed directly from grad_perp m, with no difference in ψ.
+  Control (A0): the same without the rotation (i).
+- **(B), the crossing taken exactly** (order X, point 4). For a primary's line
+  through the point q with direction Ω: δ(q, Ω) = (Y_b − Y)·grad_perp m, taken at
+  the direction the line has at Y_b. Y_b is the line's crossing of the node's
+  radius in the convention "in": its descending crossing; its tangent point if it
+  does not reach that radius; for a line that ascends at the node, its other
+  crossing. The term: the line integral, along the chain through the node in the
+  direction read, of what the primaries produce when each carries δ in place of its
+  deficit. In the toy it is taken for every primary chain.
+- **The carried term** (what the solver would carry): (B) on the directions read
+  from the ground, (A) on the others.
+- Reported beside them, never read by a limit: F and Fd of (a2).
+
+*The directions read from the ground* (order X, point 2; no number to choose). At a
+node Y at radius r_Y on a sphere of radius R, G(R) is the set of directions c whose
+straight line through Y meets the ground downstream of Y: Ω_c·r̂_Y < 0 and
+r_Y |sin ψ_c| < R. G(R) is contained in G(2R). At R_E these directions descend at
+the node by at least 4.53°, 5.55° and 6.41° (20, 30 and 40 km).
+
+*Test 1, the large radius* (linear D, the angular law, 4 km; nodes 20 and 30 km).
+As test 1 of (a2), with these changes. The two quantities by direction are e1 and
+the carried term. (a) is read on S(R) ∩ G(R), with G at the smallest of the radii
+that enter the ratio; the bracket stays 1.7 to 2.3. (b) is read on S(32 R_E) ∩
+G(32 R_E), as written in (a2), with the flat toy's term as the flat limit.
+- If at a node the set of (a) is empty at more than two of the five radii, the
+  test cannot be read there: the agent says so before the run.
+- Reported, no limit: the same at 40 km; the same on S(R) without G; the term (A)
+  on both sets; the number of directions in each set.
+
+*Test 2, forward-only* (kernels that keep every direction; linear D). W, T(V), the
+steps and the directions tested are those of test 2 of (a2). At each of the nodes
+20 and 30 km:
+- (a) decay length 4 km: T(A) does not grow at the first halving and falls by a
+  factor of at least 3 at each of the two that follow. A step at which T(A) is
+  below 1e-10 counts as met.
+- (b) decay length 4 km, every step: on the directions tested that descend at the
+  node, T(B) is at most 1e-8 (there the line's crossing is the node itself).
+- (c) decay length 150 km, the finest step: T(A0) ≥ 10 T(A).
+- Test 2(b) of (a2) (F1 against F) has no counterpart: the conversion (ii) is not
+  in the form, and in this case F and Fd coincide (known).
+- Reported: T of (A), (A0), (B), F and Fd at every step and both decay lengths; the
+  largest |term (A) − term Fd| over W at every step (two computations of one
+  form); on the directions tested that ascend at the node, |e1 − term (B)| over W;
+  the same at 40 km.
+
+*Test 3, linear D, the closure* (the angular law, 4 km; nodes 20, 30 and 40 km).
+M(V; set): the largest over the set of |reference − (stage 1 + the term V)| over
+|e1|. At each of the three nodes:
+- (a) the carried term on the directions read: M(B; cut ∩ G(R_E)) is at most 2% on
+  the finest grid, and not larger there than on the grid of twice the step;
+- (b) the form (B) on every direction: M(B; cut) is at most 2% on the finest grid,
+  and not larger there than on the grid of twice the step.
+- For the second condition of (a) and of (b), a value at or below 0.2% on both
+  grids counts as met. Reason, set with no number of (B) known: for a linear D the
+  form (B) is exact in the plane [d], so what is left is the grids and may sit at
+  their floor.
+- If cut ∩ G(R_E) is empty at a node, the test cannot be read there: the agent says
+  so before the run.
+- Reported, no limit: M(A; ·) on cut ∩ G, on the cut without G (what the carried
+  term leaves in the directions not read) and on the whole cut; the same for (A0),
+  F and Fd; the direction of each largest value; the number of directions in the
+  cut, in cut ∩ G, and how many of Λ; the measures of (A) and (B) on the three
+  sets at decay lengths of 8 and 16 km.
+
+*Test 4, the turning* (linear D, the angular law, decay lengths 150, 75 and
+37.5 km; nodes 20 and 30 km, and 40 km reported). As test 4 of (a2), with (A) in
+place of F and (A0) in place of F2. N(V): the largest over Λ ∩ cut of |reference −
+(stage 1 + the term V)| over |e1|. At 150 km, at each of the nodes 20 and 30 km:
+- (a) at least 11 of the 22 directions of Λ are in the cut;
+- (b) the largest |term (A0) − term (A)| over |e1| is at least 5%;
+- (c) N(A) ≤ N(A0).
+- Known: the numbers of Fd and F2d above; they imply (b) and (c) for Fd. With F,
+  (b) was not met at 20 km in (a2) (4.55%).
+- Reported, no limit: N of (A), (A0), (B), F and Fd at the three decay lengths and
+  the three nodes, on Λ ∩ cut and on Λ ∩ cut ∩ G.
+
+*Test 5, quadratic D.* As test 5 of (a2), no limit. Reported for (A) and for (B),
+on the cut and on cut ∩ G, at the three nodes. This is where what the form (B)
+neglects shows (the second order in the member).
+
+*Test 6, the rotation of the frame* (algebra). As test 6 of (a2); limit 1e-14.
+
+*Test 7, the part near the horizontal* (linear D, the angular law, 4 km; node
+30 km; the finest grid; the cut of the base configuration, held). r = M(A; cut) in
+three configurations: the base (R_E, interaction length 90 g/cm²); twice the
+radius; half the interaction length (45 g/cm²).
+- Pass: r of the base is at least 5 times r at twice the radius, and at least 5
+  times r at half the interaction length.
+- What it tests: that what (A) leaves is the part of the chains near the
+  horizontal at the node's radius (it falls faster than any power of the radius),
+  and not a missing first order (which would halve at twice the radius).
+- Known with Fd: 12.3 and 11.6. With (A) computed directly: not known.
+- Reported: the direction of the largest value in each configuration; the same at
+  20 and 40 km; M(B; cut) in the three configurations.
+
+*Test 8, (A) out of the plane* (algebra: a sphere, no transport, no kernel). A
+member that is linear along the node's sphere at a fixed transported frame, its
+two gradient components depending on the direction. 1000 pairs (Ω, ξ) drawn with
+`numpy.random.default_rng(20261204)`, with |Ω·r̂| ≥ 0.1 and |ξ| = ε r_Y. δ(ξ): the
+member at the exact crossing Y_b of the line through Y + ξ with direction Ω, at
+the line's direction there, minus the member at Y at that direction transported to
+Y along the great circle. E(ε): the largest |δ(ξ) − ξ·g_d| / (|ξ| |grad_perp m|)
+over the pairs.
+- Pass: E(ε) / E(ε/2) is between 1.9 and 2.1 for ε = 1e-5 and for ε = 5e-6 (the
+  form is right to first order: what is left is of second order); and for Ω and ξ
+  in the toy's plane, g_d of this check equals the vector that the term (A) of the
+  toy uses, to 1e-12 of its norm.
+- The numbers of this test are the manager's, set without a run.
+
+*Pass:* every limit of tests 1, 2, 3, 4, 6, 7 and 8. Test 5 and what is named
+"reported" carry no limit. One script (`gates/g2_15a3.py`) evaluates them and
+writes one result file (`gates/G2.15a3/G2.15a3.md`, with its `.json`). The manager
+runs it once, after the files are committed.
+- The steps of the grids are those of the script of (a2). A finer step may be
+  used: the steps of every test are written in the agent's plan, with the clock's
+  hour, before the first run of the new code, and are not changed after it.
+- If the agent finds, before the script is run, that a limit cannot be read as
+  written for a reason of the toy's construction, the agent says so with the
+  reason, and the manager enters the change before the run. A change asked with
+  the numbers of a dry run known is entered with those numbers quoted.
+- After the run rule 2 holds. A pass releases nothing by itself.
+
+*What the gate does not show.*
+- What (A) alone leaves in the directions not read, where they reach the ground
+  through later generations made at large angle (low energies). The toy has one
+  generation. It is judged in the cells (G2.4(c), 0.5%).
+- For a linear D the form (B) is exact in the plane [d]: tests 3(a) and 3(b) then
+  measure the code and the grids. What the form neglects shows in test 5 (no limit)
+  and, in the end, in the cells.
+- The form (B) in the solver: its design, its cost, and the band of chains for
+  which the solver would take the line integral (a setting, to be shown by a gate
+  of the solver). In the toy it is taken for every primary chain.
+- The 2% is read at the decay length of 4 km, as in (a2). Known with Fd on the
+  directions read at 30 km: 2.45% at 8 km and 4.15% at 16 km (0.05% and 0.12% of
+  the field).
+- As in (a2): the turning of the azimuth out of the plane beyond test 8; the
+  solver's discretisation; real kernels, energies and species; the size of the
+  term in the cells; the bending of muons.
+
+**Order Y (to the solver agent; written before its work).**
+- *Y1, the toy behind (a3),* in new files only: `tools/cascade3d/stage2_toy_form.py`
+  (it imports the committed toy), `gates/g2_15a3.py`,
+  `gates/test_stage2_toy_form.py`.
+  - First a plan, `stageB/stage2/toy_form/PLAN_Y1.md`, with the hour from `date`,
+    before any run of the new code: the steps of every test; the cost of one full
+    run [e]; the values expected in tests 1(a) at 30 km, 3(a), 3(b) and 7; any
+    limit that cannot be read as written, with the reason.
+  - Then the code and its tests, and one dry run into the new directory
+    `stageB/stage2/toy_form/dry1/`. The agent does not run the script into
+    `gates/G2.15a3/`.
+  - Guard: 4 core-h for all of Y1, on cores 4 to 7, memory 2 GB. A guard is a
+    stop: when it is reached the work stops and comes back.
+- *Y2, the lattices "in" for G2.13(a) and G2.4(c)* (released by the entry of
+  13:55; the three items of point f of the hand-back of order T1), into the new
+  directory `stageB/b11_in/`:
+  - the lattice of step 1 at the 24 altitudes that `b10_in` does not hold (6336
+    points, about 3.7 core-h [e]);
+  - the lattice of half the step at the 12 coarse altitudes (12 096 points, about
+    7 core-h [e]);
+  - the lattice with offsets of G2.4(c1), L = 25 km, with the vertical node as
+    corrected under order S (19 008 points, about 11 core-h [e]).
+  - Every point carries its coefficients on the 26 registered vectors and on all
+    30 extra modes, in the fixed order, as `b10_in/lattice_k_in_*` does, so that
+    any k can be read later.
+  - Check: where the new files hold a node of `b10_in`, the coefficients agree;
+    the largest difference is reported.
+  - Guard: 26 core-h for all of Y2 (a stop). Cores 8 to 19, at most 12 at a time;
+    memory 10 GB in all (the solves on cores 0 to 3 take up to 19.8 GB, and their
+    driver stops below 28 GB available). In parts that can be restarted.
+  - Not ordered: the lattice of half the step at the other 24 altitudes (about 14
+    core-h [e]); the offsets at 12.5 and 50 km. If a gate's script cannot be read
+    without one of them, the agent says so and does not build it.
+  - In at most ten lines: what the scripts of G2.13(a), G2.4(c) and G2.14 need in
+    order to run in the convention "in" at a given k. No existing file is changed.
+- *Hand-back:* `WP_SOLVER_REPORT_Y.md`, at most 120 lines: the sha256 of the new
+  files; the numbers of the dry run beside each limit; any limit that cannot be
+  read as registered; the lattices' files, checks and time files.
+- *Limits,* as for order V: no boundary solve; no table built; no existing file
+  changed (a driver is running); everything timed with `/usr/bin/time -v`; nothing
+  written in `c2/solver/gates/`; nothing overwritten; no commit; closed material
+  and the memory directory stay closed; this file only through the copies.
+
+**Decisions.**
+1. The PI's word is entered with the reading above.
+2. G2.13(b) is changed as stated, before its run, on the PI's word.
+3. G2.15(a3) is registered as above. A pass releases nothing by itself.
+4. Order Y is released: the toy behind its gate, and the three lattices.
+5. Not released, as before: any solver code and any solve of stage 2 (the design
+   of (B) in the solver comes first, as a note); what stage 2 needs beyond the
+   three lattices; the pilot; vectors 26 and beyond; two solves at a time.
+
+**Compute.** Guards of order Y: 4 core-h (Y1) and 26 core-h (Y2); the lattices
+are outside the ceiling of the extra modes, as told to the PI. The second block of
+extra modes: 0.93 core-h used at 14:22 (mode 6, its second process), guard 18.
+The ceilings of the entry of 2026-12-03 09:15 stand.
+
+Stage B stands at 186.48 core-h, thirty-six solves (block 2 of extra modes running).
