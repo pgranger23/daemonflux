@@ -9070,3 +9070,117 @@ second block: 18.01 core-h used at 13:44 (vector 12), guard 75. The ceilings of 
 entry of 09:15 stand.
 
 Stage B stands at 107.23 core-h, twelve solves (the second block running).
+
+**2026-12-04, 07:25. The second block of solves has ended (vectors 7 to 25): G2.12
+at n = 26 gives no pass, in both readings of the lattice; its text names the next
+test at n = 31; order X handed back and checked; what goes to the PI; the first
+block of extra modes starts once the PI has been told.**
+
+**The block.** Driver `gates/run_block_B2.sh --commit 9075ac0 --cores 0-3`, started
+2026-12-03 06:39:07 on HEAD 59dedbd, ended 2026-12-04 07:18:18 with exit 21 (its
+code for "G2.12 gives no pass at 26").
+- 19 vectors, 76 processes, every one exit 0. 152 checks in `checks_B2.jsonl`, all
+  ok: the primal bit for bit in all 76; control (i) at 1.4e-15 at most.
+- Compute: 225 952 core-s = 62.76 core-h against the guard of 75. Wall 24 h 39 min.
+  Largest memory 19.9 GB.
+- No restart. The token was renewed by the loop.
+- Read-only from now on: `stageB/solves/vec_07` to `vec_25`, `checks_B2.jsonl`,
+  `stageB/block_n26/`, the files in `gates/G2.12/`, the log and its note. Hashes in
+  `stageB_check/B2_result/sha256_B2.txt`.
+
+**G2.12 at n = 26** (limit 0.1% of K in every cell, for the block n − 5 → n and for
+the block n − 10 → n − 5):
+
+| reading of the lattice | 21 → 26 | 16 → 21 | result at 26 |
+|---|---|---|---|
+| bilinear (the driver, `G2.12_n26.md`) | 0.0816% | 0.115% | no pass |
+| the scheme's, cubic (`G2.12_n26_setting.md`) | 0.0844% | 0.122% | no pass |
+
+- Both in nue, band 4, rows 0 and 1. The two readings agree in the verdict; the
+  one for the scheme is the cubic (decision 2 of the entry of 2026-12-03 08:05).
+- The blocks of 5 in the cubic reading: 0.567%, 0.333%, 0.098%, 0.073% (5 → 10 to
+  20 → 25). Single vectors 21 to 25: 0.059%, 0.028%, 0.026%, 0.020%, 0.051%.
+- The manager's runs: `gates/g2_12_setting.py` (b6113e66e2759dce…) at HEAD eb862bd,
+  `lattice_interp.py` b976be6a7f9307b4… and `assemble_coef.py` 89a56c188f8af2e5…
+  unchanged; 70.7 core-s and 62.4 core-s. The run with `--reading bilinear` gives
+  the driver's `.json` in every entry but the command and the script's hash.
+- By the gate's text this is no pass at 26, and the next test is at n = 31. It is
+  reported as it is (rule 2). No limit is changed.
+
+**The report of the block** (`stageB/block_n26/report.md`; no gate).
+- The cells with the node-local attachment against the uniform attachment at h = 0:
+  largest 15.58%; 903 cells above 0.5%. Stop point 2 is not met: the next block may
+  start.
+- Control (iii): 2.2e-15.
+- The uniform 15 km rebuilt from the scheme: largest move 12.63% against 12.43%
+  from the caps; largest difference of the moves 0.39%; correlation 0.999.
+
+**Order X handed back** (2026-12-03 13:49; `WP_SOLVER_REPORT_X.md`, 40 lines, sha256
+d2b730616072417b…; `stageB/STAGE2_FORM_NOTE_ADD.md`, 59 lines, 3c30a8ae26fea3b8…;
+both read-only). No code, no run, 0 core-s. `git status` clean at eb862bd.
+1. *What a cell reads.* At a layer, the direction of the line of sight and no other
+   (`solver.py:734`, `assemble.py:24–54` and `67–82`). That holds for the muon too.
+   *What feeds it:* every direction at the layer, through the collision source. In
+   the toy that is one generation, already inside the value read. In the solver a
+   direction that goes up also feeds the value read through later generations made
+   at large angle (low energies). The toy does not have those. So the manager's
+   reading of 13:45 was right for what is read and incomplete for what feeds it.
+2. *The directions read, in the toy's variables:* o_z < 0 and r_Y |sin ψ| < R (the
+   line meets the ground downstream of the node). No number to choose.
+3. *A node at 40 km:* the toy as committed can do test 3 there (about 0.06 core-h
+   [e]). With (A) alone the agent expects about 2% (0.7% to 5%) [e]: it may not
+   meet 2%. Not run.
+4. *The chains near the horizontal and the ascending ones.* A form exists on paper:
+   δ = (Y_b − Y)·grad_perp m, with Y_b the exact crossing of the convention "in".
+   Exact in the geometry, linear in the gradient, no 1/(Ω·r̂). The column cannot
+   carry it. The solver would add, per node and direction read, a line integral of
+   the first generation for the difference from (A): below 1 core-h [e]. Later
+   generations stay at (A). At 40 and 50 km these chains weigh e^-1.2 and e^-0.3
+   [e]: stage 1's error on the directions read should rise to several % of the
+   field with the toy's kernel, less with the real ones [e].
+5. *The tables' convention:* G2.12 carries its error of zeroth order on the tangent
+   chains below the node, not separated; G2.14 tests "in" against it.
+- From the registered result of (a2), for the record: test 1(a) with X = e1 was met
+  at both nodes; at 30 km it was the term F that was not.
+
+**What goes to the PI.**
+1. *G2.12 at 26:* told with this entry. The registered sequence would go on with
+   vectors 26 to 30 (about 17.5 core-h [e], about 7 h). The entry of 2026-12-03
+   09:15 recommended in advance that the next solves be the extra modes, whatever
+   G2.12 said at 26, and left it to the PI whether the registered sequence goes on
+   as well. Recommendation now: not before two blocks of extra modes are read.
+   Without the PI's word vectors 26 to 30 are not solved.
+2. *The reading of the closure in the gate (a3)* (entry of 13:45), with what order
+   X adds. The two readings, for the term as the solver would carry it ((A) in the
+   column, and the line integral of point 4 on the directions read):
+   - *every direction of the cut, as (a2):* the solver would then need the form of
+     point 4 in every direction, for which there is no design and no cost;
+   - *the directions read:* the limits of (a2) there, at 20, 30 and 40 km; the
+     form of point 4 itself tested on every direction of the cut at the same 2%;
+     the test of the part near the horizontal as a pass item; the other directions
+     with (A) alone reported. Not bounded by the toy then: what (A) alone leaves
+     in the directions that reach the ground through later generations only. It
+     is named in the gate's text and judged in the cells (G2.4(c), 0.5%).
+   - The manager recommends the second. The numbers at 40 km and of the form of
+     point 4 are not known. It is the PI's to say.
+3. *G2.13(b):* as before.
+
+**What follows.**
+- The first block of extra modes (1 to 5, convention "in") starts once the PI has
+  been told the result at 26: `gates/run_block_extra_in2.sh --commit 9075ac0
+  --cores 0-3 1 2 3 4 5` (bfc7648df742b3b7…), one process at a time, guard 18
+  core-h, about 7 h [e]. Its dry run of this morning: inputs ok, 76 of 76 files of
+  the second block. Then `gates/g2_14k.py --blocks 1` by the manager. The PI is
+  told after every block and can stop it at any time.
+- `family.offset_point` is corrected with a test when no driver runs, or in a new
+  file (no source file is changed while a driver runs).
+- Not released, as before: the lattices "in" (released when the reading of k is
+  under way); any code of a new toy or variant before (a3) is registered; any
+  solver code and any solve of stage 2; the pilot; vectors 26 and beyond.
+
+**Compute.** The second block: 62.76 core-h (guard 75). The driver's report and
+gate script were not timed: about 0.04 core-h [e]. The manager's two readings: 0.04
+core-h. Order X: none. The ceilings of the entry of 2026-12-03 09:15 stand (extra
+modes: 6 blocks, 18 core-h each).
+
+Stage B stands at 170.07 core-h, thirty-one solves (no solve running).
