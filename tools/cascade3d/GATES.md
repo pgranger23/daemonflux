@@ -9184,3 +9184,87 @@ core-h. Order X: none. The ceilings of the entry of 2026-12-03 09:15 stand (extr
 modes: 6 blocks, 18 core-h each).
 
 Stage B stands at 170.07 core-h, thirty-one solves (no solve running).
+
+**2026-12-04, 13:55. The first block of extra modes has ended (modes 1 to 5,
+convention "in"); the reading of k for G2.14 at block 1: it does not end (it cannot
+before block 2); the second block (modes 6 to 10) starts with this entry; the
+lattices "in" for the gates are released from here.**
+
+**The block.** Driver `gates/run_block_extra_in2.sh --commit 9075ac0 --cores 0-3
+1 2 3 4 5`, started 2026-12-04 07:25:36 on HEAD c1121ed, ended 13:50:19 with exit 0.
+- 5 modes, 20 processes, every one exit 0. 40 checks in
+  `solves_in/checks_2081149.jsonl` (8b4c8796020a576f…), all ok: the primal bit for
+  bit in all 20; control (i) at 1.2e-15 at most.
+- Compute: 58 900 core-s = 16.36 core-h against the guard of 18. Wall 6 h 25 min.
+  Largest memory 19.8 GB. No restart.
+- Read-only from now on: `stageB/solves_in/extra_01` to `extra_05`, the checks
+  file, the log (10efd617f5461aa6…) and its note. Hashes in
+  `stageB_check/E1_result/sha256_E1_solves.txt`.
+- The hour of the start. The entry of 2026-12-03 09:15 says that no extra mode is
+  solved before the PI has been told the result of G2.12 at 26. The driver started
+  at 07:25:36; the message with that result went to the PI at about 07:30, in the
+  same turn, and named the start; the first process ended at 07:49:30. The message
+  should have gone first. It is entered as it happened.
+
+**The reading of k, block 1** (`gates/G2.14/G2.14_k_b01.md` 859d6951b0592f81…,
+`.json` 69bc2899971d23fe…, read-only; `gates/g2_14k.py` 5bb17086f0533f2b… at HEAD
+c1121ed, run once by the manager on cores 4 to 7; 159.8 core-s, 4.0 GB).
+
+| block | modes | largest move of a cell | cell | cells above 0.1% |
+|---|---|---|---|---|
+| 1 | 1 to 5 | 1.54% of K | [0, 4, 1, 11] | 2993 of 4800 |
+
+- The single modes: 1.38%, 0.27%, 0.37%, 0.115%, 0.046% (modes 1 to 5), at rms
+  coefficients 0.954, 0.364, 0.268, 0.183, 0.112. Mode 5 moves no cell by more than
+  0.1%.
+- By the registered rule the reading does not end here: it ends at the first block
+  b ≥ 2 at which blocks b − 1 and b are each within 0.1%. Block 1 is not within
+  0.1%, so the earliest end is block 3 (k = 15). The ceiling stays 6 blocks.
+- Reported without a rule, as registered:
+  - "in" against the tables' convention with the same modes (the measure of
+    G2.14): 1.60% at [0, 6, 0, 4]; 188 cells above 0.5%. This is not the run of
+    G2.14: that gate is run once, at the k that the reading fixes. Its 0.5% stands
+    beside the number.
+  - the pattern of block 1: largest per band 0.75%, 0.93%, 1.2%, 1.4%, 1.5%, 1.5%,
+    1.5%, 1.1%, 0.68%, 0.35%; per row from 1.5% (row 0) to 0.48% (row 9).
+  - the estimate of the tail [e]: 1.45% per unit of rms coefficient times 0.266
+    rms outside the solved basis = 0.39%. It takes the worst mode's move per unit
+    for everything not yet solved; it is no bound.
+- The manager's expectation for block 2, written before it runs [e]: the rms
+  outside the basis goes from 0.266 to 0.172 with modes 6 to 10 (order U), so
+  these modes hold about 0.2 together; at 0.4% to 1.4% per unit the block moves
+  the cells by about 0.1% to 0.3%. It may not be within 0.1%. Then the earliest end
+  is block 4.
+
+**What goes to the PI.**
+1. The result of block 1, with this entry.
+2. With the PI since this morning, unchanged: whether the registered vectors 26
+   to 30 are solved as well (the manager: not before two blocks of extra modes are
+   read); the reading of the closure in the gate (a3); G2.13(b).
+3. For item 2, first part: if G2.14 makes "in" the setting, the reading of k is at
+   the same time the measure of G2.12 for that setting (entry of 2026-12-03 09:15),
+   and the registered vectors beyond 26 serve nothing. The 1.60% above points that
+   way; it decides nothing before the gate is run.
+
+**What follows.**
+- The second block of extra modes (6 to 10) starts with this entry, as registered:
+  `gates/run_block_extra_in2.sh --commit 9075ac0 --cores 0-3 6 7 8 9 10`, guard 18
+  core-h, about 6.5 h. No stop criterion is met; the PI can stop it at any time.
+  Then `gates/g2_14k.py --blocks 2` by the manager, and the PI is told.
+- One boundary solve at a time stays. It is weighed again if the reading goes
+  beyond its second block (entry of 2026-12-03 11:35).
+- The lattices "in" for G2.13(a) and G2.4(c) are released from here (decision 5
+  of the entry of 2026-12-03 09:15: "released when the reading of k is under
+  way"): about 24 to 38 core-h [e], on the free cores, outside the ceiling of the
+  extra modes, told to the PI on 2026-12-03. The order to the agent is written in
+  the next entry, before its work, so that one order carries it with what is open
+  then.
+- Not released, as before: any code of a new toy or variant before (a3) is
+  registered; any solver code and any solve of stage 2; the lattice "in" at 25 km
+  for stage 2; the pilot; vectors 26 and beyond.
+
+**Compute.** The first block of extra modes: 16.36 core-h (guard 18). The reading
+of block 1: 0.04 core-h. Used of the ceiling of the extra modes (6 blocks, guards
+108): 16.36.
+
+Stage B stands at 186.48 core-h, thirty-six solves (block 2 of extra modes running).
