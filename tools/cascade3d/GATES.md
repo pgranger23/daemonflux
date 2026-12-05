@@ -10353,3 +10353,46 @@ not before two blocks of extra modes are read; none released).
 37.37. With block 3 at today's cost: about 58.
 
 Stage B stands at 229.78 core-h, forty-one solves (block 3 of extra modes running).
+
+**2026-12-05, 02:20. The previews "in" at k = 10 (n = 36) have ended: the numbers
+of k = 5 again, with five more modes; (c1) stays outside its limit and is with the
+PI; no gate run, no solve started by this entry.**
+
+**The runs.** The committed scripts `gates/g2_13a_in.py` (77382a883e07ef9f…) and
+`gates/g2_4c_in.py` (88513d4161a8d01d…) with `--k 10 --preview`, by the manager,
+one at a time on one core, into the new directory `stageB/preview_in_k10/`
+(read-only; `G2.13a_in_k10_preview.md` da9066309caa094e…,
+`G2.4c_in_k10_preview.md` af1daabfc60c3878…; hashes in
+`stageB_check/E2_result/sha256_preview_k10.txt`). Both exit 0. A preview is no
+run of a gate and gives no verdict.
+
+| item (cubic reading) | k = 5 | k = 10 | limit |
+|---|---|---|---|
+| G2.13(a), half the step | 0.0089% | 0.0088% at [0, 3, 0, 5] | 0.05% |
+| (c1) east–west | 0.146% | 0.154% at [0, 2, 0, 1] | 0.5% |
+| (c1) north–south | 1.719%, 2347 cells | 1.720% at [0, 2, 1, 3], 2349 cells | 0.5% |
+| (c1) up–down | 1.096%, 195 cells | 1.096% at [0, 0, 0, 0], 189 cells | 0.5% |
+| vertical node alone | 0.551%, 10 cells | 0.547% at [0, 2, 6, 0], 10 cells | 0.5% |
+| (c2) layer spacing halved | 0.024% | 0.027% at [0, 5, 0, 4] | 0.1% |
+| (c3) 40 km against 50 km | 0.053% | 0.052% at [0, 0, 0, 0] | reported |
+
+- In the bilinear reading G2.13(a) stands at 0.081% in 85 cells above 0.05% (at
+  k = 5: 0.081%, 84 cells). The scheme's reading is the cubic one (entry of
+  2026-12-03 08:05).
+- The half-sums of (c1): 0.016%, 0.018%, 0.041%. The moves stay linear.
+- The held-out members on the offset lattice at their own place: rms difference
+  at most 5.4e-4 (at k = 5: 3.4e-4). Reported; no limit.
+
+**The manager's reading.** Five more modes move none of these numbers by more
+than 0.01 of a percentage point. What (c1) shows does not come from the number
+of modes; it is a property of the attachment. (c1) is outside its limit north–
+south and up–down, as at k = 5, and that is with the PI since the entry of
+2026-12-04 20:10 (rule on previews). No text and no limit is changed. G2.13(a)
+and (c2) are inside their limits by factors of 5.7 and 3.8; that is no pass:
+the gates run once, at the k that the reading fixes, on the scripts entered for
+them.
+
+**Compute.** The two previews: 4 847.6 core-s = 1.35 core-h (0.13 and 1.22);
+largest memory 6.0 GB. The node is loaded; at k = 5 they took 1.11.
+
+Stage B stands at 231.13 core-h, forty-one solves (block 3 of extra modes running).
