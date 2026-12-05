@@ -10396,3 +10396,156 @@ them.
 largest memory 6.0 GB. The node is loaded; at k = 5 they took 1.11.
 
 Stage B stands at 231.13 core-h, forty-one solves (block 3 of extra modes running).
+
+**2026-12-05, 08:00. The third block of extra modes has ended (modes 11 to 15,
+convention "in"); the reading of k for G2.14 ends at block 3 by its rule: k = 15;
+no further extra mode is solved; what the gates at 26 + 15 need, and order AA for
+their scripts (no solve, no gate run); n and the members of G2.13(b) for "in"
+entered before anything of it is computed.**
+
+**The block.** The copy of the driver (entry of 2026-12-04 23:45) on the export of
+9075ac0, cores 0 to 3, modes 11 to 15, guard 4.6 core-h per mode.
+- Started 01:04:03 on HEAD 601f7c5; exit 0 at 07:55:47. 5 modes, 20 processes,
+  every one exit 0.
+- 40 checks (`checks_3242316.jsonl`, 2b2bef075f711f84…), all ok: the primal bit
+  for bit in all 20; control (i) at 1.3e-15 at most.
+- Compute: 62 705.6 core-s = 17.42 core-h, against the guard of 23 (18 named when
+  the reading was registered). By mode: 4.27, 3.32, 3.28, 3.28, 3.27. From about
+  03:00 the node was free of the load of the other projects (available memory 45
+  to 55 GB) and a mode cost what it costs on an idle node. Wall 6 h 52 min.
+  Largest memory 19.85 GB.
+- Read-only from now on: `stageB/solves_in/extra_11` to `extra_15`, the checks
+  file, the log and its note (`logs/run_block_extra_in_b3_20261205.*`). Hashes in
+  `stageB_check/E3_result/sha256_E3_solves.txt`.
+
+**The reading of k, block 3** (`gates/G2.14/G2.14_k_b03.md` 32e602a847537cb5…,
+`.json` 46af67a0842c07bd…, read-only; `gates/g2_14k.py` 5bb17086f0533f2b… at HEAD
+ca18a2e, run once by the manager on cores 4 to 7; 205.9 core-s, 5.1 GB).
+
+| block | modes | largest move of a cell | cell | cells above 0.1% |
+|---|---|---|---|---|
+| 1 | 1 to 5 | 1.54% of K | [0, 4, 1, 11] | 2993 of 4800 |
+| 2 | 6 to 10 | 0.080% of K | [0, 4, 1, 0] | 0 |
+| 3 | 11 to 15 | 0.054% of K | [0, 3, 0, 3] | 0 |
+
+- The single modes 11 to 15: 0.015%, 0.013%, 0.021%, 0.022%, 0.022%, at rms
+  coefficients 0.028, 0.028, 0.029, 0.031, 0.038.
+- **By the registered rule the reading ends at block 3: blocks 2 and 3 each move
+  no cell by more than 0.1% of K. k = 15. Every solved mode stays in the basis.**
+  No further extra mode is solved; blocks 4 to 6 are not run.
+- The manager's expectation of 01:00 for this block was 0.03% to 0.12%.
+- Reported without a rule, as registered:
+  - "in" against the tables' convention with the same modes (the measure of
+    G2.14): 1.66% at [0, 6, 0, 5]; 195 cells above 0.5% (at block 2: 1.65%, 199
+    cells). This is not the run of G2.14.
+  - the pattern of block 3: largest per band 0.028%, 0.037%, 0.047%, 0.054%,
+    0.048%, 0.044%, 0.035%, 0.028%, 0.023%, 0.014%; per row 0.054% (row 0),
+    0.035%, 0.028%, 0.016%, then 0.011% to 0.012%.
+  - the estimate of the tail [e]: 1.70% per unit of rms coefficient (mode 9)
+    times 0.158 rms outside the solved basis = 0.27% (at block 2: 0.29%). It is
+    no bound.
+
+**The manager's reading of the tail** (no rule; it changes nothing registered).
+- The rule has ended the reading. It does not bound what the modes beyond 15
+  hold: the blocks moved the cells by 1.54%, 0.080% and 0.054%, and the last
+  step is a factor of 1.5 only.
+- If later blocks fell by that factor and added up in one cell, the modes
+  beyond 15 would move it by about 0.11% [e]. The modes of block 3 moved 0.45%
+  to 0.73% per unit of rms coefficient; with the 0.158 outside the basis taken
+  as one mode that is 0.07% to 0.12% [e]. With the worst mode of all (mode 9)
+  it is the 0.27% above.
+- So what stays outside the basis is of the order of the 0.1% of G2.12, and it
+  is not shown to be below it. The registered test of it is G2.13(b): three
+  residual solves of held-out members, 0.1% with the residual attached as the
+  scheme attaches the member. The estimate goes to the PI with this result, as
+  registered.
+
+**As the measure of G2.12 for "in"** (entry of 2026-12-03 09:15). The partial
+sums at n = 41 against 36 differ by 0.054% at most, those at 36 against 31 by
+0.080%: both within 0.1%. If G2.14, at its run, makes "in" the setting, this is
+the measure of G2.12 for that setting, at n = 41. No verdict is entered before
+G2.14 has run. The verdict is then written by a script of its own (rule 3;
+order AA).
+
+**The extra modes are closed at 15.** Used: 16.36 + 21.01 + 17.42 = 54.79 core-h
+of the ceiling of 108. The registered vectors 26 to 30: as weighed at 01:00, not
+solved; none released.
+
+**Branch 1 in all solves** (the manager's check,
+`stageB_check/E3_result/look_branch1_41.*`): branch 1 of the stored response by
+layer is zero in every entry of the 164 tangent files of the 41 solves (vectors
+0 to 25, extra modes 1 to 15). The script of G2.14 at 26 + 15 asserts it again in
+every file it reads (entry of 2026-12-04 20:10).
+
+**What follows** (the order of the entries of 2026-12-03 08:50 and 09:15).
+1. G2.14 runs once, with the 26 registered vectors and the 15 extra modes, on a
+   script that order AA writes. Its measure and its rule are unchanged.
+2. If G2.14 makes "in" the setting (rule 4), the gates of the setting run once
+   each at n = 41, in this order: G2.12 for "in"; G2.13(a); G2.4(c); G2.13(b).
+   Which script is a gate's is entered before that gate runs.
+3. G2.4(c): the previews at k = 5 and k = 10 put (c1) outside its limit. The gate
+   is run all the same, once, and reported as it comes out (rule 2). Its text
+   sends a fail of (c1) to the PI; the question of stage 2 is with the PI since
+   2026-12-04 20:10.
+4. If G2.14 leaves the tables' convention as the setting: nothing of point 2
+   runs, and it goes to the PI with the numbers.
+
+**n and the members of G2.13(b) for "in"** (the entry of 2026-12-04 14:35 left
+them open, to be entered before G2.13 runs). Entered now, before anything of it
+is computed:
+- n = 41: the 26 registered vectors followed by the 15 extra modes.
+- The members: the 228 held-out members in the convention "in", in their stored
+  order (the family "in" of `stageB/b8_g214/`, the split of the scheme). The
+  residual of a member is the member "in" minus its projection on the 41
+  vectors, with the projection that gives the scheme its coefficients.
+- The first member: the one whose residual has the largest entry in absolute
+  value. The two others: from the other 227 in their stored order with
+  `numpy.random.default_rng(20261202).choice(227, 2, replace=False)`, as
+  registered.
+- Each residual is solved as one boundary with the layered output. The pass line
+  is that of the PI's word of 2026-12-04: 0.1% with the residual attached as the
+  scheme attaches the member, 0.5% attached at all layers alike.
+- Where the files do not determine the stored order, the projection or the
+  measure of "largest entry", the agent says so before an input is built, and the
+  manager enters the reading first.
+- Cost: three solves, about 10 core-h [e] and about 4 h on an idle node, one at a
+  time, with a guard entered before the start. They have been part of G2.13
+  since its registration.
+
+**Order AA** (to the agent that wrote the scripts; one resume; no solve, no run
+of a gate, no table, no lattice; nothing of stage 2; guard 3 core-h).
+- AA1. The script of G2.14 at 26 + k: the cells attached by branch against the
+  tables' convention, with the 26 registered vectors and the k extra modes; the
+  assertion on branch 1 in every file read; the registered text quoted; the
+  outcome by the registered rule; one result file in `gates/G2.14/`. Its test:
+  the measure of the reading at k = 10 and k = 15 is found again.
+- AA2. The script of G2.12 for "in" at n = 26 + k: the partial sums at n − 10,
+  n − 5 and n in the scheme's reading, the bilinear one beside it; the text of
+  G2.12 quoted; PASS or FAIL. Its test: the block moves of the reading are found
+  again.
+- AA3. The gate form of the two scripts of order Z: the verdict by item when it
+  is no preview; the assertion that the altitudes of the offset lattice are those
+  of the step 1 it is matched to. Its test: the numbers of the previews at
+  k = 10 are found again.
+- AA4. For G2.13(b) by the rule above: the three residual inputs at n = 41
+  (built; which members come out is reported); a driver for the three solves
+  with the guard as an option and the checks of the block driver (dry run
+  only); the script that evaluates (b) with its pass line (not run).
+- A changed line of a committed file is named in the hand-back with its reason.
+  The manager checks, commits, enters which script is which gate's, and runs
+  the gates.
+
+**Not released, as before.** Any solver code and any solve of stage 2; the pilot;
+vectors 26 and beyond; any table. The gate (a3) stays unrun until the PI has
+answered on its test 1(a).
+
+**What goes to the PI.** The reading has ended: k = 15, 41 vectors in all. The
+tail by the estimates: 0.1% to 0.3% of K [e], not bounded, tested by G2.13(b).
+The extra modes cost 54.79 of the 108 core-h named. Next: the scripts, G2.14 and
+the gates of the setting, three residual solves. The two answers still awaited
+(test 1(a) of the gate (a3); stage 2).
+
+**Compute.** The third block of extra modes: 17.42 core-h. The reading of block
+3: 0.06 core-h. The check of branch 1: 5 core-s.
+
+Stage B stands at 248.61 core-h, forty-six solves (no solve running).
