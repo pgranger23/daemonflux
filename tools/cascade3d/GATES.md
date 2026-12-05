@@ -10733,3 +10733,109 @@ Ahead [e]: G2.14 0.14; G2.12 for "in" 0.06; G2.13(a) 0.1; G2.4(c) 0.8; the three
 solves 10.8 (guard 14).
 
 Stage B stands at 249.73 core-h, forty-six solves (no solve running).
+
+**2026-12-05, 09:40. G2.14 has run, once, with the 26 registered vectors and the 15
+extra modes: a cell moves by more than 0.5%, so the attachment by branch (the
+convention "in") is the setting (rule 4) and its modes stay; the change is listed
+with its reason; G2.12 for "in" has run, once: PASS at n = 41, which fixes n;
+G2.13(a) has run, once: PASS; G2.4(c) is running; no solve started.**
+
+Each gate was run once, by the manager, with the script and the arguments entered
+at 09:15, from the repository at the commit of that entry (f9eba3f), on core 4.
+Notes, logs and time files: `manager/stageB_check/gates_in/`. No error output.
+
+**G2.14** (`gates/G2.14/G2.14_in_k15.md` 8394b08dd94e4d63…, `.json`
+4f39d64c48143cee…; 09:17:55 to 09:25:47; exit 0).
+- Outcome, as the script wrote it: "a cell moves by more than 0.5%: the
+  attachment by branch becomes the setting (rule 4) and its modes stay".
+- By branch against the tables' convention, with the same 41 vectors: 1.663% of
+  K at [0, 6, 0, 5], against the 0.5% of the rule. 195 cells are above 0.5%, 940
+  above 0.1%. In the bilinear reading 1.656% and 195 cells.
+- By row (cos Z from 0 to 1): 1.66, 0.80, 0.34, 0.17, 0.10, 0.065, 0.043, 0.028,
+  0.017, 0.008%. The cells above 0.5% are in rows 0 and 1.
+- By band: 0.23, 0.38, 0.66, 1.02, 1.37, 1.64, 1.66, 1.35, 0.83, 0.41%. By
+  species: 1.66, 1.40, 1.54, 1.58%.
+- Branch 1 is zero in all 164 tangent files read (193 397 984 entries), so no
+  lattice "out" enters. The script checked it before it wrote.
+- The number is the one the reading of k reported without a rule at block 3,
+  to the last digit (`gates_in/compare_reading.log`).
+
+**The change of setting (rule 4), listed with its reason.**
+- What changes: the tangent chains are attached by branch. For the cells of a
+  detector at the ground that is the convention "in" on every segment: a segment
+  reads the lattice "in" (the tangent point ahead). Before, a segment read the
+  lattice of the tables' convention (the point's own ground position).
+- Its reason: G2.14, by its registered rule, and nothing else. No other setting
+  changes with it: the layers, the scheme's reading of the lattice (step 1,
+  cubic), the level of the boundary term and the kernels are as they were.
+- What the setting holds: the 26 registered vectors and the 15 extra modes, 41
+  in all ("its modes stay"); the lattices "in" of `stageB/b10_in/` and
+  `stageB/b11_in/`.
+- What stays on record as it is: G2.12 at n = 26 in the tables' convention, as
+  a statement on that convention. The script of G2.13(b) of that convention is
+  not run. The registered vectors 26 and beyond are not solved (entry of
+  2026-12-05 01:00: weighed again only if G2.14 left the tables' convention).
+- The full re-run that rule 4 asks for after a changed setting is not released.
+  It stays with the PI, as before (not before the altitude treatment is in).
+
+**G2.12 for "in": PASS at n = 41** (`gates/G2.12/G2.12_in_n41.md`
+c3d7070b8103e9e6…, `.json` fa6e18d263475412…; 09:26:31 to 09:29:46; exit 0).
+
+| step | largest change of a cell | cell | cells above 0.1% | limit |
+|---|---|---|---|---|
+| 36 to 41 (n − 5 to n) | 0.0535% | [0, 3, 0, 3] | 0 | 0.1% |
+| 31 to 36 (n − 10 to n − 5) | 0.0803% | [0, 4, 1, 0] | 0 | 0.1% |
+| 26 to 31, reported | 1.542% | [0, 4, 1, 11] | 2993 | |
+
+- In the bilinear reading 0.0528% and 0.0801%. The verdict is on the scheme's
+  reading.
+- The two steps are those of the reading of k at blocks 3 and 2. This is the
+  verdict that the entry of 08:00 left to a script of its own.
+- **n = 41 is the n that G2.12 fixes for G2.13(b).**
+- Single vectors beyond 26, largest change of a cell: 1.4% for the first; 0.27,
+  0.37, 0.11, 0.046% for the next four; 0.032 to 0.076% for modes 6 to 10;
+  0.013 to 0.022% for modes 11 to 15.
+- The manager's reading, unchanged from 08:00: the second step stands at 80% of
+  the limit, and the tail beyond 41 is of the order of the limit and is not
+  shown to be below it. G2.13(b) is the registered test of it.
+
+**G2.13(a): PASS** (`gates/G2.13a_in/G2.13a_in_k15.md` 88c23b9422d35f16…,
+`.json` 946a7a78511a4f19…; 09:29:46 to 09:35:24; exit 0).
+- The cells with the lattice of half the step against the scheme's, 41 vectors:
+  0.0081% of K at [0, 3, 0, 5], against 0.05%. No cell above. By band at most
+  0.0081% (bands 3 and 4); by row at most 0.0081% (row 0); the species alike.
+- The previews gave 0.0089% at k = 5 and 0.0088% at k = 10.
+- In the bilinear reading 0.079%, 86 cells above 0.05%. It stands beside; the
+  scheme's reading is the cubic one (entry of 2026-12-03 08:05).
+- Reported with it, the coefficients of the 228 held-out members read from the
+  lattice against their own projections (largest rms difference of a member):
+  - the 12 without an offset: 1.6e-4 on step 1, 5.9e-4 on half the step;
+  - the 216 with an offset, read at the point without offset: 4.0e-3 on step
+    1, 3.9e-3 on half the step;
+  - the 72 with an offset of 25 km, read on the offset lattice at their own
+    place: 6.1e-4 at most, median 3.0e-4.
+- The lattice of half the step reads the members without an offset less well
+  than step 1 (5.9e-4 against 1.6e-4; 3.4e-4 against 1.5e-4 at k = 5). Its worst
+  member is (0.05, 30°, 15 km), that of step 1 (0.2, 270°, 35 km). Not looked
+  into further: the item has no rule, and the cells are within the limit.
+
+**G2.4(c)** started at 09:35:24 (`--k 15 --below slope`, core 4; about 50 min).
+Its result is entered as it comes out.
+
+**What follows, as entered at 09:15.**
+- (c1) of G2.4(c) outside its limit: reported; it does not hold G2.13(b).
+- (c2) outside its limit: the sequence stops until the PI has answered.
+- Otherwise the PI is told, and the three solves of G2.13(b) start at n = 41
+  with the guard of 14 core-h.
+
+**The manager's check.** The three results and their run files are read-only and
+hashed (`gates_in/sha256_G2.14_in_k15.txt`, `sha256_G2.12_in_n41.txt`,
+`sha256_G2.13a_in_k15.txt`). The chain that started G2.12, G2.13(a) and G2.4(c)
+is `gates_in/run_chain.zsh` (a408dd5cb0e5fd07…): one at a time; a fail of either
+of the first two stops it.
+
+**Compute.** G2.14 470.6 core-s (0.13 core-h; 7 min 52 s; 6.2 GiB); G2.12 for "in"
+194.2 core-s (0.05; 3 min 15 s; 4.9 GiB); G2.13(a) 337.7 core-s (0.09; 5 min
+39 s; 4.9 GiB). Together 0.28 core-h.
+
+Stage B stands at 250.01 core-h, forty-six solves (G2.4(c) running; no solve).
