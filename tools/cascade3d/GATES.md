@@ -10549,3 +10549,187 @@ the gates of the setting, three residual solves. The two answers still awaited
 3: 0.06 core-h. The check of branch 1: 5 core-s.
 
 Stage B stands at 248.61 core-h, forty-six solves (no solve running).
+
+**2026-12-05, 09:15. Order AA has come back, is checked and entered: its files are
+committed as they came back; which script is each gate's, with its arguments,
+entered before any of them runs; two tests of the order narrowed before it was
+sent; for G2.13(b) in the convention "in": what the files determined, the one
+reading left to the manager (the denominator), the three members as they came out
+and the guard of the three solves; what a fail in the sequence holds; no gate run
+and no solve started by this entry.**
+
+**Order AA** (`WP_SOLVER_REPORT_AA.md`, 119 lines, d1de349fb0e727ec…, read-only;
+back at about 09:05). No solve, no run of a gate, no table, no lattice; nothing
+written in `gates/`; nothing of stage 2.
+- New files in `tools/cascade3d/gates/`:
+  - `g2_14_in.py` (94946db26aff399e…): G2.14 at 26 + k;
+  - `g2_12_in.py` (5a0df4575ec62238…): G2.12 for "in" at n = 26 + k;
+  - `g2_13b_in.py` (8135fecd0c1cd77e…): the inputs and the evaluation of
+    G2.13(b) for "in";
+  - `run_g2_13b_in.sh` (0f5c2df01d1a18ad…): the driver of its three solves;
+  - `test_aa.py` (b4076a07ee675e0b…, 8 tests) and `aa_compare.py`
+    (1907f133e32f43ae…, the comparison of result files that the tests use).
+- Two files of order Z changed, as the order asked, to give them the gate form:
+  `g2_13a_in.py` (77382a883e07ef9f… to 71d8d78131928138…) and `g2_4c_in.py`
+  (88513d4161a8d01d… to 99f87d8e5515b4c5…). The changed lines:
+  - `--outdir` is optional; without it the result goes to `gates/G2.13a_in/`
+    and `gates/G2.4c_in/`; `--preview` still needs `--outdir` and still
+    refuses `gates/`;
+  - without `--preview` the result carries PASS or FAIL by the gate's limits,
+    and the exit is 1 on a fail;
+  - `g2_4c_in.py` stops if the altitudes of the offset lattice are not those
+    it reads on the lattice of step 1, within 1e-6 km. Today they are equal
+    (difference 0.0). The loader gives the six directions one altitude array,
+    so the check holds for all six.
+  - Nothing else: every number of the manager's previews at k = 10 is found
+    again with the changed files (158 and 1437 values, difference 0.0).
+- All eight are committed as they came back (e1666ea).
+- Compute: 4007.7 core-s = 1.11 core-h against the guard of 3; largest memory
+  about 6 GB.
+
+**Two tests narrowed in the order as it was sent.** The entry of 08:00 named as
+tests "the measure of the reading at k = 10 and k = 15 is found again" (AA1) and
+"the block moves of the reading are found again" (AA2).
+- A run at k = 15 or at n = 41 is the run of the gate itself. That run is the
+  manager's, once, after the scripts are entered.
+- So the order as sent took the tests at k = 5 and k = 10 (AA1) and at n = 36
+  (AA2), as previews into `stageB/aa/`. Nothing at k = 15 or at n = 41 has been
+  computed with these scripts.
+- Their results:
+  - G2.14 at 26 + 5 and at 26 + 10: 1.6013% and 1.6511%, equal to "in against
+    the tables" of the reading at blocks 1 and 2 in all 32 values (difference
+    0.0); branch 1 zero in the 124 and 144 files read;
+  - G2.12 for "in" at n = 36: 1.5423% (26 to 31) and 0.0803% (31 to 36), equal
+    to blocks 1 and 2 of the reading.
+- The preview at n = 36 is outside the limit of G2.12, as it must be: its first
+  step is the 1.54% of block 1, on record since 2026-12-04 13:55. n = 36 is not
+  the n of the gate. The G2.14 numbers are those the reading reported without a
+  rule; the PI has them.
+
+**The manager's check** (`stageB_check/AA_check/`; 22.6 core-s).
+- The eight hashes are the report's. `git status` held these files and nothing
+  else.
+- The six new files and the changed lines read in full.
+- The tests run again by the manager: 13 passed (`test_aa.py` 8,
+  `test_gates_in.py` 5).
+- The test numbers above found again from the files (`spot_check.log`).
+- The three members of G2.13(b) computed again by a script of the manager that
+  does not use the agent's (`members_check.py`): the same three members; their
+  residuals and coefficients equal to those of the input files (difference
+  0.0); the coefficients of the 228 equal to those of the loader of order Z
+  (3.6e-14).
+- Read-only and hashed (`sha256_AA.txt`): the report, `stageB/aa/`,
+  `caps_G213b_in/n41/inputs/`.
+
+**Which script is each gate's.** Entered before any of them runs. Each is run
+once, by the manager, from the repository at the commit of this entry, on core 4,
+with `OMP_NUM_THREADS=1`, under `/usr/bin/time -v`. The result files are made
+read-only and hashed. The scripts are in `tools/cascade3d/gates/`, the results in
+`gates/` of the solver's directory.
+
+| gate | script | arguments | result |
+|---|---|---|---|
+| G2.14 at 26 + 15 | `g2_14_in.py` 94946db2… | `--k 15` | `G2.14/G2.14_in_k15` |
+| G2.12 for "in" | `g2_12_in.py` 5a0df457… | `--n 41` | `G2.12/G2.12_in_n41` |
+| G2.13(a) | `g2_13a_in.py` 71d8d781… | `--k 15` | `G2.13a_in/G2.13a_in_k15` |
+| G2.4(c) | `g2_4c_in.py` 99f87d8e… | `--k 15 --below slope` | `G2.4c_in/G2.4c_in_k15` |
+| G2.13(b) | `g2_13b_in.py` 8135fecd… | `evaluate` | `G2.13b_in/G2.13b_in_n41` |
+
+- G2.14: the script stops with exit 3 and writes nothing if branch 1 is not
+  zero in any of the 164 tangent files (entry of 2026-12-04 20:10). The outcome
+  is read by the rule of G2.14 on the scheme's reading of the lattice (the
+  cubic one, entry of 2026-12-03 08:05); the bilinear one stands beside it.
+- G2.12 for "in": the verdict is on the scheme's reading; the bilinear beside.
+- G2.4(c): below the ground the rule is "slope" (entry of 2026-12-03 08:05).
+  The verdict is by the three pairs of (c1) and by (c2). The vertical node
+  alone and (c3) are reported items (entry of 2026-12-04 20:10).
+- G2.13(b): the three solves by `run_g2_13b_in.sh` (0f5c2df0…), then the
+  evaluation, once.
+- Every script quotes its gate's text from the copies, refuses to write a
+  result file twice, and writes its command and its own hash into the result.
+
+**G2.13(b) for "in": what the files determined** (AA4; the entry of 08:00 asked
+for it before an input is built). The agent found the three points determined by
+the files and built the inputs. The manager confirms them: they are those of the
+committed scripts of G2.11e and of G2.13(b) in the tables' convention.
+- The stored order: the index 0 to 227 of the held-out members in the family
+  "in" (`stageB/b8_g214/`). It is the file's order and that of
+  `family_b.used_lists()`.
+- The projection: the 41 vectors are orthonormal to 8.9e-14; c = V x with
+  x = v_0 + m − m(0, 0), the setting; the residual is x − Vᵀ c.
+- "Largest entry": the largest absolute entry of the residual in the registered
+  vector measure (level 1, entries over B0).
+- The carriage to a deficit: as G2.11e (`g2_11e.carry` with the forms of the 41
+  vectors, `family_b.mode_deficit`); error 1.3e-15 at most.
+- "As the scheme attaches the member": the coarse layer that holds the member's
+  altitude (`g2_11e.layer_of_h`), for a member with an offset too.
+
+**The one reading left to the manager: the denominator.** Entered before the
+solves. K in |ΔK| / K is that of the state of level 1 (`caps_G29/level1`), as in
+G2.11e, in G2.11h and in the script of G2.13(b) of the tables' convention. The
+measure of G2.11d, which the gate's text names, has the same form: the response of
+the solve over the K of the state without the residual.
+- The cells "in" at n = 41 differ from it by 1.7% of K at most, so a value would
+  change by 1.7% of itself at most.
+- A value within 2% of its limit (0.098% to 0.102% at the own layer; 0.49% to
+  0.51% at all layers alike) is reported to the PI as at the limit. The verdict
+  is the script's in every case.
+
+**The three members, as they came out** (no solve; `caps_G213b_in/n41/inputs/`,
+`inputs.json` d9038db49550b08f…).
+
+| label | index | member (c, φ, h, offset, L) | layer | largest entry | rms |
+|---|---|---|---|---|---|
+| M | 150 | (0.2, 30°, 35 km, up, 50 km) | 9 | 5.71e-2 | 1.19e-3 |
+| R1 | 28 | (0.05, 30°, 35 km, N, 25 km) | 9 | 1.69e-2 | 7.57e-4 |
+| R2 | 85 | (0.05, 270°, 15 km, N, 25 km) | 6 | 9.02e-3 | 5.36e-4 |
+
+- Inputs: `M.npz` d29804de61d53526…, `R1.npz` d3eba8b03f96e830…, `R2.npz`
+  ef9673f411e63e85… (read-only).
+- Over the 228: rms of the residual 5.49e-4 per entry; largest entries: median
+  1.16e-2, largest 5.71e-2. M also has the largest rms. The next two largest
+  entries are 5.40e-2 and 4.49e-2: the same altitude, offset and L at 270° and
+  at 150°.
+- 216 of the 228 held-out members carry an offset; the rule takes the members as
+  they are stored. All three carry one.
+
+**What a fail in the sequence holds.** Entered before the runs. The order is that
+of 08:00: G2.14; then, if "in" becomes the setting, G2.12 for "in", G2.13(a),
+G2.4(c), G2.13(b).
+- G2.14 leaves the tables' convention: nothing further runs; to the PI.
+- G2.12 for "in" fails at n = 41: no n is fixed; nothing further runs; to the PI.
+- G2.13(a) fails, or (c2) of G2.4(c) fails: no preview announces either. The
+  sequence stops until the PI has answered.
+- (c1) of G2.4(c) fails: the previews at k = 5 and k = 10 announce it, and its
+  question (stage 2, or the PI's own option) has been with the PI since
+  2026-12-04 20:10. It is reported as it comes out (rule 2). It does not hold
+  G2.13(b): that gate tests the basis of 41 vectors, which both answers keep.
+- The three solves start only after G2.4(c) has come out.
+
+**The three solves of G2.13(b).** Entered before the start; the PI is told before
+the start.
+- Command: `zsh tools/cascade3d/gates/run_g2_13b_in.sh --guard 14 --cores 0-3`
+  with `--commit 9075ac054fcd2551067a504192766fc9d96d85d7`; log
+  `logs/run_g2_13b_in_20261205.log` with a note of the start.
+- The code is the export of 9075ac0 (`stageB/code_9075ac0/`), the one that
+  solved the 41 vectors. The solver's files in the repository are the same by
+  hash. No new export is made.
+- One process at a time on cores 0 to 3; 12 processes; the driver's checks after
+  each (the primal against level 1, control (i)).
+- **Guard: 14 core-h for the three.** The driver's estimate is 10.83 (3.61 a
+  solve); the modes of block 3 cost 3.27 to 3.32 each on the idle node. The
+  driver stops before a process that would pass the guard (exit 5) and below
+  28 GB available (exit 3). A stop is a stop: it is entered and told, and
+  nothing is restarted with a larger guard before that.
+- About 4 h on an idle node; largest memory about 20 GB.
+
+**Not released, as before.** Any solver code and any solve of stage 2; the pilot;
+vectors 26 and beyond; any table; a lattice "out" with the extra modes. The gate
+(a3) stays unrun until the PI has answered on its test 1(a). The PI's two answers
+(test 1(a); stage 2) are still awaited.
+
+**Compute.** Order AA 1.11 core-h (guard 3); the manager's check 0.01 core-h.
+Ahead [e]: G2.14 0.14; G2.12 for "in" 0.06; G2.13(a) 0.1; G2.4(c) 0.8; the three
+solves 10.8 (guard 14).
+
+Stage B stands at 249.73 core-h, forty-six solves (no solve running).
