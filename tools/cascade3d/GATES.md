@@ -10839,3 +10839,105 @@ of the first two stops it.
 39 s; 4.9 GiB). Together 0.28 core-h.
 
 Stage B stands at 250.01 core-h, forty-six solves (G2.4(c) running; no solve).
+
+**2026-12-05, 10:25. G2.4(c) has run, once, in the setting "in" with the 41
+vectors: FAIL, on (c1) north-south and up-down, as its previews announced; (c1)
+east-west and (c2) are within; it is entered as it came out and is with the PI;
+it does not hold G2.13(b), whose three solves start after this entry, the PI
+told first.**
+
+The gate was run once, by the manager, with the script and the arguments entered
+at 09:15 (`g2_4c_in.py --k 15 --below slope`), from the repository at the commit
+of that entry (f9eba3f), on core 4. Note, log and time file:
+`manager/stageB_check/gates_in/`. No error output.
+
+**G2.4(c): FAIL** (`gates/G2.4c_in/G2.4c_in_k15.md` 45f7a0ef5de5a6f0…, `.json`
+e247c60e7c4fe79f…; 09:35:24 to 10:22:24; exit 1).
+
+| item | largest \|ΔK\| / K | cell | cells above | limit | |
+|---|---|---|---|---|---|
+| (c1) east-west | 0.153% | [0, 2, 0, 1] | 0 | 0.5% | within |
+| (c1) north-south | 1.722% | [0, 2, 1, 3] | 2349 | 0.5% | NOT within |
+| (c1) up-down | 1.097% | [0, 0, 0, 0] | 188 | 0.5% | NOT within |
+| (c2) spacing halved | 0.025% | [0, 5, 0, 5] | 0 | 0.1% | within |
+
+- (c1) is the half-difference of opposite moves of every node by 25 km, with the
+  rule "slope" below the ground. The verdict is by the three pairs of (c1) and
+  by (c2), as entered at 09:15.
+- North-south is above the limit in 2349 of the 4800 cells. By row (cos Z from 0
+  to 1): 1.70, 1.72, 1.65, 1.60, 1.54, 1.47, 1.39, 1.31, 1.22, 1.11%. By band:
+  1.59, 1.68, 1.72, 1.66, 1.53, 1.30, 0.99, 0.66, 0.38, 0.17%.
+- Up-down is largest at band 0, row 0. By band: 1.10, 0.97, 0.77, 0.54, 0.35,
+  0.25, 0.18, 0.11, 0.049, 0.014%. By row: 1.10, 0.99, 0.86, 0.63, 0.34, 0.26,
+  0.32, 0.34, 0.29, 0.17%.
+- In the bilinear reading: 0.149%; 1.720% (2349 cells); 1.088% (170 cells);
+  (c2) 0.025%. Interpolated from the family: 0.126%; 1.718% (2348 cells); 1.014%
+  (613 cells).
+
+**Reported items (no rule).**
+- The vertical node alone (up-down at s = 0, a part of the up-down pair): 0.546%
+  at [0, 2, 6, 0]; 9 cells above 0.5%, in rows 6 and 7.
+- (c3), h_max 40 km against 50 km: 0.0515% at [0, 0, 0, 0].
+- Single moves against the unmoved cells: east 0.159%, west 0.147%, north
+  1.732%, south 1.711%, up 1.097%, down 1.096%.
+- Half-sums: 0.016% (east-west), 0.018% (north-south), 0.033% (up-down). The
+  moves are close to linear.
+- Held-out members, rms of the half-differences of the coefficients at 12.5, 25
+  and 50 km: north-south 0.020, 0.039, 0.079; up-down 0.025, 0.051, 0.096;
+  east-west 0.006, 0.012, 0.022. Linear in L.
+
+**Against the previews.** The extra modes do not move it: the fail is not one of
+the basis.
+
+| item | k = 5 | k = 10 | the gate, k = 15 |
+|---|---|---|---|
+| (c1) east-west | 0.146% | 0.154% | 0.153% |
+| (c1) north-south | 1.719% | 1.720% | 1.722% |
+| (c1) up-down | 1.096% | 1.096% | 1.097% |
+| the vertical node alone | 0.551% | 0.547% | 0.546% |
+| (c2) | 0.0236% | 0.0266% | 0.0252% |
+| (c3) | 0.0526% | 0.0515% | 0.0515% |
+
+**What the fail holds (rule 2).**
+- The gate is reported as failed. No text and no limit is changed. It is not
+  run again.
+- Its text: "Fail of (c1) or (c2): to the PI. The gradient source of the design
+  note would be the next step. It is not in the plan and not released." The
+  question has been with the PI since 2026-12-04 20:10: the second stage (the
+  manager recommends its pilot only, about 11 to 21 core-h [e]), or the PI's
+  own option, to take the fail of (c1) as a known limit of stage 1. The manager
+  does not choose the second (entry of 2026-12-03 06:50).
+- The manager's reading of the number: a cell follows the place of the
+  attachment by at most 0.069% of K per km (north-south, 1.72% over 25 km).
+  Stage 1 attaches each layer at one node and does not carry that slope.
+  East-west is about ten times smaller.
+- (c2) is within its limit, so the sequence goes on (entry of 09:15). The fail
+  of (c1) does not hold G2.13(b): that gate tests the basis of 41 vectors,
+  which both answers keep.
+
+**The three solves of G2.13(b), n = 41.** They start after this entry is
+committed and the PI has been told, as entered at 09:15 and with nothing
+changed: `run_g2_13b_in.sh --commit 9075ac0… --guard 14 --cores 0-3`; the log
+`logs/run_g2_13b_in_20261205.log` with a note of the start; the code of the
+export `stageB/code_9075ac0/`; one process at a time; about 10.8 core-h [e] and
+about 4 h; a stop is a stop.
+- A dry run of the driver with these arguments, after 09:40: the plan of twelve
+  processes as entered, the three inputs with the hashes of `inputs.json`,
+  nothing started.
+- The node at 10:23: 55 GB available, load 0.35.
+- After the driver's exit 0, `g2_13b_in.py evaluate` is run once (core 4).
+
+**Not released, as before.** Any solver code and any solve of the second stage;
+its pilot; the registered vectors 26 and beyond; any table; a lattice "out" with
+the extra modes; the full re-run that rule 4 asks for after the changed setting.
+G2.15(a3) stays unrun until the PI has answered on its test 1(a) at 30 km.
+
+**The manager's check.** The result and its run files are read-only and hashed
+(`gates_in/sha256_G2.4c_in_k15.txt`). The numbers of the table above are those
+of the result's `.json`; the previews' are those of their own files.
+
+**Compute.** G2.4(c) 2812.9 core-s (0.78 core-h; 47 min 00 s; 6.4 GiB). The
+comparison of G2.14 with the reading of k (`gates_in/compare_reading`): 0.03
+core-s.
+
+Stage B stands at 250.79 core-h, forty-six solves (no solve running).
