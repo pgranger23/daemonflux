@@ -38,6 +38,7 @@ import lattice_in as LIN  # noqa: E402
 
 LIMIT = 5e-4
 GATES = os.path.join(BC.S, "gates")
+OUTDIR = os.path.join(GATES, "G2.13a_in")
 
 
 def out_paths(name, k, preview, outdir):
@@ -85,7 +86,8 @@ def main(argv=None):
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, required=True)
-    ap.add_argument("--outdir", required=True)
+    ap.add_argument("--outdir", default=None,
+                    help="required with --preview; the gate: gates/G2.13a_in")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--name", default="G2.13a_in")
     ap.add_argument("--solves", default=BC.SOLVES)
@@ -96,7 +98,9 @@ def main(argv=None):
     ap.add_argument("--no-held", action="store_true",
                     help="skip the held-out report (tests only)")
     a = ap.parse_args(argv)
-    md, js = out_paths(a.name, a.k, a.preview, a.outdir)
+    if a.preview and a.outdir is None:
+        raise SystemExit("--preview needs --outdir")
+    md, js = out_paths(a.name, a.k, a.preview, a.outdir or OUTDIR)
     text = P.gate_text("**G2.13 The lattice of coefficients", "**G2.4(c)")
     n = LIN.N_REG + a.k
     I0, mu0, sv, ks, dirs = G14K.inputs(LIN.N_REG, a.k, a.solves, a.view,
@@ -136,8 +140,14 @@ def main(argv=None):
            "script_sha256": P.sha256(os.path.abspath(__file__)),
            "loader_sha256": P.sha256(os.path.abspath(LIN.__file__)),
            "command": " ".join([os.path.basename(sys.executable)] + sys.argv)}
+    ok = bool(mv["max"] <= LIMIT)
+    if not a.preview:
+        res["verdict"] = "PASS" if ok else "FAIL"
     L = header("G2.13(a) in the convention \"in\"", os.path.abspath(__file__),
                a.preview, a.k, text)
+    if not a.preview:
+        L += [f"## Result of (a): **{res['verdict']}** (largest |ΔK|/K {mv['max']:.3e} "
+              f"against {LIMIT:g})", ""]
     mb = mvr["bilinear"]
     L += [f"Vectors: the 26 registered and the extra modes 1..{a.k} (n = {n}); "
           "lattices \"in\" (step 1: b10_in + b11_in; half the step: b11_in); the "
@@ -155,7 +165,7 @@ def main(argv=None):
                            [(x, y.get("rms_diff_max")) for x, y in v.items()])))
     L += ["", "Command:", "", f"    {res['command']}"]
     P.write(md, js, res, L)
-    return 0
+    return 0 if (a.preview or ok) else 1
 
 
 if __name__ == "__main__":

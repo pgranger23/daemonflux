@@ -43,6 +43,8 @@ import g2_13a_in as G13I  # noqa: E402
 import lattice_in as LIN  # noqa: E402
 
 LIM_C1, LIM_C2 = 5e-3, 1e-3
+H_TOL = 1e-6
+OUTDIR = os.path.join(BC.S, "gates", "G2.4c_in")
 L_KM = 25.0
 
 
@@ -55,7 +57,8 @@ def main(argv=None):
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, required=True)
-    ap.add_argument("--outdir", required=True)
+    ap.add_argument("--outdir", default=None,
+                    help="required with --preview; the gate: gates/G2.4c_in")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--name", default="G2.4c_in")
     ap.add_argument("--below", choices=("slope", "unmoved", "drop"), default="slope")
@@ -67,7 +70,9 @@ def main(argv=None):
     ap.add_argument("--no-cross-check", action="store_true",
                     help="skip the family cross-check (tests only)")
     a = ap.parse_args(argv)
-    md, js = G13I.out_paths(a.name, a.k, a.preview, a.outdir)
+    if a.preview and a.outdir is None:
+        raise SystemExit("--preview needs --outdir")
+    md, js = G13I.out_paths(a.name, a.k, a.preview, a.outdir or OUTDIR)
     text = P.gate_text("**G2.4(c) Attachment (gated).", "**G2.14")
     n = LIN.N_REG + a.k
     I0, mu0, sv, ks, dirs = G14K.inputs(LIN.N_REG, a.k, a.solves, a.view,
@@ -78,6 +83,11 @@ def main(argv=None):
     hf = list(AL.layer_mids("fine"))
     hl40 = [min(h, 40.0) for h in hl]
     kk = [int(np.argmin(np.abs(lat[2] - h))) for h in lats["E"][2]]
+    # the offset lattice must sit on altitudes of the step-1 lattice it is matched
+    # to (tolerance H_TOL km); today both are the 12 coarse mids
+    dh = float(np.max(np.abs(lat[2][kk] - lats["E"][2])))
+    if dh > H_TOL:
+        raise SystemExit(f"offset lattice altitudes differ from step 1 by {dh} km")
     U0c = lat[3][:, :, kk]
     Lr = Lu["down"][..., None]
     below = Lu["down"] < L_KM
@@ -155,8 +165,22 @@ def main(argv=None):
            "script_sha256": P.sha256(os.path.abspath(__file__)),
            "loader_sha256": P.sha256(os.path.abspath(LIN.__file__)),
            "command": " ".join([os.path.basename(sys.executable)] + sys.argv)}
+    res["offset_altitudes_max_diff_km"] = dh
+    items = {f"c1 {kx}": bool(v["max"] <= LIM_C1)
+             for kx, v in c1["half_difference"].items()}
+    items["c2"] = bool(c2["max"] <= LIM_C2)
+    ok = all(items.values())
+    if not a.preview:
+        res["items"] = items
+        res["verdict"] = "PASS" if ok else "FAIL"
     L = G13I.header("G2.4(c) in the convention \"in\"", os.path.abspath(__file__),
                     a.preview, a.k, text)
+    if not a.preview:
+        L += [f"## Result: **{res['verdict']}**", "", "By item: " + "; ".join(
+            f"{kx} {'within' if v else 'NOT within'}" for kx, v in items.items())
+            + f"; the vertical node alone (up-down at s = 0, part of the up-down "
+            f"pair) {c1['vertical_node_up-down']['max']:.3e}; (c3) reported. "
+            "A fail of (c1) or (c2): to the PI.", ""]
 
     def pat(m):
         return (f"per band {np.round(m['max_per_band'], 5).tolist()}; per row "
@@ -191,7 +215,7 @@ def main(argv=None):
           f"(c3) reported, h_max 40 km against 50 km: {P.fmt(c3)} (bilinear "
           f"{b3['max']:.3e})", "", "Command:", "", f"    {res['command']}"]
     P.write(md, js, res, L)
-    return 0
+    return 0 if (a.preview or ok) else 1
 
 
 if __name__ == "__main__":
