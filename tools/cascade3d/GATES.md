@@ -10941,3 +10941,136 @@ comparison of G2.14 with the reading of k (`gates_in/compare_reading`): 0.03
 core-s.
 
 Stage B stands at 250.79 core-h, forty-six solves (no solve running).
+
+**2026-12-05, 14:30. The three solves of G2.13(b) have ended and the gate has run,
+once, in the setting "in" at n = 41: PASS, for each of the three members at its
+own layer and at all layers alike; it is entered as it came out, with what it
+shows and what it does not; every gate at 26 + 15 has now been run once; nothing
+further is released.**
+
+**The three solves.** As entered at 09:15 and at 10:25, with nothing changed:
+`run_g2_13b_in.sh --commit 9075ac0… --guard 14 --cores 0-3`, started 10:25:40 on
+HEAD cdb9e8b after the PI was told, with the code of the export
+`stageB/code_9075ac0/`.
+- Driver exit 0 at 14:17:24. Twelve processes (M, R1, R2; four each), one at a
+  time, every one exit 0, none restarted. No lock left.
+- 24 checks (`caps_G213b_in/n41/checks_3811822.jsonl`), all ok: the primal bit
+  for bit in all 12; the layers sum to the whole within 1.2e-15 in all 12.
+- Compute: 35 453.8 core-s = 9.85 core-h, against the guard of 14 and the
+  estimate of 10.8. By member: 3.283 (M), 3.280 (R1), 3.284 (R2). Wall 3 h 52
+  min. Largest memory 19.84 GB (the first process of each member; 17.1 GB the
+  others). 55 GB available at the start and at the end.
+- Read-only from now on: the three directories, the checks file, the log and
+  its note (`logs/run_g2_13b_in_20261205.*`). Hashes in
+  `stageB_check/gates_in/sha256_G2.13b_in_solves.txt`. The solves are not run
+  again.
+
+**G2.13(b): PASS** (`gates/G2.13b_in/G2.13b_in_n41.md` e60630e38959ad19…, `.json`
+86b3a0691847074c…; `g2_13b_in.py evaluate`, script 8135fecd0c1cd77e…, run once
+by the manager on core 4 from HEAD cdb9e8b, at which the gates' scripts are
+those of the entry of 09:15; 14:18:07 to 14:18:25; exit 0; no error output).
+
+| member | measure | largest \|ΔK\| / K | cell (species, band, row, az) | limit | |
+|---|---|---|---|---|---|
+| M | its own layer (9) | 0.0398% | nue, 4, 0, 4 | 0.1% | within |
+| M | all layers alike | 0.1636% | nue, 4, 1, 3 | 0.5% | within |
+| R1 | its own layer (9) | 0.0466% | antinumu, 5, 0, 1 | 0.1% | within |
+| R1 | all layers alike | 0.2671% | nue, 5, 0, 1 | 0.5% | within |
+| R2 | its own layer (6) | 0.0242% | nue, 2, 4, 2 | 0.1% | within |
+| R2 | all layers alike | 0.0995% | nue, 3, 1, 3 | 0.5% | within |
+
+- The members, as entered at 09:15 (c, φ, h km, offset, L km): M, the largest
+  residual entry of the 228, (0.2, 30, 35, up, 50), worst entry 5.7e-02, rms
+  1.19e-03; R1, (0.05, 30, 35, N, 25), 1.7e-02, 7.6e-04; R2, (0.05, 270, 15, N,
+  25), 9.0e-03, 5.4e-04.
+- The pass line is that of the PI's word of 2026-12-04 (entry of 14:35): 0.1%
+  with the residual attached as the scheme attaches the member, 0.5% attached
+  at all layers alike. K is that of the state of level 1 (entry of 09:15).
+- No value is within 2% of its limit. The largest own-layer value is 47% of its
+  limit, the largest all-layers value 53% of its limit.
+- The verdict is the script's.
+
+**Reported items (no rule).**
+- With the pass line as first registered (0.1% in both measures) the gate would
+  not have passed: at all layers alike, 92 cells (M) and 204 cells (R1) are
+  above 0.1%; R2 has none. The line was replaced before any run of G2.13, with
+  its reason (the scheme never puts one member on all layers at once; G2.11e's
+  0.125% was known then).
+- The rms over the cells: 0.004%, 0.005%, 0.007% at the own layer; 0.031%,
+  0.040%, 0.027% at all layers alike.
+- The largest \|ΔK\| / K of every single layer, in % of K (layers 0 to 11; the
+  edges are 0, 1, 2, 4, 6, 10, 14, 20, 26, 34, 42, 50 km and above):
+
+| | 0 to 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|
+| M | ≤ 0.002 | 0.007 | 0.012 | 0.035 | 0.051 | 0.042 | 0.040 | 0.032 | 0.009 |
+| R1 | ≤ 0.005 | 0.019 | 0.034 | 0.064 | 0.074 | 0.106 | 0.047 | 0.015 | 0.007 |
+| R2 | ≤ 0.002 | 0.004 | 0.010 | 0.024 | 0.034 | 0.032 | 0.014 | 0.005 | 0.003 |
+
+- The parts of the single layers add up to the all-layers value within 6e-08.
+- **For R1 the largest single layer is not its own: 0.106% at layer 8 (26 to 34
+  km), above 0.1%.** The pass line is on the member's own layer (9, where it is
+  0.047%) and on all layers alike, so the verdict stands. It is reported because
+  the layers that answer most to a residual are 7 and 8 for all three members.
+
+**What the gate shows, and what it does not.**
+- It shows: what the 41 vectors leave of a held-out member moves no cell by more
+  than 0.047% of K where the scheme attaches that member, and by no more than
+  0.27% if it were attached at all twelve layers at once. Three members: the
+  worst of the 228 by its largest residual entry, and two by the registered draw.
+- It does not test the own-layer attachment at layers 7 and 8. The manager's
+  look after the run (`gates_in/layers_of_members.*`, no rule): the 228 held-out
+  members sit at two altitudes, 15 km and 35 km (114 each), so the own layer of
+  every one is 6 or 9. Layers 7 and 8 enter this gate through the all-layers
+  measure only (0.27% against 0.5%). What tests the number of vectors at every
+  layer of the scheme, in the cells of the site, is G2.12 (n - 5 against n:
+  0.054%; n - 10 against n - 5: 0.080%; limit 0.1%). That is a test of
+  convergence in n, not one against held-out members.
+- Three members of 228. A crude scaling by the manager, an estimate [e] and no
+  more: the largest rms residual among the members of a layer, times the
+  largest answer per unit rms among the three solved at that layer, gives
+  0.073% (layer 9) and 0.052% (layer 6). M has the largest rms of the 228 as
+  well as the largest entry.
+- It says nothing on the place of the attachment: the fail of G2.4(c) on (c1)
+  stands as entered at 10:25.
+
+**Where the gates at 26 + 15 stand** (the setting "in", 41 vectors; each run
+once).
+
+| gate | outcome | largest value | limit |
+|---|---|---|---|
+| G2.14 | "in" is the setting (rule 4) | 1.66% | 0.5% |
+| G2.12 | PASS | 0.054%; 0.080% | 0.1% |
+| G2.13(a) | PASS | 0.008% | 0.05% |
+| G2.13(b) | PASS | 0.047% own layer; 0.27% all layers | 0.1%; 0.5% |
+| G2.4(c) | FAIL on (c1) | 1.72% north-south; 1.10% up-down | 0.5% |
+| G2.4(c), (c2) | within | 0.025% | 0.1% |
+
+- The basis of 41 vectors and the lattice have passed their registered tests.
+  The one gate of the setting that failed is G2.4(c) on (c1): stage 1 does not
+  carry the slope of a cell with the place of the attachment.
+- G2.15(a3) has not been run.
+
+**With the PI; nothing of it is released by this entry.**
+- Test 1(a) at the 30 km node of G2.15(a3) (since 2026-12-04 18:30): the gate
+  run as registered, known from its dry run to fail on that one item (the
+  manager's recommendation), or that item changed before the run.
+- The fail of (c1) (since 2026-12-04 20:10, registered at 10:25 today): the
+  second stage, of which the manager recommends the pilot only (about 11 to 21
+  core-h [e]), or the PI's own option, the fail taken as a known limit of
+  stage 1. The manager does not choose the second.
+- The full re-run that rule 4 asks for after the changed setting.
+- Not released, as before: any solver code and any solve of the second stage;
+  its pilot; the registered vectors 26 and beyond; any table; a lattice "out"
+  with the extra modes. No solve and no gate is running; the work waits for the
+  PI's word.
+
+**The manager's check.** The result and its run files are read-only and hashed
+(`gates_in/sha256_G2.13b_in_n41.txt`, with the files of the look). The numbers of
+the tables are those of the result's `.json`; the checks and the compute are
+those of the checks file and of the time files of the twelve processes.
+
+**Compute.** The three solves 9.85 core-h. The evaluation 16.7 core-s (17 s; 0.5
+GB). The look 7.0 core-s.
+
+Stage B stands at 260.65 core-h, forty-nine solves (no solve running).
