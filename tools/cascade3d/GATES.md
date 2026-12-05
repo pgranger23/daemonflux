@@ -10245,3 +10245,111 @@ at block 2 once, on the committed script; the two previews "in" at k = 10 (entry
 of 20:10, decision 5); the entry; the PI told; then block 3.
 
 Stage B stands at 208.71 core-h, thirty-six solves (mode 10 of block 2 being completed).
+
+**2026-12-05, 01:00. The second block of extra modes has ended (modes 6 to 10,
+convention "in"); the reading of k for G2.14 at block 2: block 2 is within 0.1%,
+and the reading does not end (block 1 was not); the third block (modes 11 to 15)
+starts with this entry, its guard entered here; the registered vectors 26 to 30
+and two solves at a time weighed again; the previews "in" at k = 10 running.**
+
+**The block.** Three runs of the driver on the export of 9075ac0, cores 0 to 3:
+- 2026-12-04 13:58:25, modes 6 to 10: stopped at 17:37:00 on its memory check
+  after mode 6 (exit 3; entry of 17:40).
+- 18:03:56, modes 7 to 10: stopped at 23:37:15 on its cost guard after process b1
+  of mode 10 (exit 5; entry of 23:45).
+- 23:46:46, mode 10, with the copy of the driver and the guard of the entry of
+  23:45: b1 found, checked again and kept; b2, b3, b4 run; exit 0 at 00:55:56.
+  Mode 10: 14 885.5 core-s = 4.135 core-h against its guard of 4.6.
+- 5 modes, 20 processes, every one exit 0. 42 checks (`checks_2511255.jsonl`,
+  `checks_2811384.jsonl`, `checks_3163155.jsonl`), all ok: the primal bit for bit
+  in all 20; control (i) at 1.1e-15 at most.
+- Compute: 75 634.8 core-s = 21.01 core-h, against the 18 named when the reading
+  was registered. Largest memory 19.81 GB. The cause of the excess is the load of
+  the node (entry of 23:45).
+- Read-only from now on: `stageB/solves_in/extra_06` to `extra_10`, the three
+  checks files, the three logs and their notes. Hashes in
+  `stageB_check/E2_result/sha256_E2_part1.txt`, `_part2.txt` and `_part3.txt`.
+
+**The reading of k, block 2** (`gates/G2.14/G2.14_k_b02.md` f3c3a4546f40f15f…,
+`.json` c66e9e3ce31648e6…, read-only; `gates/g2_14k.py` 5bb17086f0533f2b… at HEAD
+e7b45b9, run once by the manager on cores 4 to 7; 224.5 core-s, 4.5 GB).
+
+| block | modes | largest move of a cell | cell | cells above 0.1% |
+|---|---|---|---|---|
+| 1 | 1 to 5 | 1.54% of K | [0, 4, 1, 11] | 2993 of 4800 |
+| 2 | 6 to 10 | 0.080% of K | [0, 4, 1, 0] | 0 |
+
+- The single modes 6 to 10: 0.071%, 0.032%, 0.066%, 0.060%, 0.076%, at rms
+  coefficients 0.094, 0.125, 0.104, 0.035, 0.067. None moves a cell by more than
+  0.1%.
+- By the registered rule the reading does not end here: block 2 is within 0.1%,
+  block 1 is not. It ends at block 3, with k = 15, if block 3 is within 0.1%. The
+  ceiling stays 6 blocks.
+- The manager's expectation of 13:55 for this block was 0.1% to 0.3%. It came
+  out below that.
+- Reported without a rule, as registered:
+  - "in" against the tables' convention with the same modes (the measure of
+    G2.14): 1.65% at [0, 6, 0, 5]; 199 cells above 0.5% (at block 1: 1.60%, 188
+    cells). This is not the run of G2.14: that gate is run once, at the k that
+    the reading fixes. Its 0.5% stands beside the number.
+  - the pattern of block 2: largest per band 0.041%, 0.057%, 0.067%, 0.077%,
+    0.080%, 0.068%, 0.074%, 0.072%, 0.053%, 0.028%; per row from 0.080% (row 1)
+    to 0.003% (row 9).
+  - the estimate of the tail [e]: 1.70% per unit of rms coefficient (mode 9)
+    times 0.172 rms outside the solved basis = 0.29% (at block 1: 0.39%). It
+    takes the worst mode's move per unit for everything not yet solved; it is no
+    bound.
+- The manager's expectation for block 3, written before it runs [e]: the rms
+  outside the basis goes from 0.172 to 0.158 with modes 11 to 15 (order U), so
+  these modes hold about 0.07 together. Modes 6 to 10 held 0.20 and moved the
+  cells by 0.080%, that is 0.4% per unit; the worst single mode stands at 1.7%
+  per unit. That gives 0.03% to 0.12% for block 3: probably within 0.1%, not
+  sure.
+
+**The registered vectors 26 to 30, weighed again** (the PI's word of 2026-12-04:
+not before two blocks of extra modes are read; none released).
+- With 10 extra modes "in" stays 1.65% away from the tables' convention, in 199
+  cells above the 0.5% of G2.14. By these numbers G2.14, at its run, makes "in"
+  the setting. That decides nothing before the gate is run.
+- In "in" the sequence is the 26 registered vectors followed by the extra modes
+  (entry of 2026-12-03 09:15). The vectors 26 to 30 serve the test of G2.12 at 31
+  in the tables' convention and nothing in "in".
+- They would cost about 21 core-h and 8.5 h of the one solve at a time, which
+  the extra modes need.
+- The manager: they are not solved. It is weighed again only if G2.14, at its
+  run, leaves the tables' convention as the setting. This goes to the PI; none
+  of them is solved without the PI's word.
+
+**Two solves at a time, weighed again** (entry of 2026-12-03 11:35).
+- With the batches of the driver two solves need 37 to 40 GB against the 35 of
+  the project. With batches of 3 they would need about 27 GB (sizing of order U,
+  [e]) and a driver that does not exist, with a check that the result does not
+  depend on the batch (not run).
+- The gain is 1.25 to 1.5 on the clock [e]: about 2 to 3 h for a block.
+- One solve at a time stays for block 3. If the reading goes beyond block 3, a
+  driver with batches of 3 is ordered with the next order to the agent.
+
+**What follows.**
+- The third block (modes 11 to 15) starts with this entry, after the message to
+  the PI has gone: the copy of the driver of the entry of 23:45
+  (`run_block_extra_in2_guard.zsh`, 519169e67fca8032…) with `--commit 9075ac0
+  --cores 0-3 11 12 13 14 15`. Its dry run: `E2_result/dryrun_block3.log` (the
+  five inputs have their hashes; nothing started).
+- The guard of block 3, entered before its start: 4.6 core-h per mode, 23 for the
+  block (1.1 times today's measured cost of a mode). On an idle node the block
+  costs about 16.4 and the guard is not reached. A guard is a stop. About 8.5 h
+  on the node as it is.
+- No stop criterion is met; the PI can stop the block at any time. Then
+  `gates/g2_14k.py --blocks 3` by the manager, once, and the PI is told.
+- The previews "in" at k = 10 (entry of 2026-12-04 20:10, decision 5) started at
+  01:01 in the new directory `stageB/preview_in_k10/`, one at a time on one
+  core. Their numbers are entered when they have ended.
+- Not released, as before: any solver code and any solve of stage 2; the pilot;
+  vectors 26 and beyond; any table. The gate (a3) stays unrun until the PI has
+  answered on its test 1(a).
+
+**Compute.** The second block of extra modes: 21.01 core-h. The reading of block
+2: 0.06 core-h. Used of the ceiling of the extra modes (6 blocks, 108 core-h):
+37.37. With block 3 at today's cost: about 58.
+
+Stage B stands at 229.78 core-h, forty-one solves (block 3 of extra modes running).
