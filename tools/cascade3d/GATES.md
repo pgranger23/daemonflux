@@ -11456,3 +11456,69 @@ for a reason that is not the code; memory.
 process, not a new solve.
 
 Stage B stands at 264.04 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 16:50. Order AD stopped by its own rule: the code of the term
+exists, uncommitted, and the agent's preview of item 7 of G2.16 is outside the
+limits entered at 16:00. The gate has not been run. No text and no limit is
+changed. It goes to the PI with the numbers. No solve.**
+
+**The hand-back.** `WP_SOLVER_REPORT_AD.md` (90 lines, 3cdc4e53329f0d29…),
+read-only. `stageB/pilot/ITEM7_FIXED.md` (ea69a9d2c3c87ac7…), written 16:09:32,
+before the first run of the test's file at 16:11:41 (the file system agrees).
+Hashes and the uncommitted difference: `stageB_check/AD_check/`.
+
+**What exists, uncommitted in the working tree.**
+- Changed: `solver3d.py` (+73 −6: a source in the tangent solve, off unless
+  asked for) and `family.py` (+7: `offset_point` on the vertical).
+- New: `stage2_term.py`, `stage2_reading.py`, three test files,
+  `gates/g2_16.py`, the pilot's driver and report scripts.
+- Nothing is committed: the gate's rule is that the code is committed
+  unchanged before the gate runs, and the gate is not run now.
+
+**The agent's previews** (`stageB/pilot/dev/`; previews, no run of the gate).
+- Items 2, 3, 4, 5, 6 and 8 on the toy kernel set at small size: met.
+- Item 1: the existing tests pass with the changed files (319 passed); the
+  solve was not run again.
+- Item 7: NOT MET. Valid: no. (i) met, (ii) not, (iii) not, (iv) met.
+
+| radius | residue / e1 | wrong reading / e1 | reference halved / e1 |
+|---|---|---|---|
+| 16 | 0.120 | 19.2 | 0.088 |
+| 32 | 0.119 | 19.2 | 0.613 |
+| 64 | 0.154 | 19.9 | 0.608 |
+
+  Limits: residue at 64 at most 0.1; a fall of 1.7 per doubling; the
+  reference against itself at most 0.02. In the two cells at mu0 = 0.6 the
+  reference holds (0.006) and the term is larger than e1 by 14 to 15% at
+  all three radii, with no fall. In the two cells at mu0 = 0.3 the reference
+  of the test is not converged.
+
+**The manager's reading.**
+- Two things failed and they are not the same. The reference at mu0 = 0.3 is
+  the test's own construction. The 15% at mu0 = 0.6 is on cells where the
+  test is valid.
+- The agent's account of the 15%: under the reading a1 the offset within a
+  layer stays with stage 1; the known answer's e1 holds it; it does not fall
+  with the radius. That is an estimate. A fault of the code or of the
+  reading b2 would look the same in these four cells. Nothing here tells
+  them apart.
+- If the account is right, the limits (ii) and (iii) were written by the
+  manager on a claim of the note ("the term right goes to 0") that the
+  note's own section 0 contradicts for a1. That is the manager's error of
+  16:00. It is not mended by moving the limit: the numbers are seen.
+- If the account is right, it also says something of substance: the offset
+  within a coarse layer is 15% of e1 in this case, not the few 1e-4 of K
+  that the note took from G2.4(c2).
+- The pilot's driver as built is 42 processes, about 26.9 core-h [e], not
+  17.5; the guard of 28 could stop it before its end.
+
+**What follows, by the rules.** A preview outside a gate's limit goes to the
+PI with the numbers. G2.16 is not run. The pilot's solves do not start. The
+code stays uncommitted and untouched. What would tell the cases apart (the
+same test under the reading a2, or with stage 1 on the fine layers) is a
+change of what was entered and is the PI's to release.
+
+**Compute.** Order AD: 3801.2 core-s = 1.06 core-h. The pilot's tests stand
+at 2.35 of 6 core-h; its solves at 0 of 28.
+
+Stage B stands at 265.10 core-h, forty-nine solves (no solve running).
