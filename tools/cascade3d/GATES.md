@@ -11603,3 +11603,52 @@ wrong. The manager adds none.
 4.70 of 6 core-h; with this run at most 5.70.
 
 Stage B stands at 267.45 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 18:20. The missing case of the diagnosis has run. The lever
+within a layer accounts for about two thirds of the 15%; about 5% of e1 stays
+at the cells where the reference is good, does not fall with the radius, and
+is not explained. No limit, no verdict. To the PI. No solve.**
+
+**The run** (`stageB_check/AE_check/`, 18:03 to 18:17, cores 4 to 6): the
+agent's `diag7.solver_case` unchanged, coarse layers, b2, at 16, 32 and 64
+radii; 811, 814 and 821 core-s, 3.6 GB each; the CPU limit was not reached.
+Stage 1 and the term under a1 come out as in the preview, digit for digit.
+
+**What came out** (`assemble.txt`; the reference is the preview's full one;
+a preview, no limit). Residue over e1, the term under a1 and under a2:
+
+| radius | mu0 = 0.6: a1 | a2 | mu0 = 0.3: a1 | a2 |
+|---|---|---|---|---|
+| 16 | −0.144 | −0.047 | −0.120 | −0.011 |
+| 32 | −0.151 | −0.052 | −0.119 | −0.009 |
+| 64 | −0.154 | −0.054 | −0.154 | −0.039 |
+
+The two azimuths agree. The reference is good to 0.006 of e1 at mu0 = 0.6
+and to 0.008, 0.009 and 0.026 at mu0 = 0.3 (against the doubled quadrature).
+
+**Beside the agent's expectation** (written 17:31): "falls to a few % of e1
+or less and falls with R". The first half holds. The second does not: at
+mu0 = 0.6 the rest is 4.7, 5.2, 5.4%, well above the reference's 0.6%.
+
+**The manager's reading.**
+- Shown: the agent's account holds for the larger part. Under a1 the term
+  overshoots because the offset within a coarse layer is left with stage 1;
+  with the lever from the node about 10 of the 15 points go.
+- Not shown: what the remaining 5% is. The vertical part at three radii,
+  the second order of the layer thickness, or a fault of the code would each
+  fit. The fine layers and the vertical part at every layer would tell; they
+  cost several thousand core-s each and are beyond the 6 core-h of the
+  pilot's tests.
+- The size, for scale and not as a limit: e1 in the cells was sized at 0.35
+  to 1.0% of K by the note of order Z, so 15% of e1 is about 0.05 to 0.15%
+  of K and 5% about 0.02 to 0.05%, against the 0.5% of G2.4(c1). The wrong
+  reading stands at 19 times e1.
+- The text of item 7 as entered at 16:00 would not pass under a1 nor under
+  a2: neither falls with the radius. Its limits and its validity condition
+  were written by the manager on a claim that does not hold. A new text is
+  the PI's to release, said openly as written after the numbers were seen.
+
+**Compute.** This run: 2445.5 core-s = 0.68 core-h. The pilot's tests stand
+at 5.38 of 6 core-h; its solves at 0 of 28.
+
+Stage B stands at 268.13 core-h, forty-nine solves (no solve running).
