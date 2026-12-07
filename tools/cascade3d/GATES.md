@@ -11271,3 +11271,79 @@ G2.16, whose items are identities.
 of wall time, 0.20 GB).
 
 Stage B stands at 262.75 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 15:20. Order AB stopped at its plan, by its own stop rule: the
+agent finds no test of item 7 of G2.16 that is more than a restatement of the
+code; no code was written; the item is not dropped; the cost of the term per
+vector is larger than the note's; order AC, a note without code, is sent.**
+
+**A correction.** The entry on G2.15(a3) is headed 15:05. The gate ended at
+15:07:46 and the entry was written at 15:08. The commit (839246c) has the time.
+
+**The hand-back.** `WP_SOLVER_REPORT_AB.md` (56 lines, 66f201e3296e9bd1…) and
+`stageB/PILOT_PLAN.md` (54 lines, 87b9302f64364ef6…), read-only. Checked: the
+working tree is clean, `stageB/pilot/` does not exist, nothing was run.
+
+**What the plan says** (the agent's statements; the manager has read
+`layers.py` lines 1 to 20 against the first and not checked the others).
+1. *Item 7.* The scheme splits a tangent by the layer of the segment that
+   emits on the cell's own line of sight. H kept the same way has its lever
+   from the point that emits, not from the node. What it leaves against the
+   node is the offset within a layer along the line of sight, at most half a
+   layer, which the registered reading does not carry. Four tests weighed;
+   each restates the code or is one the entry of 14:40 already set aside.
+2. *The cost.* H needs one solve per component. The vertical part of P^T grad u
+   needs two more. About 5 solves, 17.5 core-h per vector [e], against the
+   note's 10.5; about 95 core-h if the vertical part is taken at the node of
+   every layer. Batches of 4 tangents or fewer to stay below 20 GB.
+3. *Item 1* is not shown either way: the stored tangents were never run again;
+   one case differed at 1e-12 with another number of threads.
+4. *Readings the design leaves open:* the lever within a layer; the vertical
+   part and the radius where it is taken; the orders m ± 1 that the source of
+   H couples; what "collided" is in a field that does not separate the
+   uncollided primaries; the angle of the rotation in a column that has no
+   horizontal place; the kernel set of item 5.
+
+**The manager's reading.**
+- The stop is right. Point 1 makes the double counting smaller than the note
+  feared: it is the lever within a layer, not the lever between layers. That
+  is a statement of the agent, not a result.
+- Item 7 is not dropped and not replaced by a restatement. The PI was told
+  that the double counting is held by a test.
+- Points 2 and 4 show that the design of the note of order Z is not complete
+  for the solver. Five readings decide what the term is. No identity of
+  G2.16 as registered would tell a wrong one of them from a right one.
+- What would: a known answer for the whole term. With a kernel set of one
+  generation, the field at a point for a deficit that varies over the top is
+  a double integral along straight lines, which a test can write without the
+  solver. The solver with stage 1 and the term is then read against it, as
+  the toy is read in G2.15, but in the solver's own geometry and orders. Such
+  a test would hold item 7 and the five readings at once. Whether it can be
+  built, what in it is exact and in which limit, and its cost, the manager
+  cannot say: order AC asks.
+- G2.16 is not run and no code is written before its text is settled. A
+  changed text is entered before any code exists, with its reason; it is not
+  made lighter.
+
+**The cost, to the PI before any of it is spent.** The pilot's ceiling (28
+core-h of solves) holds vector 0 at 17.5 core-h [e] and no second vector. The
+full set at 41 vectors would be about 720 core-h [e] at 17.5, against the 330
+to 430 told on 2026-12-04. Not released, as before.
+
+**Order AC** (one resume; a note, no code of the solver).
+- `stageB/STAGE2_SOLVER_NOTE.md`, at most 150 lines: the five readings, each
+  with what the term is under it and the reason for the one proposed; the
+  known answer of one generation (what is computed without the solver, what
+  is exact, in which limit the column part alone must meet it and at what
+  order it falls short, the sizes [e], the cost); a proposal for item 7 from
+  it, as a text without a limit taken from any number seen; the cost per
+  vector again; which vectors and orders a pilot needs at the least.
+- One run is allowed: item 1 with the committed code alone (process b1 of
+  vector 0 from the export, cores 0 to 3, into a new directory, timed, the
+  memory check of the drivers), compared with the stored arrays. About 0.93
+  core-h; a guard of 1.5.
+- Limits as for order AB otherwise. No existing file changed. No commit.
+
+**Compute.** Order AB: none. Stage B is unchanged.
+
+Stage B stands at 262.75 core-h, forty-nine solves (no solve running).
