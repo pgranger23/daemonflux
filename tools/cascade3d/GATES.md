@@ -11074,3 +11074,53 @@ those of the checks file and of the time files of the twelve processes.
 GB). The look 7.0 core-s.
 
 Stage B stands at 260.65 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 14:35. The PI's word of today on the open questions, and the
+manager's reading of it, entered before anything is run on it: G2.15(a3) is run
+once as registered; the pilot of the second stage is released and nothing beyond
+it; no solve started by this entry.**
+
+**The PI's word.** On 2026-12-05 14:30 the manager reported G2.13(b) and put
+three items to the PI, each with its recommendation. The PI's answer, today
+about 14:30, in full: "Keep going".
+
+**The manager's reading.** The word names no item. It is read as: go on, along
+the recommendations that were on the table. It is not read as leave to lower a
+bar, to change a registered text, or to take the PI's own option on (c1). The PI
+is told this reading with this entry and can undo any part of it.
+1. *G2.15(a3).* The gate is run once as registered, with test 1(a) at the 30 km
+   node unchanged. Its dry run did not meet that one item (entry of 2026-12-04
+   18:30), so a FAIL on it is expected. It is reported as it comes out (rule 2).
+   The gate's script is `gates/g2_15a3.py` (6d04845c06237b1a…), with the reading
+   of test 8 entered on 2026-12-04 18:30. Run by the manager from the repository
+   at the commit of this entry: `g2_15a3.py --outdir gates/G2.15a3 --procs 4`,
+   cores 4 to 7, timed. The dry run cost 2.34 core-h and 1 h 33 min. The result
+   is made read-only and hashed. It is not run again.
+2. *The second stage: the pilot and nothing beyond it* (the recommendation of
+   2026-12-04 20:10, point 4, unchanged).
+   - The source input in the tangent solve is new solver code. Its code gates,
+     the gate on the double counting among them, are registered in an entry
+     before the code exists. The order to the agent follows that entry.
+   - The solves of the pilot: vector 0 at all orders; a second vector only on a
+     sizing entered first. One solve at a time. They start after G2.15(a3) has
+     come out, whatever its verdict on test 1(a) (that item does not test the
+     form, entry of 2026-12-04 18:30), and after the PI has been told.
+   - Ceiling of the pilot: 28 core-h for its solves (the upper estimate, if H
+     needs a solve per component) and 6 core-h for the code's tests and the
+     agent's runs. A guard is a stop. What would go beyond comes to the PI first.
+   - The full set of solves of the second stage is not released. It is sized on
+     the pilot's numbers and goes to the PI with its cost.
+3. *The full re-run that rule 4 asks for after the changed setting* was not
+   asked of the PI and is not released.
+4. The PI's own option, the fail of (c1) taken as a known limit of stage 1, is
+   not taken by this word. The fail of G2.4(c) stands as entered.
+
+**Not released, as before.** The registered vectors 26 and beyond; any table; a
+lattice "out" with the extra modes; two solves at a time; the solves of the
+second stage beyond the pilot.
+
+**The node, 14:35.** 55 GB available, load 1.2. No solve and no gate running.
+The ticket is one of today (renewable until 2026-12-12); a token was taken from
+it for this session.
+
+Stage B stands at 260.65 core-h, forty-nine solves (no solve running).
