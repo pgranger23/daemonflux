@@ -11347,3 +11347,112 @@ to 430 told on 2026-12-04. Not released, as before.
 **Compute.** Order AB: none. Stage B is unchanged.
 
 Stage B stands at 262.75 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 16:00. Order AC has come back: the stored tangents reproduce bit
+for bit; the agent's note fixes five readings of the term and proposes a known
+answer for item 7 of G2.16; the cost per vector is larger again. The text of
+G2.16 is settled here, before any of its code exists. Order AD (the code) is
+sent. No solve.**
+
+**The hand-back.** `WP_SOLVER_REPORT_AC.md` (65 lines, 5159f142d1d0592a…) and
+`stageB/STAGE2_SOLVER_NOTE.md` (125 lines, 47f2940aff437500…), read-only.
+Checked: the working tree is clean; no existing file changed; nothing in
+`gates/` or `solves/`.
+
+**The run of item 1** (`stageB/pilot_item1/`, the committed code alone, the
+export `code_9075ac0`, process b1 of vector 0, cores 0 to 3, 15:21 to 15:54).
+- 4660.95 core-s, 32:46 wall, peak 19.81 GB, exit 0; the guard (5400 s) was not
+  reached. The stored run took 3340 core-s; the node was loaded.
+- The manager's own comparison (`stageB_check/AC_check/`): the 16 arrays of
+  `tangents_b1.npz`, the primal and the five tangents with their layers, are
+  the stored ones bit for bit. `cost_json` differs, in its timings (the agent).
+- So item 1 of G2.16 can hold, with 4 threads and this environment.
+
+**What the note says** (the agent's statements, not checked by the manager).
+- (a) The lever. Stage 1 reads the member at the layer's node for what is
+  emitted in the layer. The term to add is H with its origin at the point that
+  emits (a1). What a1 leaves against the node is the attachment within a
+  layer, which G2.4(c2) measures. A lever between layers would be the double
+  counting; a1 excludes it.
+- (b) The vertical part of P^T grad u cannot be dropped. Proposed: taken at
+  three radii (10, 30, 50 km) and interpolated (b2); at the node of every
+  layer (b1) as its check.
+- (c) The horizontal part of the direction couples the order m to m ± 1: H is
+  solved after f_g of all orders is at hand (c1), node fields on disk.
+- (d) "Collided": the uncollided part, the chain scan of the top value at the
+  full interaction rate, is subtracted (d1).
+- (e) The rotation can be carried to first order with one more solve per
+  component (e1); dropped (e0) it leaves a part that grows with the decay
+  length.
+- A known answer of one generation can be built: a kernel set in memory, the
+  solver's own geometry and orders, a deficit linear in the arc on the top;
+  the reference is an integral along straight lines written in the test.
+  About 2 core-h [e].
+- Cost per vector [e]: 9 solves, 31 core-h, with b2 and e0; 11 solves, 38
+  core-h, with b2 and e1; about 100 core-h with b1. The least that shows the
+  term in the cells: vector 0, all orders, the component north alone, e0: 5
+  solves, 17.5 core-h. Batches of 3 tangents hold 16.5 GB, at about +10%.
+
+**The manager's reading.**
+- The cost of the full set has grown twice in a day: 10.5, then 17.5, now 31
+  to 38 core-h per vector; 41 vectors at 38 are about 1560 core-h [e], and one
+  solve at a time makes that about 19 days. It was told to the PI as 330 to
+  430. It is not released, and it is not the pilot's question. It goes to the
+  PI with this entry, before the pilot's solves start.
+- The known answer is what item 7 lacked. It reads the whole term against
+  something the solver did not compute, so it holds the readings (a) to (d)
+  too. It does not hold the transfer to the real kernels; nothing but the
+  cells does.
+- The pilot is taken at its least: the component north alone and the rotation
+  dropped. It then shows a part of the term, and is reported as that. The
+  component east and the rotation do not fit the ceiling of 28 core-h and are
+  not started. The check b1 of the reading b2 (about 42 core-h) is not in the
+  pilot either; the known answer sees a wrong vertical part in its own case.
+
+**G2.16 as it stands from here.** No code of it exists. Items 1 to 6 and 8,
+the rules and the pilot's report stand as registered at 14:40. Entered:
+- *The readings* a1, b2, c1, d1 and e0. Item 6 is read with d1: the source of
+  H on the uncollided part is zero exactly. The rotation (e1) is not built
+  now; it gets its own gate before its code exists.
+- *Item 1* is run as the run above: 4 threads, cores 0 to 3, the same
+  environment.
+- *Item 7, in place of the sentence that left its test open.* With the kernel
+  set of one generation of the note (built in the test), the solver's own
+  geometry and orders, a top deficit linear in the arc on the injection
+  sphere, decay length 4 km, at 16, 32 and 64 times the Earth's radius:
+  the cells of stage 1, of stage 1 with the term, and of the reference.
+  e1 is the reference less stage 1, the residue the reference less stage 1
+  with the term, both as the part linear in the deficit's slope, the largest
+  over the cells read. Pass, all four:
+  - (i) for a uniform deficit the term is zero exactly;
+  - (ii) from 16 to 32 and from 32 to 64 the residue falls by at least 1.7,
+    or it is at most 0.02 of |e1| at both radii of the pair;
+  - (iii) at 64 the residue is at most 0.1 of |e1|;
+  - (iv) with H taken with its origin at the cell, built in the test as a
+    wrong reading, the residue at 64 is at least 0.5 of |e1|.
+  Reasons. (ii): a form right to first order leaves a residue that falls as
+  1/R or faster; 1.7 leaves room below 2; under 0.02 of |e1| the solver's own
+  discretisation is what is read. (iii) and (iv): the term absent leaves 1,
+  the term right goes to 0, a lever between layers leaves more than 1; 0.1
+  and 0.5 stand between them. None of the four is taken from a number seen:
+  the test does not exist.
+- *Valid only if* the solver against the reference for the uniform deficit
+  (E0) and the reference against itself with its quadrature halved are each
+  at most 0.02 of |e1| in the cells read, in the same run. If not, the item is
+  NOT MET and it comes to the manager; no limit is moved.
+- The cells read, the slope and the kernel set's numbers are fixed in the
+  test's file before its first run and are entered before the gate runs.
+- This is not lighter than the text of 14:40, which named no test.
+
+**Order AD** (one resume). The source input, f_g, H and the reading in the
+cells as G2.16 has them, in new files where it can be; the tests of items 1
+to 8; `gates/g2_16.py`; the driver of the pilot (not started). Ceiling 4.5
+core-h for all its runs, counted: with order AC that is the 6 core-h of the
+pilot's tests. No solve of the real kernel set beyond item 1. No commit.
+Stop rules: the known answer cannot be built as entered; an item cannot hold
+for a reason that is not the code; memory.
+
+**Compute.** Order AC: 4661.25 core-s = 1.29 core-h, a run again of a stored
+process, not a new solve.
+
+Stage B stands at 264.04 core-h, forty-nine solves (no solve running).
