@@ -11561,3 +11561,45 @@ included. No commit.
 **Compute.** None by this entry. The pilot's tests stand at 2.35 of 6 core-h.
 
 Stage B stands at 265.10 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 18:00. Order AE was stopped by its guard before the cases that
+tell the readings apart had run. What it shows is entered. The one case that
+is missing is run by the manager with the agent's function unchanged, under a
+ceiling set here. No limit. No solve.**
+
+**The hand-back.** `WP_SOLVER_REPORT_AE.md` (67 lines, 89606d61…), read-only;
+`stageB/pilot/diag/EXPECTATION_AE.md`, written 17:31:22, before the first run
+(17:33:13). No existing file changed; the uncommitted code is as it was.
+
+**Two faults of the agent's run, as it reports them.** Its first launcher
+started 18 processes at once on cores 8 to 15, for about 70 s, against the
+limit of 8; it stopped its own tree and started again within the limit. Its
+sizing of the solver cases was wrong by more than a factor of two, so the
+guard (2.5 core-h) stopped the order with those cases unfinished.
+
+**What the diagnosis shows so far** (previews; no limit).
+- The references of the preview reproduce bit for bit.
+- The reference at the low cells: the agent expected a break at the ground
+  horizon to mend the halving. It changes nothing. Against a doubled
+  quadrature the preview's full one stands within 0.8%, 0.9% and 2.6% of e1
+  at 16, 32 and 64 radii. So the halved grid was the coarse one, and the
+  validity condition of 16:00 was written on the wrong side.
+- With that reference the low cells read as the others: the term is 12 to
+  15% above e1 at all four cells and all three radii, with no fall.
+- Not run: the lever from the node (a2), the fine layers, the vertical part
+  at every layer. Whether the 15% is the reading a1, the code or the vertical
+  part is not shown.
+
+**The missing case.** `stageB_check/AE_check/run_coarse.py` calls the agent's
+`diag7.solver_case` unchanged for the coarse layers with b2, which returns
+stage 1, the term under a1 and the part that a2 adds, per cell. Three radii,
+one process each, cores 4 to 6, about 800 core-s each as the agent measured.
+Ceiling 1.0 core-h; a guard is a stop. The fine layers are not run: too dear
+for what is left. The agent's expectation, written before: with a2 the
+residue falls to a few % of e1 or less; if it does not move, its account is
+wrong. The manager adds none.
+
+**Compute.** Order AE: 8450 core-s = 2.35 core-h. The pilot's tests stand at
+4.70 of 6 core-h; with this run at most 5.70.
+
+Stage B stands at 267.45 core-h, forty-nine solves (no solve running).
