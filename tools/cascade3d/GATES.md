@@ -11522,3 +11522,42 @@ change of what was entered and is the PI's to release.
 at 2.35 of 6 core-h; its solves at 0 of 28.
 
 Stage B stands at 265.10 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 17:25. The PI's word on the preview of item 7: "Yes, diagnose
+first". Entered with the manager's reading before anything is run on it.
+Order AE, a diagnosis without a limit, is sent. G2.16 is not run. No solve.**
+
+**What was put to the PI** (about 16:52): (1) diagnose first: the same test
+with the lever from the layer's node and with stage 1 on the finer layers,
+and the reference mended at the low cells, about 1 to 2 core-h, no solve of
+the pilot; (2) run the gate as registered; (3) stop the second stage. The
+manager recommended (1). The PI's answer, whole: "Yes, diagnose first".
+
+**The reading.**
+- Released: the diagnosis of (1), and nothing else. It is a measurement. It
+  carries no limit and gives no verdict. Its runs are previews.
+- The text of G2.16 as entered at 16:00 stands, with its limits. The preview
+  of 16:35 stands as entered. Neither is replaced by the diagnosis.
+- Whatever the diagnosis shows, a changed text of item 7 or a changed reading
+  goes to the PI before it is entered. The record keeps that the first
+  text's preview was outside its limits.
+- Not released: the run of G2.16; any solve of the pilot; a change of the
+  code of the term. A fault found in the code is reported with its place and
+  not mended in this order.
+
+**Order AE** (one resume). In new files only, under `stageB/pilot/diag/`:
+- the agent's expectation for each case, written and timed before the first
+  run;
+- the test's case again, unchanged, as the base;
+- the lever from the layer's node (the reading a2);
+- stage 1 on the fine layers, with a1 and with a2;
+- the reference at the low cells with a quadrature that holds, shown by
+  halving it;
+- for each case and radius: e1, the residue, the wrong reading, cell by cell;
+  what the cases tell apart and what they do not.
+Ceiling 2.5 core-h, counted. No existing file changed, the uncommitted ones
+included. No commit.
+
+**Compute.** None by this entry. The pilot's tests stand at 2.35 of 6 core-h.
+
+Stage B stands at 265.10 core-h, forty-nine solves (no solve running).
