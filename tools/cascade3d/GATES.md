@@ -11235,3 +11235,39 @@ stage; the registered vectors 26 and beyond; any table; a lattice "out" with
 the extra modes; two solves at a time; the full re-run that rule 4 asks for.
 
 Stage B stands at 260.65 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 15:05. G2.15(a3) has run, once, as registered: FAIL, on the one
+item that its dry run did not meet (test 1(a) at the 30 km node); the other
+ten pass items are met; it is entered as it came out; order AB is sent.**
+
+**The run.** By the manager, 14:35:32 to 15:07:46, cores 4 to 7, from HEAD
+f4050bd, script 6d04845c06237b1a…, exit 1 (the script's exit on a fail), no
+error output. Result `gates/G2.15a3/G2.15a3.md` (0f08c9052a131413…) and `.json`
+(386ff347cf463a26…), read-only; run files in `c2/manager/stageB_check/gate_a3/`,
+read-only, hashed in `sha256_G2.15a3.txt` there. Not run again.
+
+**The result: FAIL.** Pass items: 3_20 ok, 1_20 ok, 2_20 ok, 3_30 ok, 1_30 NOT
+met, 2_30 ok, 3_40 ok, 4 ok, 6 ok, 7_30 ok, 8 ok.
+- Not met: test 1(a) at the 30 km node, at R = 1 R_E: the ratio is 1.379
+  against the bracket 1.7 to 2.3, on 6 directions (by direction 1.379 to
+  1.498), for e1 and for the carried term alike. At 2, 4, 8 and 16 R_E the
+  ratios are 1.826, 1.861, 1.828 and 1.995, within the bracket.
+- The result file is the dry run's line for line, but for the core-s and the
+  command. Every number of the entry of 2026-12-04 18:30 stands.
+
+**What the fail holds (rule 2).** The gate is reported as failed. No text and
+no limit is changed, and it is not run again. What the entry of 2026-12-04
+18:30 says of the item stands as the manager's reading, not as a result: the
+two rows are the same, so the item reads how e1 scales with the radius on six
+low directions and says nothing on the form. The agent's account of why is not
+checked. The ten items that test the form and the grids are met.
+The fail does not hold the pilot (entry of 14:35): the pilot's code is held by
+G2.16, whose items are identities.
+
+**Order AB** is sent with this entry, as named at 14:40. No existing file of
+`tools/cascade3d/` was changed while the gate ran.
+
+**Compute.** G2.15(a3): 6829.7 + 732.9 = 7562.5 core-s = 2.10 core-h (32 min
+of wall time, 0.20 GB).
+
+Stage B stands at 262.75 core-h, forty-nine solves (no solve running).
