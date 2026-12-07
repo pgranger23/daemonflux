@@ -11124,3 +11124,114 @@ The ticket is one of today (renewable until 2026-12-12); a token was taken from
 it for this session.
 
 Stage B stands at 260.65 core-h, forty-nine solves (no solve running).
+
+**2026-12-07, 14:40. G2.15(a3) is running, once; G2.16, the code gate of the
+source input of the pilot, is registered here before any of its code exists;
+what the pilot reports is named, without a rule; order AB is sent after
+G2.15(a3) has come out.**
+
+**G2.15(a3).** Started 14:35:32 by the manager on cores 4 to 7 from the commit of
+the entry of 14:35 (f4050bd), script 6d04845c06237b1a…, as entered there. Note,
+log and time file in `c2/manager/stageB_check/gate_a3/`. No existing file of
+`tools/cascade3d/` is changed while it runs.
+
+**Why the items below are identities.** Test 1(a) of G2.15(a3) at 30 km was
+registered on an expectation (a bracket on a rate), and the dry run did not
+meet it for a reason that is not the code's. The pass items of G2.16 are
+therefore identities and closed cases, which measure the code. What the term
+is worth in the cells has no known answer open to the agents. It is reported
+without a rule and goes to the PI.
+
+**G2.16 The source input of the tangent solve (code gate).** Registered here,
+before the code exists. The design is the note of order Z
+(`stageB/STAGE2_B_DESIGN.md`, sections 1 and 7): the column part (A).
+
+*What is built.*
+- A source in the tangent solve: a term given per chain, segment, species and
+  energy bin, added on the chain scan beside what the scan carries today.
+- f_g: per vector j and component c (east, north), the tangent solve whose
+  top value per chain is the component c of P^T grad u_j.
+- H: the response to the source −Ω·f_g^c on the collided species only, kept per
+  layer of the scheme as the tangents are kept today.
+- The reading in the cells: Σ over layers, vectors and components of
+  ∂_c u_j (node of the layer) × H_{j,c,l}(cell), beside the product of stage 1,
+  in a new file. `assemble_coef.py` and `lattice_interp.py` are not changed.
+- The term is off unless asked for. No setting of the scheme is changed.
+
+*Pass: every item below.*
+1. *Off.* With no source asked for, the code as changed gives the stored
+   arrays of `stageB/solves/vec_00/tangents_b1.npz` bit for bit (one process,
+   five tangents), and the primal bit for bit. Every existing test of
+   `tools/cascade3d/` passes, unchanged.
+2. *A source of zeros.* Asked for with a source that is zero everywhere: the
+   response is zero exactly, and the tangents of item 1 are met within 1e-14
+   of their largest entry.
+3. *Linear.* The response to 2 S is twice that to S, and the response to
+   S1 + S2 the sum of the two, within 1e-12 of the largest entry. S1 and S2
+   are named in the test and are not zero on any species the term uses.
+4. *Layers.* The responses kept per layer add up to the response of the whole
+   column within 1e-12 of the largest entry (the check the solves have today).
+5. *A closed case.* With a kernel set that only absorbs (no production, no
+   decay) and a source given per segment, the response at the ground on every
+   chain is the sum that the test file writes out itself, from the depths of
+   the chain's segments and not from the solver's scan functions: within 1e-10.
+6. *What the source of H is.* Built from a given f_g, it is −Ω·f_g^c on the
+   collided species and zero on the uncollided primary nucleons: exact, on a
+   pattern of f_g that the test names.
+7. *The lever is taken from the node of each layer* (the double counting, the
+   note's section 7). The test that shows it in the code is named by the
+   agent in the plan of order AB and entered here before the gate runs.
+   Without that entry the gate is not run.
+8. *The new solve reproduces itself.* f_g of vector 0, order 0, component
+   east, run twice: bit for bit.
+
+*Reported, no rule.* The cost and the peak memory of each kind of solve;
+whether H needs one solve per component.
+
+*The rules of the gate.*
+- One script, `gates/g2_16.py`, one result file in `gates/G2.16/`, run once by
+  the manager after the code is committed unchanged from the hand-back.
+- A reading that an item leaves open is entered before the run, never after.
+  If item 1 cannot hold because the committed code does not give the stored
+  arrays bit for bit from one run to the next, that is shown first with the
+  committed code alone and comes to the manager before the code is changed.
+- No limit of this gate is set on the pilot's numbers.
+
+**What the pilot reports (a measurement, no rule).** For vector 0, at all
+orders, convention "in", with the lattices that exist:
+- the term (A) in the cells, in % of K: the largest, by band, by row, by
+  species; by layer; each component alone;
+- beside it, cell by cell, the half-differences of G2.4(c1) for 25 km (the
+  registered result), with what vector 0 alone gives of them;
+- H over the tangent of stage 1, layer by layer (a length in km), beside the
+  horizontal reach of the layer along the line of sight;
+- the layer spacing halved, with the term in: what moves, beside (c2).
+None of these has a limit. What they show goes to the PI with the cost of the
+full set. Whether the term enters the scheme is not decided by the pilot.
+
+**The double counting cannot be shown by an identity in the cells.** With the
+lever taken from the node, a move of the node changes stage 1 and the term by
+opposite amounts at first order, whatever the code holds: the sum says
+nothing. So it is held at the code (item 7) and looked at in the pilot's
+lengths, and it is named to the PI as the weakest point, as the note has it.
+
+**Order AB** (one resume of the solver agent; sent after G2.15(a3) has come
+out, so that no existing file changes under it).
+- A plan first, one page, with the test of item 7 and with the answer on H per
+  component; it stops there if item 7 has no test.
+- The code of G2.16 and its tests; `g2_16.py`; the driver of the pilot's
+  solves (guard, memory check, restartable, one process at a time, cores 0 to
+  3); the script of the pilot's report. Nothing of the gate is run by the
+  agent except its dry runs in a new directory.
+- `family.offset_point` corrected, with a test.
+- Limits: cores 8 to 19; at most 6 core-h, a guard that counts every
+  descendant; no solve of the pilot; no table; no lattice; no commit; the
+  closed material and the memory directory stay closed; this file only
+  through the copies.
+
+**Not released, as before.** The solves of the pilot before G2.15(a3) has come
+out, G2.16 has passed and the PI has been told; the full set of the second
+stage; the registered vectors 26 and beyond; any table; a lattice "out" with
+the extra modes; two solves at a time; the full re-run that rule 4 asks for.
+
+Stage B stands at 260.65 core-h, forty-nine solves (no solve running).
