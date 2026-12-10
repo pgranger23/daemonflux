@@ -11652,3 +11652,70 @@ mu0 = 0.6 the rest is 4.7, 5.2, 5.4%, well above the reference's 0.6%.
 at 5.38 of 6 core-h; its solves at 0 of 28.
 
 Stage B stands at 268.13 core-h, forty-nine solves (no solve running).
+
+**2026-12-10, 20:50. The PI's word on item 7 of G2.16: "Go with 1". Entered
+with the manager's reading before anything is run on it. Item 7 has a new
+text, written after its numbers were seen and said so. Order AF (the gate's
+script follows the text; no change of the term's code) is sent. No solve.**
+
+**What was put to the PI** (2026-12-07, about 18:25), option 1, the manager's
+recommendation: "Re-register the test as a separation test and go on. Keep
+the cheaper lever (the emitting point). The pass rule becomes: the leftover
+is at most 25% of the stage-1 error at all three radii, and the wrong version
+at least 5 times it. The record states that this was set after seeing 12–15%
+and 19 times. The gate then runs once, and if it passes the pilot starts
+(about 27 core-h, within the 28 ceiling but tight). The catch is that the 5%
+stays unexplained." The other options: explain the 5% first; stop the second
+stage. The PI's answer, whole (2026-12-10): "Go with 1".
+
+**The reading.**
+- Item 7 is entered anew, as below. The text of 2026-12-07, 16:00, and its
+  preview (NOT MET) stay on record as they are. The new limits were chosen
+  with the numbers of the preview and of the diagnosis in sight: 0.12 to
+  0.154 for the residue, 19 to 20 for the wrong reading, 0.021 and 0.026 for
+  the two validity numbers. The item now shows less than the first text
+  asked: that the term has no lever between layers and is right to about a
+  quarter of e1 in this case. It does not show a form right to first order.
+- The reading a1 stays. The 5% that the lever from the node leaves is not
+  explained and is carried as an open point into the pilot's report.
+- G2.16 is run once by the manager after the code is committed unchanged.
+  Its cost is the PI's release too: about 3 core-h [e] (item 1 about 1.3,
+  item 7 with the doubled reference about 1.5, the rest small); ceiling 5
+  core-h; a guard is a stop. With it the pilot's tests go beyond the 6
+  core-h of 2026-12-07 (5.38 used): said here, and to the PI.
+- If G2.16 passes, the PI is told and the pilot's solves start: vector 0,
+  the component north, e0, one process at a time, guard 28 core-h. If the
+  guard stops it before its end, it is not started again without the PI.
+- If G2.16 fails, it stands as failed and comes to the PI.
+- Not released, as before: the component east, the rotation, a second
+  vector, the full set, the fine layers, anything beyond the pilot.
+
+**Item 7 of G2.16, from here.** The case, the cells, the slope, the kernel
+set, the radii and the reference are those of `stageB/pilot/ITEM7_FIXED.md`,
+unchanged; the term under a1, b2, c1, d1, e0. Per cell and radius, e1 is the
+reference less stage 1 and the residue the reference less stage 1 with the
+term, linear parts. Pass, all three:
+- (i) for a uniform deficit the term is zero exactly;
+- (ii) at 16, 32 and 64 radii, in every cell read, the residue is at most
+  0.25 of |e1| of that cell;
+- (iii) at 16, 32 and 64 radii, in every cell read, the residue of the wrong
+  reading (the origin at the cell) is at least 5 times |e1| of that cell.
+Valid only if, in every cell and at every radius, E0 as the file has it is at
+most 0.05 of gamma |e1|, and the reference with its full quadrature against
+the doubled one (mu' and phi' doubled, the line's breaks doubled) differs by
+at most 0.05 of |e1|. If not, the item is NOT MET.
+Reasons: between the term right in its lever (a fraction of e1, by the
+thickness of a layer) and a lever between layers (many times e1) the two
+limits leave a factor of 20; 0.05 is small against that. Reported, no rule:
+the residue's change with the radius; the halved quadrature.
+
+**Order AF** (one resume). `test_g216_item7.py` and `gates/g2_16.py` follow
+this text (the pass rule, the validity with the doubled reference, the text
+quoted from this entry's copy); the fixed lines of the docstring stay, the
+new rule is added below them with its date. No change of `solver3d.py`,
+`family.py`, `stage2_term.py`, `stage2_reading.py` or the other tests. No run
+of the gate; a short check that the scripts start. Ceiling 0.5 core-h.
+
+**Compute.** None by this entry.
+
+Stage B stands at 268.13 core-h, forty-nine solves (no solve running).
