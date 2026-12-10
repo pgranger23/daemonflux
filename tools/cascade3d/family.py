@@ -39,6 +39,8 @@ import boundary as B
 
 R_E_KM = B.R_EARTH_CM / 1e5
 OFFSET_DIRS = ("E", "W", "N", "S", "up", "down")
+#: below this horizontal part of the inward velocity the line is the vertical
+VERTICAL_TOL = 1e-12
 
 
 def transport_rotation_deg(bearing_deg, fwd_deg):
@@ -86,6 +88,11 @@ def offset_point(rh, h_km, phi_deg, c, offset, L_km):
         raise ValueError("offset below the ground")
     # the line keeps its direction; its arrival azimuth at the moved point
     up2, n2, e2 = (v[0] for v in B.local_frame(rh2[None]))
+    hor = np.hypot(u @ e2, u @ n2)
+    if hor <= VERTICAL_TOL:
+        # G2.16 / order AD: on the vertical the line has no horizontal part and no
+        # azimuth; the moved point is on the same vertical and the frame is not turned
+        return rh2, float(h2), 0.0
     az2 = np.degrees(np.arctan2(-u @ e2, -u @ n2))
     return rh2, float(h2), float(transport_rotation_deg(phi_deg, az2))
 

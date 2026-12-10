@@ -11719,3 +11719,43 @@ of the gate; a short check that the scripts start. Ceiling 0.5 core-h.
 **Compute.** None by this entry.
 
 Stage B stands at 268.13 core-h, forty-nine solves (no solve running).
+
+**2026-12-10, 21:00. Order AF is back: the gate's script follows the new
+text of item 7. The code of the term and of the gate is committed with this
+entry, unchanged. G2.16 is then run once by the manager. No solve of the
+pilot before its result has gone to the PI.**
+
+**Order AF** (`WP_SOLVER_REPORT_AF.md`, 77729acc…; 0.8 core-s). Changed:
+`test_g216_item7.py` (2ab161c5…) and `gates/g2_16.py` (c2cb4b17…), and no
+other file; the manager compared both with their earlier versions line by
+line and the nine other files by their sums (`stageB_check/AF_check/`). The
+fixed lines of the test's docstring stand; the rule of 20:50 is added below
+them and applied cell by cell; the doubled reference is that of order AE's
+`diag7.py`. The first text's rule is still computed and reported beside,
+without a verdict. The agent applied the new rule to the stored numbers, no
+new integral: nothing new came of it, the doubled reference exists for 3 of
+the 12 cells only.
+
+**Said before the run.** In the cells at mu0 = 0.6 the wrong reading stood at
+8 times e1 in the preview, not at 19: the 19 to 20 of the entry of 20:50 and
+of the word to the PI are the cells at mu0 = 0.3. The limit of 5 was written
+with the 19 in mind. It is not changed.
+
+**The settings of item 7,** entered before the run as the text of 16:00
+asks: `stageB/pilot/ITEM7_FIXED.md` (ea69a9d2…), unchanged. Cells: mu0 = 0.6
+and 0.3, azimuths 90 and 270 degrees, the neutrino at the ground. Slope:
+gamma = 0.005 per km. Kernel set: `kernelset.toy_cascade`, interaction
+length 90 g/cm2, angular law 0.25 forward and 0.75 with kappa 2, decay
+length 4 km, degree 32, M = 8; coarse layers; vertical part at 10, 30 and
+50 km. Radii 16, 32 and 64.
+
+**The run.** `gates/g2_16.py --outdir gates/G2.16 --cores-item1 0-3
+--cores-item8 0-3`, the gate's process on cores 4 to 7, at the commit of this
+entry. The agent's estimate is 4.5 core-h, above the 3 of 20:50. The ceiling
+stays at 5 core-h (18000 core-s over all descendants; memory 30 GB) and is a
+stop: a run stopped by it is no result, is entered as stopped, and is not
+started again without the PI.
+
+**Compute.** Order AF: 0.8 core-s. The pilot's tests stand at 5.38 core-h.
+
+Stage B stands at 268.13 core-h, forty-nine solves (no solve running).

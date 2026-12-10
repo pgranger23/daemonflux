@@ -638,6 +638,8 @@ class ModeSolver(S.Solver):
                 return S_
 
             S_fix = jnp.take(S_acc, k, axis=1)
+            if "src" in prm:            # G2.16: an external source (nT, nE, N)
+                S_fix = S_fix.at[:nT].add(jnp.take(prm["src"], k, axis=1))
             if angular:
                 Mk = jnp.take(M_acc, jnp.minimum(k, nA - 1), axis=1)
                 S_fix = S_fix + synth(Mk)
@@ -801,7 +803,9 @@ class TangentSolver:
                 self._mw[m] = (jnp.asarray(W), jnp.asarray(Q))
         return self._mw[m]
 
-    def _tstep(self, ang, up):
+    def _tstep(self, ang, up, src=False):
+        if src:
+            return self._tstep_src(ang, up)
         key = (ang, up)
         if key in self._tsteps:
             return self._tsteps[key]
@@ -827,13 +831,51 @@ class TangentSolver:
             tres = jnp.max(S._safe_ratio(dmax, scale) * (scale > 0), axis=1)
             o = {"F_ground": o1["F_ground"], "res": o1["res"]}
             to = {"F_ground": to1["F_ground"], "res": tres}
+            if "F" in to1:
+                to["F"] = to1["F"]
             return c1, tc1, o, to
 
         fn = jax.jit(tstep, donate_argnums=(1, 2))
         self._tsteps[key] = fn
         return fn
 
-    def solve(self, dtop_c, ms, params=None, top_c=None, verbose=False):
+    def _tstep_src(self, ang, up):
+        """G2.16: the tangent step with a tangent source ``dsrc`` (B, nT, nE, N)
+        added beside the production (the primal source is zero)."""
+        key = (ang, up, "src")
+        if key in self._tsteps:
+            return self._tsteps[key]
+        raw = self.sv._make_step(angular=ang, up=up)
+
+        def tstep(k, carry, tcarry, prm, topc, dtopc, Wms, Qms, top_on, src0, dsrc):
+            def one(tc, dt, ds, Wm, Qm):
+                def f(c, tp, sr):
+                    p = dict(prm)
+                    p["phi_top_c"] = tp
+                    p["src"] = sr
+                    p["WPm"], p["QPm"] = Wm, Qm
+                    return raw(k, c, p, top_on)
+
+                return jax.jvp(f, (carry, topc, src0), (tc, dt, ds))
+
+            (c1, o1), (tc1, to1) = jax.vmap(one, in_axes=(0, 0, 0, 0, 0),
+                                            out_axes=(None, 0))(
+                tcarry, dtopc, dsrc, Wms, Qms)
+            dF, dd = to1["F_H"], to1["dlast"]
+            scale = jnp.max(jnp.abs(dF), axis=2)
+            dmax = jnp.max(jnp.abs(dd), axis=2)
+            tres = jnp.max(S._safe_ratio(dmax, scale) * (scale > 0), axis=1)
+            o = {"F_ground": o1["F_ground"], "res": o1["res"]}
+            to = {"F_ground": to1["F_ground"], "res": tres}
+            if "F" in to1:
+                to["F"] = to1["F"]
+            return c1, tc1, o, to
+
+        fn = jax.jit(tstep, donate_argnums=(1, 2))
+        self._tsteps[key] = fn
+        return fn
+
+    def solve(self, dtop_c, ms, params=None, top_c=None, verbose=False, dsrc=None):
         """March the C1 state and the tangents.
 
         Parameters
@@ -855,7 +897,10 @@ class TangentSolver:
             ``up_res``: the primal (C1 scheme); ``d_emis`` (B, nE, nSink, N),
             ``d_F_ground`` (B, nE, nT, n_ground), ``d_res`` (B, nE): the tangents
             (residual: change of the last same-bin sweep of the tangent, relative);
-            ``d_up_res`` (B, n_passes - 1); ``timing``.
+            ``d_up_res`` (B, n_passes - 1); ``timing``.  G2.16: ``dsrc``
+            (B, nT, nE, N), optional, a tangent source on the transported species
+            (off when None); with ``store_nodes`` on the solver, ``d_F`` (B, nE, nT,
+            N) the tangent fields at the nodes.
         """
         sv = self.sv
         if params is None:
@@ -871,6 +916,9 @@ class TangentSolver:
         ms = [int(m) for m in ms]
         if len(ms) != B:
             raise ValueError("one order per tangent")
+        if dsrc is not None:
+            dsrc = jnp.asarray(dsrc)
+            src0 = jnp.zeros(dsrc.shape[1:], dsrc.dtype)
         Wms = jnp.stack([self.modal_ops(m)[0] for m in ms])
         Qms = jnp.stack([self.modal_ops(m)[1] for m in ms])
         carry = sv.init_carry()
@@ -912,15 +960,28 @@ class TangentSolver:
             for k in ks_range:
                 ang = bool(sv.nA and k < sv.nA)
                 upf = bool(K_up > 0 and k <= sv.k_up)
-                fn = self._tstep(ang, upf)
+                fn = self._tstep(ang, upf, dsrc is not None)
                 first = (ang, upf) not in first_call
                 if first:
                     w1, c1 = time.time(), _cpu()
-                carry, tcarry, o, to = fn(jnp.int32(k), carry, tcarry, prm, top_c,
-                                          dtop_c, Wms, Qms, top_on)
+                if dsrc is None:
+                    carry, tcarry, o, to = fn(jnp.int32(k), carry, tcarry, prm,
+                                              top_c, dtop_c, Wms, Qms, top_on)
+                else:
+                    # the source acts once: in the first pass only (the passes
+                    # after it carry the up-scattered field alone)
+                    carry, tcarry, o, to = fn(jnp.int32(k), carry, tcarry, prm,
+                                              top_c, dtop_c, Wms, Qms, top_on,
+                                              src0, dsrc if ipass == 0 else
+                                              jnp.zeros_like(dsrc))
                 if first:
                     jax.block_until_ready(tcarry)
                     first_call[(ang, upf)] = (time.time() - w1, _cpu() - c1)
+                if "F" in to:
+                    if ipass == 0:
+                        touts.setdefault("F", {})[k] = to["F"]
+                    else:
+                        touts["F"][k] = touts["F"][k] + to["F"]
                 for key in ("F_ground", "res"):
                     for d, v in ((outs, o[key]), (touts, to[key])):
                         if ipass == 0:
