@@ -11759,3 +11759,49 @@ started again without the PI.
 **Compute.** Order AF: 0.8 core-s. The pilot's tests stand at 5.38 core-h.
 
 Stage B stands at 268.13 core-h, forty-nine solves (no solve running).
+
+**2026-12-10, 23:25. G2.16 has been run once: FAIL, on item 1. Its solve
+reproduces bit for bit; four of the existing tests failed inside the gate's
+run. Items 2 to 8 are met. The cause found is in the gate's script, not in
+the term. The fail stands. To the PI. The pilot is not started.**
+
+**The run** (`gates/G2.16/G2.16.md`, 21:00 to 23:15, at commit 85e00df, the
+tree clean; `stageB_check/G216_run/`). The guard did not stop it.
+- Item 1: NOT met. The 16 arrays of process b1 of vector 0 are bit for bit
+  those of the stored solve (3935 core-s, 19.83 GB). The existing tests with
+  the two new files: 317 passed, 4 failed.
+- Items 2 to 6: met. Item 8: met.
+- Item 7 (the text of 20:50): valid, met. Residue over e1, cell by cell:
+  −0.144 and −0.120 at 16 radii, −0.151 and −0.119 at 32, −0.154 and −0.154
+  at 64 (limit 0.25). Wrong reading: 7.9 to 8.0 and 19.2 to 19.9 times e1
+  (limit 5). Full against doubled reference: at most 0.0006 and 0.026 of e1;
+  E0 at most 0.021 (limits 0.05). The first text's rule, computed beside,
+  without a verdict: not valid, (ii) and (iii) not met, as in its preview.
+
+**The four tests.** `test_aa.py::test_g214_out_paths`,
+`test_g2_14k.py::test_preview_n07_gives_the_preview_of_order_S`,
+`test_gates_in.py::test_cols_and_refusals`,
+`test_stageB_Q.py::test_preview_paths`. Each stopped on "a preview never
+writes into gates/": the gate's script puts the tests' temporary directory
+under its own output, `gates/G2.16/pytest_tmp1`, and these four write a
+preview into that directory, which the scripts under test refuse by the rule
+on previews. The script was written in order AD and not caught by the
+manager's reading of it.
+
+**A check after the run, no gate** (`stageB_check/G216_after/`; 57 core-s):
+the same four tests at the same commit, the temporary directory outside
+`gates/`: 4 passed. In order AD the suite passed in full with the changed
+files (319), its temporary directory outside too.
+
+**The manager's reading.** By rule 2 the gate is failed and stays so on
+record. Nothing in the result points at the code of the term. A second run
+is the PI's to release, not the manager's: it would be the same gate with
+the one line of the script mended (the temporary directory outside
+`gates/`), reported beside this one. Its cost is that of this run. The
+pilot's solves were released for a pass and are not started.
+
+**Compute.** The gate's run: 13227 core-s = 3.67 core-h (ceiling 5). The
+check after: 0.02. The pilot's tests stand at 9.07 core-h, beyond the 6 of
+2026-12-07 as said at 20:50; its solves at 0 of 28.
+
+Stage B stands at 271.82 core-h, forty-nine solves (no solve running).
